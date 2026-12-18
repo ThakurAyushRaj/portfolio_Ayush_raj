@@ -176,7 +176,7 @@ export const Skills: React.FC = () => {
   return (
     <section id="skills" className="py-24 border-t border-zinc-200 dark:border-zinc-900/80 relative">
       {/* Background radial highlight */}
-      <div className="absolute top-1/3 left-0 w-[400px] h-[250px] bg-emerald-600/10 blur-[120px] rounded-full pointer-events-none -z-10" />
+      <div className="absolute top-1/3 left-0 w-[400px] h-[250px] glow-orb glow-emerald rounded-full pointer-events-none -z-10" />
 
       <div className="space-y-12">
         {/* Header */}

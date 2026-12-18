@@ -1,0 +1,266 @@
+import React, { useEffect, useRef } from 'react';
+import { appSignals } from '@/lib/appSignals';
+import { BezelTicks, DIAL_CENTER, DIAL_RING_C, DIAL_RING_R } from '@/components/ui/DialBezel';
+
+// The splash screen's dial does not disappear: when the splash opens it flies
+// into the bottom-left corner and becomes this scroll gauge. The ring fills as
+// the page scrolls, the bezel turns with it, the label names the section being
+// read, and a click goes back to the top.
+
+const SECTION_NAMES: Record<string, string> = {
+  hero: 'Intro',
+  experience: 'Experience',
+  projects: 'Projects',
+  skills: 'Skills',
+  education: 'Education',
+  contact: 'Contact',
+};
+const GLYPHS = 'ABCDEFGHJKLMNPQRSTUVWXYZ0123456789#%&<>/';
+const FLIGHT_MS = 1000;
+
+export const ScrollDial: React.FC = () => {
+  const rootRef = useRef<HTMLButtonElement | null>(null);
+  const flightRef = useRef<HTMLSpanElement | null>(null);
+  const ringRef = useRef<SVGCircleElement | null>(null);
+  const headRef = useRef<SVGGElement | null>(null);
+  const orbitRef = useRef<SVGGElement | null>(null);
+  const ticksRef = useRef<SVGGElement | null>(null);
+  const pctRef = useRef<SVGTextElement | null>(null);
+  const labelRef = useRef<HTMLSpanElement | null>(null);
+
+  useEffect(() => {
+    const root = rootRef.current;
+    const flight = flightRef.current;
+    const ring = ringRef.current;
+    const head = headRef.current;
+    const orbit = orbitRef.current;
+    const ticks = ticksRef.current;
+    const pct = pctRef.current;
+    const label = labelRef.current;
+    if (!root || !flight || !ring || !head || !orbit || !ticks || !pct || !label) return;
+
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let maxScroll = 1;
+    let target = 0;
+    let shown = 0;
+    let litTicks = 0;
+    let shownPercent = -1;
+    let lambda = 14;
+    let frame = 0;
+    let last = 0;
+    let visible = false;
+    let flying = false;
+    let currentSection = 'hero';
+    let announceTimer = 0;
+    let decodeFrame = 0;
+    const timers: number[] = [];
+
+    const measure = () => {
+      maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+      target = Math.min(1, Math.max(0, window.scrollY / maxScroll));
+    };
+
+    const render = (p: number) => {
+      ring.style.strokeDashoffset = String(DIAL_RING_C * (1 - p));
+      head.setAttribute('transform', `rotate(${(p * 360).toFixed(2)} ${DIAL_CENTER} ${DIAL_CENTER})`);
+      orbit.setAttribute('transform', `rotate(${(p * -540).toFixed(2)} ${DIAL_CENTER} ${DIAL_CENTER})`);
+      const lit = Math.round(p * ticks.children.length);
+      while (litTicks < lit) ticks.children[litTicks++]?.classList.add('is-lit');
+      while (litTicks > lit) ticks.children[--litTicks]?.classList.remove('is-lit');
+      const percent = Math.round(p * 100);
+      if (percent !== shownPercent) {
+        shownPercent = percent;
+        pct.textContent = String(percent).padStart(2, '0');
+      }
+    };
+
+    // Ease the needle toward the scroll position; runs only while it moves.
+    const step = (now: number) => {
+      const dt = last ? Math.min((now - last) / 1000, 0.1) : 1 / 60;
+      last = now;
+      shown += (target - shown) * (1 - Math.exp(-lambda * dt));
+      if (Math.abs(target - shown) < 0.0005) shown = target;
+      render(shown);
+      if (shown !== target) {
+        frame = requestAnimationFrame(step);
+      } else {
+        frame = 0;
+        last = 0;
+      }
+    };
+    const kick = () => {
+      if (!frame) frame = requestAnimationFrame(step);
+    };
+
+    const onScroll = () => {
+      target = Math.min(1, Math.max(0, window.scrollY / maxScroll));
+      if (visible) kick();
+    };
+
+    // Section name swaps in with the same glyph decode the splash uses.
+    const decodeLabel = (text: string) => {
+      cancelAnimationFrame(decodeFrame);
+      if (reducedMotion) {
+        label.textContent = text;
+        return;
+      }
+      const start = performance.now();
+      const tickDecode = (now: number) => {
+        const t = now - start;
+        const settled = Math.floor(t / 40);
+        let out = '';
+        for (let i = 0; i < text.length; i++) {
+          out += i < settled || text[i] === ' ' ? text[i] : GLYPHS[Math.floor(Math.random() * GLYPHS.length)];
+        }
+        label.textContent = out;
+        if (settled < text.length) decodeFrame = requestAnimationFrame(tickDecode);
+      };
+      decodeFrame = requestAnimationFrame(tickDecode);
+    };
+
+    const announce = () => {
+      if (!visible || flying) return;
+      decodeLabel(SECTION_NAMES[currentSection] ?? currentSection);
+      root.classList.add('is-announcing');
+      window.clearTimeout(announceTimer);
+      announceTimer = window.setTimeout(() => root.classList.remove('is-announcing'), 2200);
+    };
+
+    const sectionObserver = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (!entry.isIntersecting) continue;
+          const id = (entry.target as HTMLElement).id;
+          if (id === currentSection || !SECTION_NAMES[id]) continue;
+          currentSection = id;
+          root.setAttribute('data-section', id);
+          announce();
+        }
+      },
+      { rootMargin: '-45% 0px -45% 0px' },
+    );
+    document.querySelectorAll('section[id]').forEach((section) => sectionObserver.observe(section));
+
+    measure();
+    label.textContent = SECTION_NAMES[currentSection];
+    const resizeObserver = new ResizeObserver(() => {
+      measure();
+      if (visible) kick();
+    });
+    resizeObserver.observe(document.body);
+    window.addEventListener('scroll', onScroll, { passive: true });
+
+    const show = () => {
+      visible = true;
+      root.classList.add('is-visible');
+      measure();
+      const splashDial = document.querySelector('.splash__dial');
+      if (reducedMotion || !splashDial) {
+        shown = target;
+        render(shown);
+        return;
+      }
+
+      // Fly from the splash dial's exact position and size into the corner,
+      // starting with the splash's full ring and thin strokes, and settle into
+      // the gauge: strokes thicken and the ring drains to the scroll position.
+      const from = splashDial.getBoundingClientRect();
+      const to = flight.getBoundingClientRect();
+      const scale = from.width / to.width;
+      const dx = from.left - to.left;
+      const dy = from.top - to.top;
+      flying = true;
+      root.classList.add('is-flying', 'is-thin');
+      shown = 1;
+      render(1);
+      lambda = 3.2;
+      flight.animate(
+        [{ transform: `translate(${dx}px, ${dy}px) scale(${scale})` }, { transform: 'none' }],
+        { duration: FLIGHT_MS, easing: 'cubic-bezier(0.65, 0, 0.25, 1)' },
+      );
+      requestAnimationFrame(() => {
+        root.classList.remove('is-thin');
+        kick();
+      });
+      timers.push(
+        window.setTimeout(() => {
+          flying = false;
+          lambda = 14;
+          root.classList.remove('is-flying');
+          announce();
+        }, FLIGHT_MS),
+      );
+    };
+    const offReveal = appSignals.on('splash-reveal', show);
+
+    return () => {
+      offReveal();
+      cancelAnimationFrame(frame);
+      cancelAnimationFrame(decodeFrame);
+      window.clearTimeout(announceTimer);
+      timers.forEach((id) => window.clearTimeout(id));
+      window.removeEventListener('scroll', onScroll);
+      resizeObserver.disconnect();
+      sectionObserver.disconnect();
+    };
+  }, []);
+
+  return (
+    <button
+      ref={rootRef}
+      type="button"
+      className="scroll-dial"
+      aria-label="Back to top"
+      title="Back to top"
+      data-section="hero"
+      onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+    >
+      <span ref={flightRef} className="scroll-dial__flight">
+        <svg className="scroll-dial__svg dial-svg" viewBox="0 0 240 240" aria-hidden="true">
+          <defs>
+            <linearGradient id="scroll-dial-brass" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" style={{ stopColor: 'var(--dial-brass-deep)' }} />
+              <stop offset="55%" style={{ stopColor: 'var(--dial-brass)' }} />
+              <stop offset="100%" style={{ stopColor: 'var(--dial-brass-light)' }} />
+            </linearGradient>
+          </defs>
+          <circle className="scroll-dial__face" cx={DIAL_CENTER} cy={DIAL_CENTER} r={116} />
+          <g ref={orbitRef} className="dial-orbit dial-orbit--outer">
+            <circle cx={DIAL_CENTER} cy={DIAL_CENTER} r={124} />
+          </g>
+          <BezelTicks ref={ticksRef} className="dial-tick" />
+          <circle className="dial-track" cx={DIAL_CENTER} cy={DIAL_CENTER} r={DIAL_RING_R} />
+          <circle
+            ref={ringRef}
+            className="dial-ring"
+            style={{ stroke: 'url(#scroll-dial-brass)' }}
+            cx={DIAL_CENTER}
+            cy={DIAL_CENTER}
+            r={DIAL_RING_R}
+            strokeDasharray={DIAL_RING_C}
+            strokeDashoffset={DIAL_RING_C}
+            transform={`rotate(-90 ${DIAL_CENTER} ${DIAL_CENTER})`}
+          />
+          <g ref={headRef} className="dial-head">
+            <circle className="dial-head-glow" cx={DIAL_CENTER} cy={DIAL_CENTER - DIAL_RING_R} r={7} />
+            <circle className="dial-head-dot" cx={DIAL_CENTER} cy={DIAL_CENTER - DIAL_RING_R} r={2.6} />
+          </g>
+          <text
+            ref={pctRef}
+            className="scroll-dial__pct"
+            x={DIAL_CENTER}
+            y={DIAL_CENTER}
+            textAnchor="middle"
+            dominantBaseline="central"
+          >
+            00
+          </text>
+        </svg>
+      </span>
+      <span className="scroll-dial__label" aria-hidden="true">
+        <span className="scroll-dial__label-dot" />
+        <span ref={labelRef} />
+      </span>
+    </button>
+  );
+};

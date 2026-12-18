@@ -131,7 +131,8 @@ export const Navbar: React.FC<NavbarProps> = ({
         >
           <img 
             src="/image_77dcd00e-removebg-preview.png" 
-            alt="AR Logo" 
+            alt="AR Logo"
+            data-brand-logo
             className="w-[3.2rem] h-[3.2rem] object-contain group-hover:scale-105 transition-transform drop-shadow-[0_4px_10px_rgba(0,0,0,0.4)]"
           />
           <span className="font-display font-extrabold text-[1.4rem] tracking-tight text-white group-hover:opacity-90 transition-opacity">

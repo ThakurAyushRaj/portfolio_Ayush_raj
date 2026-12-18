@@ -810,8 +810,8 @@ export const Projects: React.FC = () => {
   return (
     <section id="projects" className="py-24 border-t border-zinc-200 dark:border-zinc-900/80 relative">
       {/* Background ambient radial light */}
-      <div className="absolute top-1/2 right-0 w-[500px] h-[350px] bg-blue-600/10 blur-[140px] rounded-full pointer-events-none -z-10" />
-      <div className="absolute bottom-10 left-10 w-[400px] h-[300px] bg-cyan-600/10 blur-[130px] rounded-full pointer-events-none -z-10" />
+      <div className="absolute top-1/2 right-0 w-[500px] h-[350px] glow-orb glow-blue rounded-full pointer-events-none -z-10" />
+      <div className="absolute bottom-10 left-10 w-[400px] h-[300px] glow-orb glow-cyan rounded-full pointer-events-none -z-10" />
 
       <div className="space-y-12">
         {/* Section Header */}

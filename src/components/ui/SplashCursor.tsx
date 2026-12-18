@@ -1,6 +1,7 @@
 // @ts-nocheck
 'use client';
 import React, { useEffect, useRef } from 'react';
+import { appSignals } from '@/lib/appSignals';
 
 export interface SplashCursorProps {
   SIM_RESOLUTION?: number;
@@ -21,6 +22,18 @@ export interface SplashCursorProps {
   COLOR?: string;
 }
 
+// Kept outside the component so the default keeps the same identity between
+// renders. An inline object literal would change on every parent render and
+// make the effect below tear down and rebuild the whole WebGL simulation.
+const DEFAULT_BACK_COLOR = { r: 0.5, g: 0, b: 0 };
+
+// The fluid is soft by nature, so rendering it at full device pixel ratio
+// (4x the pixels on a 2x screen) costs a lot of GPU time for no visible gain.
+const MAX_FLUID_PIXEL_RATIO = 1;
+
+// Start once the splash iris (about 1s) has finished opening.
+const FLUID_INIT_DELAY_MS = 1100;
+
 export const SplashCursor: React.FC<SplashCursorProps> = ({
   SIM_RESOLUTION = 128,
   DYE_RESOLUTION = 1440,
@@ -34,7 +47,7 @@ export const SplashCursor: React.FC<SplashCursorProps> = ({
   SPLAT_FORCE = 6000,
   SHADING = true,
   COLOR_UPDATE_SPEED = 10,
-  BACK_COLOR = { r: 0.5, g: 0, b: 0 },
+  BACK_COLOR = DEFAULT_BACK_COLOR,
   TRANSPARENT = true,
   RAINBOW_MODE = true,
   COLOR = '#ff0000'
@@ -42,6 +55,24 @@ export const SplashCursor: React.FC<SplashCursorProps> = ({
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
   useEffect(() => {
+    // The fluid compiles a dozen WebGL shaders when it starts, which blocks
+    // the main thread for a moment. It only reacts to the pointer, so it
+    // starts after the splash screen has opened instead of stalling the
+    // splash animation on page load.
+    let stop: (() => void) | undefined;
+    let timer = 0;
+    const offReveal = appSignals.on('splash-reveal', () => {
+      timer = window.setTimeout(() => {
+        stop = startFluid();
+      }, FLUID_INIT_DELAY_MS);
+    });
+    return () => {
+      offReveal();
+      window.clearTimeout(timer);
+      stop?.();
+    };
+
+    function startFluid() {
     const canvas = canvasRef.current;
     if (!canvas) return;
 
@@ -1022,7 +1053,7 @@ export const SplashCursor: React.FC<SplashCursorProps> = ({
     }
 
     function scaleByPixelRatio(input: number) {
-      const pixelRatio = window.devicePixelRatio || 1;
+      const pixelRatio = Math.min(window.devicePixelRatio || 1, MAX_FLUID_PIXEL_RATIO);
       return Math.floor(input * pixelRatio);
     }
 
@@ -1114,8 +1145,10 @@ export const SplashCursor: React.FC<SplashCursorProps> = ({
     window.addEventListener('touchstart', handleTouchStart);
     window.addEventListener('touchmove', handleTouchMove, { passive: true } as any);
     window.addEventListener('touchend', handleTouchEnd);
+    // No scroll listener: the canvas is fixed and scrolling adds no splats, so
+    // running the simulation while scrolling only competed with the page for
+    // GPU time.
     window.addEventListener('resize', startAnimation);
-    window.addEventListener('scroll', startAnimation, { passive: true } as any);
 
     startAnimation();
 
@@ -1129,8 +1162,8 @@ export const SplashCursor: React.FC<SplashCursorProps> = ({
       window.removeEventListener('touchmove', handleTouchMove);
       window.removeEventListener('touchend', handleTouchEnd);
       window.removeEventListener('resize', startAnimation);
-      window.removeEventListener('scroll', startAnimation);
     };
+    }
   }, [
     SIM_RESOLUTION,
     DYE_RESOLUTION,

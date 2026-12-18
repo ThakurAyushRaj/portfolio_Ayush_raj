@@ -43,7 +43,7 @@ export const Education: React.FC = () => {
   return (
     <section id="education" className="py-20 border-t border-zinc-900/80 relative">
       {/* Background ambient glow */}
-      <div className="absolute top-1/2 left-1/4 w-[450px] h-[250px] bg-indigo-600/10 blur-[130px] rounded-full pointer-events-none -z-10" />
+      <div className="absolute top-1/2 left-1/4 w-[450px] h-[250px] glow-orb glow-indigo rounded-full pointer-events-none -z-10" />
 
       <div className="space-y-12">
         {/* Section Header */}

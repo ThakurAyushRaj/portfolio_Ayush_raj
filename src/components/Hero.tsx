@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ArrowRight, Code2, Download } from 'lucide-react';
 import { SocialLinksGroup } from '@/components/ui/SocialButton';
+import { appSignals } from '@/lib/appSignals';
 
 const ROLES = [
   'Software Development Engineer @ aNquest Media',
@@ -13,6 +14,11 @@ const ROLES = [
 
 export const Hero: React.FC = () => {
   const [roleIndex, setRoleIndex] = useState(0);
+  // Hold the entrance until the splash opens, so it plays where it can be seen
+  // instead of finishing behind the loading screen.
+  const [revealed, setRevealed] = useState(() => appSignals.has('splash-reveal'));
+  useEffect(() => appSignals.on('splash-reveal', () => setRevealed(true)), []);
+  const shown = revealed ? { opacity: 1, y: 0 } : undefined;
 
   // Dynamic Role Rotator Timer
   useEffect(() => {
@@ -36,8 +42,8 @@ export const Hero: React.FC = () => {
   return (
     <section id="hero" className="relative pt-28 md:pt-36 pb-20 min-h-[92vh] flex flex-col justify-center overflow-hidden">
       {/* Soft Ambient Background Glow Spheres */}
-      <div className="absolute top-10 left-10 w-96 h-96 bg-cyan-500/10 rounded-full blur-[140px] pointer-events-none z-0" />
-      <div className="absolute bottom-10 right-10 w-96 h-96 bg-purple-500/10 rounded-full blur-[140px] pointer-events-none z-0" />
+      <div className="absolute top-10 left-10 w-96 h-96 glow-orb glow-cyan rounded-full pointer-events-none z-0" />
+      <div className="absolute bottom-10 right-10 w-96 h-96 glow-orb glow-purple rounded-full pointer-events-none z-0" />
 
       <div className="max-w-6xl mx-auto px-4 md:px-6 relative z-10 w-full">
         {/* Main Content */}
@@ -45,7 +51,7 @@ export const Hero: React.FC = () => {
           {/* Status Badge */}
           <motion.div
             initial={{ opacity: 0, y: -10 }}
-            animate={{ opacity: 1, y: 0 }}
+            animate={shown}
             transition={{ duration: 0.5 }}
             className="inline-flex items-center gap-2.5 px-4 py-1.5 rounded-full bg-blue-500/10 border border-blue-500/25 text-xs font-mono text-blue-400 backdrop-blur-md shadow-sm"
           >
@@ -59,7 +65,7 @@ export const Hero: React.FC = () => {
           {/* Main Headline with Animated Dynamic Role Rotator */}
           <motion.div
             initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
+            animate={shown}
             transition={{ duration: 0.6, delay: 0.2 }}
             className="space-y-3"
           >
@@ -73,7 +79,7 @@ export const Hero: React.FC = () => {
                 <motion.div
                   key={roleIndex}
                   initial={{ opacity: 0, y: 20 }}
-                  animate={{ opacity: 1, y: 0 }}
+                  animate={shown}
                   exit={{ opacity: 0, y: -20 }}
                   transition={{ duration: 0.4, ease: 'easeOut' }}
                   className="text-lg sm:text-2xl font-mono text-cyan-300 font-bold tracking-tight flex items-center gap-2"
@@ -89,7 +95,7 @@ export const Hero: React.FC = () => {
           {/* Description from CV */}
           <motion.p
             initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
+            animate={shown}
             transition={{ duration: 0.6, delay: 0.3 }}
             className="text-zinc-300 text-base sm:text-lg leading-relaxed max-w-xl font-sans"
           >
@@ -99,7 +105,7 @@ export const Hero: React.FC = () => {
           {/* Core Tech Stack Chips from CV */}
           <motion.div
             initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
+            animate={shown}
             transition={{ duration: 0.6, delay: 0.4 }}
             className="flex flex-wrap gap-2 pt-1"
           >
@@ -125,7 +131,7 @@ export const Hero: React.FC = () => {
           {/* CTA Buttons & Rotating Gradient Social Stack */}
           <motion.div
             initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
+            animate={shown}
             transition={{ duration: 0.6, delay: 0.5 }}
             className="flex flex-wrap items-center gap-4 pt-2"
           >
@@ -156,7 +162,7 @@ export const Hero: React.FC = () => {
           {/* Key Metrics Cards Grid */}
           <motion.div
             initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
+            animate={shown}
             transition={{ duration: 0.6, delay: 0.6 }}
             className="grid grid-cols-2 sm:grid-cols-3 gap-4 pt-6 border-t border-zinc-800/80"
           >

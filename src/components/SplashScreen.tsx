@@ -1,38 +1,361 @@
-import React from 'react';
-import { motion } from 'framer-motion';
+import React, { useEffect, useRef, useState } from 'react';
+import { appSignals } from '@/lib/appSignals';
+import { BezelTicks, DIAL_CENTER, DIAL_RING_C, DIAL_RING_R } from '@/components/ui/DialBezel';
 
-export const SplashScreen: React.FC = () => {
+// The splash shows real progress: fonts, the page's own load, and the 3D robot
+// model. It stays at least MIN_DURATION so the entrance can play, and never
+// longer than MAX_WAIT, even if something fails to load.
+const MIN_DURATION = 1400;
+const MAX_WAIT = 4500;
+const REVEAL_MS = 950;
+const LOGO_FLIGHT_MS = 900;
+
+const NAME = [
+  { text: 'Ayush', accent: false },
+  { text: 'Raj', accent: true },
+];
+const LOGO_SRC = '/image_77dcd00e-removebg-preview.png';
+const GLYPHS = 'ABCDEFGHJKLMNPQRSTUVWXYZ0123456789#%&<>/+=';
+
+interface SplashScreenProps {
+  isDark: boolean;
+  onFinish: () => void;
+}
+
+const statusFor = (fonts: boolean, page: boolean, robot: boolean) => {
+  if (!fonts) return 'Loading type';
+  if (!page) return 'Assembling interface';
+  if (!robot) return 'Booting 3D robot';
+  return 'Ready';
+};
+
+export const SplashScreen: React.FC<SplashScreenProps> = ({ isDark, onFinish }) => {
+  const rootRef = useRef<HTMLDivElement | null>(null);
+  const dialRef = useRef<HTMLDivElement | null>(null);
+  const bezelRef = useRef<SVGSVGElement | null>(null);
+  const markRef = useRef<HTMLDivElement | null>(null);
+  const ringRef = useRef<SVGCircleElement | null>(null);
+  const headRef = useRef<SVGGElement | null>(null);
+  const ticksRef = useRef<SVGGElement | null>(null);
+  const counterRef = useRef<HTMLSpanElement | null>(null);
+  const statusRef = useRef<HTMLSpanElement | null>(null);
+  const nameRef = useRef<HTMLDivElement | null>(null);
+  const onFinishRef = useRef(onFinish);
+  onFinishRef.current = onFinish;
+
+  const [fontsReady, setFontsReady] = useState(false);
+  const [exit, setExit] = useState<'none' | 'iris' | 'fade'>('none');
+
+  // Name decode: each letter cycles through glyphs, then locks in, left to right.
+  useEffect(() => {
+    const name = nameRef.current;
+    if (!fontsReady || !name) return;
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const chars = Array.from(name.querySelectorAll<HTMLElement>('.splash__char'));
+    const start = performance.now();
+    let frame = 0;
+    let lastSwap = 0;
+    const step = (now: number) => {
+      const t = now - start;
+      const swap = now - lastSwap > 55;
+      if (swap) lastSwap = now;
+      let done = true;
+      chars.forEach((char, i) => {
+        const lockAt = reducedMotion ? 0 : 260 + i * 75;
+        if (t >= lockAt) {
+          if (!char.classList.contains('is-locked')) char.classList.add('is-locked');
+          return;
+        }
+        done = false;
+        if (t > i * 30 && swap) {
+          const glyph = char.querySelector<HTMLElement>('.splash__glyph');
+          if (glyph) glyph.textContent = GLYPHS[Math.floor(Math.random() * GLYPHS.length)];
+          char.classList.add('is-scrambling');
+        }
+      });
+      if (!done) frame = requestAnimationFrame(step);
+    };
+    frame = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(frame);
+  }, [fontsReady]);
+
+  useEffect(() => {
+    const root = rootRef.current;
+    const ring = ringRef.current;
+    const head = headRef.current;
+    const ticks = ticksRef.current;
+    const counter = counterRef.current;
+    const status = statusRef.current;
+    if (!root || !ring || !head || !ticks || !counter || !status) return;
+
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    // The iris animates a registered custom property; without @property the
+    // splash falls back to a plain fade.
+    const canIris = !reducedMotion && typeof CSS !== 'undefined' && 'registerProperty' in CSS;
+
+    let cancelled = false;
+    let fonts = false;
+    let page = document.readyState === 'complete';
+    let robot = appSignals.has('robot-settled');
+    let progress = 0;
+    let shownPercent = -1;
+    let shownStatus = '';
+    let litTicks = 0;
+    let frame = 0;
+    let flyer: HTMLImageElement | null = null;
+    let brand: HTMLElement | null = null;
+    const timers: number[] = [];
+    const start = performance.now();
+    let last = start;
+
+    const markFontsReady = () => {
+      if (cancelled || fonts) return;
+      fonts = true;
+      setFontsReady(true);
+    };
+    const fontSet = document.fonts;
+    if (fontSet) {
+      Promise.all([
+        fontSet.load('800 48px Outfit'),
+        fontSet.load('500 16px Inter'),
+        fontSet.load('500 16px "JetBrains Mono"'),
+      ]).then(markFontsReady, markFontsReady);
+    } else {
+      markFontsReady();
+    }
+    // Never hold the name back for slow fonts.
+    timers.push(window.setTimeout(markFontsReady, 1200));
+
+    const onLoad = () => {
+      page = true;
+    };
+    window.addEventListener('load', onLoad);
+    const offRobot = appSignals.on('robot-settled', () => {
+      robot = true;
+    });
+
+    const render = () => {
+      ring.style.strokeDashoffset = String(DIAL_RING_C * (1 - progress));
+      head.setAttribute('transform', `rotate(${(progress * 360).toFixed(2)} ${DIAL_CENTER} ${DIAL_CENTER})`);
+      const percent = Math.round(progress * 100);
+      if (percent !== shownPercent) {
+        shownPercent = percent;
+        counter.textContent = String(percent).padStart(3, '0');
+        root.setAttribute('aria-valuenow', String(percent));
+      }
+      const text = statusFor(fonts, page, robot);
+      if (text !== shownStatus) {
+        shownStatus = text;
+        status.textContent = text;
+      }
+      const lit = Math.min(ticks.children.length, Math.floor(progress * ticks.children.length + 0.001));
+      while (litTicks < lit) {
+        ticks.children[litTicks]?.classList.add('is-lit');
+        litTicks += 1;
+      }
+    };
+
+    // The monogram lifts off the dial and lands on the navbar logo.
+    const flyLogo = () => {
+      const mark = markRef.current;
+      brand = document.querySelector<HTMLElement>('[data-brand-logo]');
+      if (reducedMotion || !mark || !brand) return;
+      const from = mark.getBoundingClientRect();
+      const box = brand.getBoundingClientRect();
+      if (!from.width || !box.width) return;
+
+      // The navbar image is object-contain in a square box: find the drawn logo.
+      const aspect = from.width / from.height;
+      const drawnW = Math.min(box.width, box.height * aspect);
+      const scale = drawnW / from.width;
+      const dx = box.left + box.width / 2 - (from.left + from.width / 2);
+      const dy = box.top + box.height / 2 - (from.top + from.height / 2);
+
+      flyer = document.createElement('img');
+      flyer.src = LOGO_SRC;
+      flyer.alt = '';
+      flyer.className = 'splash-flyer';
+      Object.assign(flyer.style, {
+        left: `${from.left}px`,
+        top: `${from.top}px`,
+        width: `${from.width}px`,
+        height: `${from.height}px`,
+      });
+      document.body.appendChild(flyer);
+      mark.style.opacity = '0';
+      brand.style.opacity = '0';
+
+      const animation = flyer.animate(
+        [
+          { transform: 'translate(0, 0) scale(1)', filter: 'drop-shadow(0 6px 14px rgb(0 0 0 / 0.45))' },
+          {
+            offset: 0.3,
+            transform: `translate(${dx * 0.08}px, ${dy * 0.08 - 14}px) scale(1.08)`,
+            filter: 'drop-shadow(0 18px 26px rgb(0 0 0 / 0.5)) brightness(1.25)',
+          },
+          {
+            transform: `translate(${dx}px, ${dy}px) scale(${scale})`,
+            filter: 'drop-shadow(0 4px 10px rgb(0 0 0 / 0.4))',
+          },
+        ],
+        { duration: LOGO_FLIGHT_MS, easing: 'cubic-bezier(0.65, 0, 0.25, 1)', fill: 'forwards' },
+      );
+      const landed = brand;
+      animation.finished
+        .catch(() => undefined)
+        .then(() => {
+          landed.style.opacity = '';
+          flyer?.remove();
+          flyer = null;
+        });
+    };
+
+    const reveal = () => {
+      const dial = dialRef.current?.getBoundingClientRect();
+      if (dial) {
+        root.style.setProperty('--cx', `${dial.left + dial.width / 2}px`);
+        root.style.setProperty('--cy', `${dial.top + dial.height / 2}px`);
+      }
+      flyLogo();
+      // The scroll dial takes the bezel over from here (see ScrollDial).
+      if (!reducedMotion && document.querySelector('.scroll-dial') && bezelRef.current) {
+        bezelRef.current.style.opacity = '0';
+      }
+      appSignals.emit('splash-reveal');
+      setExit(canIris ? 'iris' : 'fade');
+      timers.push(window.setTimeout(() => onFinishRef.current(), canIris ? REVEAL_MS + 40 : 380));
+    };
+
+    const tick = (now: number) => {
+      const dt = Math.min((now - last) / 1000, 0.1);
+      last = now;
+      const elapsed = now - start;
+
+      const loaded = 0.12 + (fonts ? 0.2 : 0) + (page ? 0.28 : 0) + (robot ? 0.4 : 0);
+      let target = Math.min(loaded, elapsed / MIN_DURATION);
+      if (elapsed > MAX_WAIT) target = 1;
+      progress += (target - progress) * (1 - Math.exp(-(reducedMotion ? 30 : 12) * dt));
+      if (target >= 1 && 1 - progress < 0.004) progress = 1;
+      render();
+
+      if (progress >= 1) {
+        reveal();
+        return;
+      }
+      frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+
+    return () => {
+      cancelled = true;
+      cancelAnimationFrame(frame);
+      timers.forEach((id) => window.clearTimeout(id));
+      window.removeEventListener('load', onLoad);
+      offRobot();
+      if (flyer) {
+        flyer.remove();
+        if (brand) brand.style.opacity = '';
+      }
+    };
+  }, []);
+
+  let charIndex = 0;
+
   return (
-    <motion.div
-      initial={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
-      transition={{ duration: 0.8, ease: "easeInOut" }}
-      className="fixed inset-0 z-[9999] bg-black flex items-center justify-center overflow-hidden"
+    <div
+      ref={rootRef}
+      className={[
+        'splash',
+        isDark ? 'splash--dark' : 'splash--light',
+        fontsReady ? 'is-fonts-ready' : '',
+        exit === 'iris' ? 'is-revealing' : '',
+        exit === 'fade' ? 'is-fading' : '',
+      ].join(' ')}
+      role="progressbar"
+      aria-label="Loading Ayush Raj's portfolio"
+      aria-valuemin={0}
+      aria-valuemax={100}
+      aria-valuenow={0}
     >
-      <div className="splash-main w-64 h-64 scale-75 sm:scale-100">
-        <div className="loaders absolute inset-0">
-          <div className="loader"></div>
-          <div className="loader"></div>
-          <div className="loader"></div>
-          <div className="loader"></div>
-          <div className="loader"></div>
-          <div className="loader"></div>
-          <div className="loader"></div>
-          <div className="loader"></div>
-          <div className="loader"></div>
+      {/* HUD frame */}
+      <span className="splash__corner splash__corner--tl" aria-hidden="true" />
+      <span className="splash__corner splash__corner--tr" aria-hidden="true" />
+      <span className="splash__corner splash__corner--bl" aria-hidden="true" />
+      <span className="splash__corner splash__corner--br" aria-hidden="true" />
+      <span className="splash__scan" aria-hidden="true" />
+
+      <div className="splash__content">
+        <div ref={dialRef} className="splash__dial">
+          <svg ref={bezelRef} className="splash__bezel dial-svg" viewBox="0 0 240 240" aria-hidden="true">
+            <defs>
+              <linearGradient id="splash-brass" x1="0" y1="0" x2="1" y2="1">
+                {/* var() only works through style, not the stop-color attribute */}
+                <stop offset="0%" style={{ stopColor: 'var(--dial-brass-deep)' }} />
+                <stop offset="55%" style={{ stopColor: 'var(--dial-brass)' }} />
+                <stop offset="100%" style={{ stopColor: 'var(--dial-brass-light)' }} />
+              </linearGradient>
+            </defs>
+            <g className="dial-orbit dial-orbit--outer">
+              <circle cx={DIAL_CENTER} cy={DIAL_CENTER} r={124} />
+            </g>
+            <g className="dial-orbit dial-orbit--inner">
+              <circle cx={DIAL_CENTER} cy={DIAL_CENTER} r={117} />
+            </g>
+            <BezelTicks ref={ticksRef} className="dial-tick splash__tick" />
+            <circle className="dial-track" cx={DIAL_CENTER} cy={DIAL_CENTER} r={DIAL_RING_R} />
+            <circle
+              ref={ringRef}
+              className="dial-ring"
+              style={{ stroke: 'url(#splash-brass)' }}
+              cx={DIAL_CENTER}
+              cy={DIAL_CENTER}
+              r={DIAL_RING_R}
+              strokeDasharray={DIAL_RING_C}
+              strokeDashoffset={DIAL_RING_C}
+              transform={`rotate(-90 ${DIAL_CENTER} ${DIAL_CENTER})`}
+            />
+            <g ref={headRef} className="dial-head splash__head">
+              <circle className="dial-head-glow" cx={DIAL_CENTER} cy={DIAL_CENTER - DIAL_RING_R} r={7} />
+              <circle className="dial-head-dot" cx={DIAL_CENTER} cy={DIAL_CENTER - DIAL_RING_R} r={2.6} />
+            </g>
+          </svg>
+
+          <div ref={markRef} className="splash__mark">
+            <img src={LOGO_SRC} alt="" draggable={false} />
+            <span
+              className="splash__glint"
+              aria-hidden="true"
+              style={{ WebkitMaskImage: `url(${LOGO_SRC})`, maskImage: `url(${LOGO_SRC})` }}
+            />
+          </div>
         </div>
-        <div className="loadersB absolute inset-0">
-          <div className="loaderA"><div className="ball0"></div></div>
-          <div className="loaderA"><div className="ball1"></div></div>
-          <div className="loaderA"><div className="ball2"></div></div>
-          <div className="loaderA"><div className="ball3"></div></div>
-          <div className="loaderA"><div className="ball4"></div></div>
-          <div className="loaderA"><div className="ball5"></div></div>
-          <div className="loaderA"><div className="ball6"></div></div>
-          <div className="loaderA"><div className="ball7"></div></div>
-          <div className="loaderA"><div className="ball8"></div></div>
+
+        <div ref={nameRef} className="splash__name" aria-hidden="true">
+          {NAME.map((word) => (
+            <span key={word.text} className={word.accent ? 'splash__word splash__word--accent' : 'splash__word'}>
+              {word.text.split('').map((char) => {
+                const index = charIndex++;
+                return (
+                  <span key={index} className="splash__char">
+                    <span className="splash__final">{char}</span>
+                    <span className="splash__glyph" />
+                  </span>
+                );
+              })}
+            </span>
+          ))}
         </div>
+
+        <p className="splash__role" aria-hidden="true">Software Development Engineer</p>
+        <p className="splash__readout" aria-hidden="true">
+          <span ref={statusRef} className="splash__status">Loading type</span>
+          <span className="splash__divider" />
+          <span className="splash__count">
+            <span ref={counterRef}>000</span>
+            <span className="splash__count-unit">%</span>
+          </span>
+        </p>
       </div>
-    </motion.div>
+    </div>
   );
 };

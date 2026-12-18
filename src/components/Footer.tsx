@@ -13,7 +13,7 @@ export const Footer: React.FC = () => {
       <div className="absolute top-0 left-0 right-0 h-[1px] bg-gradient-to-r from-transparent via-blue-500/40 to-transparent" />
 
       {/* Visual background ambient glow */}
-      <div className="absolute bottom-0 left-1/2 -translate-x-1/2 w-[600px] h-[180px] bg-blue-600/10 blur-[120px] pointer-events-none -z-10" />
+      <div className="absolute bottom-0 left-1/2 -translate-x-1/2 w-[600px] h-[180px] glow-orb glow-blue pointer-events-none -z-10" />
 
       <div className="max-w-6xl mx-auto px-4 md:px-6 space-y-12">
         {/* Top Grid */}

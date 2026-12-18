@@ -75,7 +75,7 @@ export const Contact: React.FC = () => {
   return (
     <section id="contact" className="py-24 border-t border-zinc-900/80 relative">
       {/* Ambient background light */}
-      <div className="absolute top-1/4 left-1/3 w-[500px] h-[300px] bg-cyan-600/10 blur-[140px] rounded-full pointer-events-none -z-10" />
+      <div className="absolute top-1/4 left-1/3 w-[500px] h-[300px] glow-orb glow-cyan rounded-full pointer-events-none -z-10" />
 
       <div className="space-y-12">
         {/* Header */}

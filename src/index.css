@@ -61,12 +61,6 @@
   background: #3b82f6;
 }
 
-/* Crisp rendering on 3D canvases for High-DPI screens */
-canvas {
-  image-rendering: -webkit-optimize-contrast !important;
-  image-rendering: crisp-edges !important;
-}
-
 /* Grid overlay background pattern */
 .bg-grid-pattern {
   background-size: 40px 40px;
@@ -95,8 +89,6 @@ canvas {
   -webkit-backdrop-filter: blur(12px);
   border: 1px solid rgba(255, 255, 255, 0.1);
   transition: border-color 0.35s ease, box-shadow 0.35s ease, transform 0.35s cubic-bezier(0.25, 1, 0.5, 1);
-  will-change: transform, border-color, box-shadow;
-  transform: translate3d(0, 0, 0);
 }
 
 .glass-panel:hover {
@@ -3099,10 +3091,9 @@ main {
   isolation: isolate;
 }
 
-section[id] {
-  content-visibility: auto;
-  contain-intrinsic-size: auto 900px;
-}
+/* Sections are not given content-visibility: auto. It rendered each section
+   only as it scrolled in, and when the real height differed from the 900px
+   placeholder the page height and scrollbar jumped mid-scroll. */
 
 button,
 a,
@@ -3116,14 +3107,19 @@ textarea {
   font-size: max(16px, 1em);
 }
 
+/* These surfaces get opaque backgrounds in the finishing palette below, so a
+   backdrop blur behind them is invisible. It is still expensive: the 3D robot
+   and fluid canvases behind the page redraw every frame, and each blurred
+   surface on screen had to be re-blurred with them, which made scrolling
+   stutter. */
 .glass-panel,
 .browser,
 .glitch-card,
 .fanned-glass-container .glass-card,
 .flip-card-front,
 .flip-card-back {
-  -webkit-backdrop-filter: blur(14px);
-  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -3325,190 +3321,6 @@ textarea {
 
 
 
-
-/* From Uiverse.io by Praashoo7 (Splash Screen) */
-.splash-main {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  position: relative;
-}
-
-.loaders,
-.loadersB {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.loader {
-  position: absolute;
-  width: 1.15em;
-  height: 13em;
-  border-radius: 50px;
-  background: #e0e0e0;
-}
-.loader:after {
-  content: "";
-  position: absolute;
-  left: 0;
-  top: 0;
-  width: 1.15em;
-  height: 5em;
-  background: #e0e0e0;
-  border-radius: 50px;
-  border: 1px solid #e2e2e2;
-  box-shadow:
-    inset 5px 5px 15px #d3d2d2ab,
-    inset -5px -5px 15px #e9e9e9ab;
-  mask-image: linear-gradient(
-    to bottom,
-    black calc(100% - 48px),
-    transparent 100%
-  );
-}
-.loader::before {
-  content: "";
-  position: absolute;
-  bottom: 0;
-  right: 0;
-  width: 1.15em;
-  height: 4.5em;
-  background: #e0e0e0;
-  border-radius: 50px;
-  border: 1px solid #e2e2e2;
-  box-shadow:
-    inset 5px 5px 15px #d3d2d2ab,
-    inset -5px -5px 15px #e9e9e9ab;
-  mask-image: linear-gradient(
-    to top,
-    black calc(100% - 48px),
-    transparent 100%
-  );
-}
-.loaderA {
-  position: absolute;
-  width: 1.15em;
-  height: 13em;
-  border-radius: 50px;
-  background: transparent;
-}
-.ball0,
-.ball1,
-.ball2,
-.ball3,
-.ball4,
-.ball5,
-.ball6,
-.ball7,
-.ball8,
-.ball9 {
-  width: 1.15em;
-  height: 1.15em;
-  box-shadow:
-    rgba(0, 0, 0, 0.17) 0px -10px 10px 0px inset,
-    rgba(0, 0, 0, 0.15) 0px -15px 15px 0px inset,
-    rgba(0, 0, 0, 0.1) 0px -40px 20px 0px inset,
-    rgba(0, 0, 0, 0.06) 0px 2px 1px,
-    rgba(0, 0, 0, 0.09) 0px 4px 2px,
-    rgba(0, 0, 0, 0.09) 0px 8px 4px,
-    rgba(0, 0, 0, 0.09) 0px 16px 8px,
-    rgba(0, 0, 0, 0.09) 0px 32px 16px,
-    0px -1px 15px -8px rgba(0, 0, 0, 0.09);
-  border-radius: 50%;
-  transition: transform 800ms cubic-bezier(1, -0.4, 0, 1.4);
-  background-color: rgb(232, 232, 232, 1);
-  animation: 3.63s move ease-in-out infinite;
-}
-.loader:nth-child(2) {
-  transform: rotate(20deg);
-}
-.loader:nth-child(3) {
-  transform: rotate(40deg);
-}
-.loader:nth-child(4) {
-  transform: rotate(60deg);
-}
-.loader:nth-child(5) {
-  transform: rotate(80deg);
-}
-.loader:nth-child(6) {
-  transform: rotate(100deg);
-}
-.loader:nth-child(7) {
-  transform: rotate(120deg);
-}
-.loader:nth-child(8) {
-  transform: rotate(140deg);
-}
-.loader:nth-child(9) {
-  transform: rotate(160deg);
-}
-
-.loaderA:nth-child(2) {
-  transform: rotate(20deg);
-}
-.loaderA:nth-child(3) {
-  transform: rotate(40deg);
-}
-.loaderA:nth-child(4) {
-  transform: rotate(60deg);
-}
-.loaderA:nth-child(5) {
-  transform: rotate(80deg);
-}
-.loaderA:nth-child(6) {
-  transform: rotate(100deg);
-}
-.loaderA:nth-child(7) {
-  transform: rotate(120deg);
-}
-.loaderA:nth-child(8) {
-  transform: rotate(140deg);
-}
-.loaderA:nth-child(9) {
-  transform: rotate(160deg);
-}
-
-.ball1 {
-  animation-delay: 0.2s;
-}
-.ball2 {
-  animation-delay: 0.4s;
-}
-.ball3 {
-  animation-delay: 0.6s;
-}
-.ball4 {
-  animation-delay: 0.8s;
-}
-.ball5 {
-  animation-delay: 1s;
-}
-.ball6 {
-  animation-delay: 1.2s;
-}
-.ball7 {
-  animation-delay: 1.4s;
-}
-.ball8 {
-  animation-delay: 1.6s;
-}
-.ball9 {
-  animation-delay: 1.8s;
-}
-
-@keyframes move {
-  0% {
-    transform: translateY(0em);
-  }
-  50% {
-    transform: translateY(12em);
-  }
-  100% {
-    transform: translateY(0em);
-  }
-}
 
 /* From Uiverse.io by AatreyuShau (Robot Loader) */ 
 .robot-loader {
@@ -3724,3 +3536,760 @@ html.light input, html.light textarea { color: #302e29; }
 html.light ::selection { background: #d8c49f; color: #302e29; }
 html.light ::-webkit-scrollbar-track { background: #f6f1e7; }
 html.light ::-webkit-scrollbar-thumb { background: #c6b697; }
+
+/* ------------------------------------------------------------------
+   Scroll performance and the interactive robot
+   ------------------------------------------------------------------ */
+
+/* Ambient glows drawn as radial gradients. They replace large blur(120-140px)
+   filters, which the GPU had to recompute while the page scrolled. */
+.glow-orb {
+  background: radial-gradient(closest-side, rgb(var(--glow-rgb) / 0.11), rgb(var(--glow-rgb) / 0.04) 55%, transparent);
+  scale: 1.7;
+}
+.glow-cyan { --glow-rgb: 6 182 212; }
+.glow-purple { --glow-rgb: 168 85 247; }
+.glow-indigo { --glow-rgb: 79 70 229; }
+.glow-blue { --glow-rgb: 37 99 235; }
+.glow-emerald { --glow-rgb: 5 150 105; }
+
+/* The scrolled header is 92-94% opaque, so its blur was invisible, but it
+   was recomputed every frame because the robot canvas behind it animates. */
+html header {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
+body.robot-hover {
+  cursor: pointer;
+}
+
+.robot-bubble {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 20;
+  pointer-events: none;
+  will-change: transform;
+}
+
+.robot-bubble__inner {
+  position: relative;
+  max-width: 230px;
+  padding: 0.55rem 0.85rem;
+  border-radius: 0.9rem;
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 0.78rem;
+  font-weight: 600;
+  line-height: 1.35;
+  text-align: center;
+  white-space: normal;
+  width: max-content;
+  opacity: 0;
+  transform: translate(-50%, -100%) scale(0.85);
+  transform-origin: 50% 100%;
+  transition: opacity 0.2s ease, transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
+  background: #24211c;
+  color: #f2ede5;
+  border: 1px solid rgba(197, 164, 118, 0.4);
+  box-shadow: 0 12px 28px -14px rgba(0, 0, 0, 0.9);
+}
+
+.robot-bubble__inner::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: -6px;
+  width: 10px;
+  height: 10px;
+  background: inherit;
+  border-right: inherit;
+  border-bottom: inherit;
+  transform: translateX(-50%) rotate(45deg);
+}
+
+.robot-bubble.is-visible .robot-bubble__inner {
+  opacity: 1;
+  transform: translate(-50%, -100%) scale(1);
+}
+
+html.light .robot-bubble__inner {
+  background: #fffdf7;
+  color: #302e29;
+  border-color: #d9cdb9;
+  box-shadow: 0 12px 28px -16px rgba(83, 65, 35, 0.35);
+}
+
+/* Full-screen stage for the robot. lvh keeps its size fixed while a mobile
+   browser's address bar slides in and out; resizing the WebGL canvas on every
+   one of those changes made the robot jump during scroll. */
+.robot-stage {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100vh;
+  height: 100lvh;
+}
+
+
+/* ------------------------------------------------------------------
+   Brass dial, shared by the splash screen and the scroll gauge.
+   Geometry lives in src/components/ui/DialBezel.tsx.
+   ------------------------------------------------------------------ */
+.splash,
+.scroll-dial {
+  --dial-brass-deep: #7d6440;
+  --dial-brass: #c5a476;
+  --dial-brass-light: #f4e3c3;
+  --dial-tick: rgba(197, 164, 118, 0.2);
+  --dial-track: rgba(197, 164, 118, 0.12);
+  --dial-orbit: rgba(197, 164, 118, 0.32);
+  --dial-rim: 240 214 168;
+}
+
+.splash--light,
+html.light .scroll-dial {
+  --dial-brass-deep: #6f532a;
+  --dial-brass: #9a7a45;
+  --dial-brass-light: #c9a76c;
+  --dial-tick: rgba(122, 95, 53, 0.22);
+  --dial-track: rgba(122, 95, 53, 0.14);
+  --dial-orbit: rgba(122, 95, 53, 0.36);
+  --dial-rim: 186 148 88;
+}
+
+.dial-svg {
+  overflow: visible;
+}
+
+.dial-tick {
+  stroke: var(--dial-tick);
+  stroke-width: 1;
+  stroke-linecap: round;
+  transition: stroke 0.25s ease;
+}
+
+.dial-tick--major {
+  stroke-width: 1.6;
+}
+
+.dial-tick.is-lit {
+  stroke: var(--dial-brass);
+}
+
+.dial-tick--major.is-lit {
+  stroke: var(--dial-brass-light);
+}
+
+.dial-track {
+  fill: none;
+  stroke: var(--dial-track);
+  stroke-width: 1;
+}
+
+.dial-ring {
+  fill: none;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.dial-head-glow {
+  fill: rgb(var(--dial-rim) / 0.22);
+}
+
+.dial-head-dot {
+  fill: var(--dial-brass-light);
+}
+
+/* Two HUD orbits outside the bezel: broken arcs and a dotted ring. */
+.dial-orbit circle {
+  fill: none;
+  stroke: var(--dial-orbit);
+  stroke-linecap: round;
+}
+
+.dial-orbit--outer circle {
+  stroke-width: 1;
+  stroke-dasharray: 120 36 8 36 64 36 8 36;
+}
+
+.dial-orbit--inner circle {
+  stroke-width: 1.2;
+  stroke-dasharray: 0.1 6.4;
+}
+
+/* ------------------------------------------------------------------
+   Splash screen: brass monogram dial that opens like an iris
+   ------------------------------------------------------------------ */
+@property --iris {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: -2px;
+}
+
+.splash {
+  --splash-ink: #131210;
+  --splash-text: #f2ede5;
+  --splash-muted: #aaa294;
+  --splash-count: #a88d67;
+  --splash-rim: 240 214 168;
+  --splash-glow: 197 164 118;
+  --cx: 50%;
+  --cy: 42%;
+  --iris: -2px;
+
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  user-select: none;
+  background-color: var(--splash-ink);
+  background-image:
+    radial-gradient(circle at 50% 40%, rgb(var(--splash-glow) / 0.14), transparent 38%),
+    radial-gradient(ellipse at 50% 115%, rgb(var(--splash-glow) / 0.1), transparent 55%);
+  -webkit-mask-image: radial-gradient(circle at var(--cx) var(--cy), transparent var(--iris), #000 calc(var(--iris) + 1px));
+  mask-image: radial-gradient(circle at var(--cx) var(--cy), transparent var(--iris), #000 calc(var(--iris) + 1px));
+}
+
+/* Fine grain so the ink reads as a material, not a flat fill. */
+.splash::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.06;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+.splash--light {
+  --splash-ink: #f6f1e7;
+  --splash-text: #302e29;
+  --splash-muted: #635c50;
+  --splash-count: #7a5f35;
+  --splash-rim: 186 148 88;
+  --splash-glow: 186 148 88;
+}
+
+.splash--light::before {
+  opacity: 0.04;
+}
+
+/* Instrument grid: a faint dot field that fades out away from the dial. */
+.splash__scan {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image: radial-gradient(circle, rgb(var(--splash-glow) / 0.22) 1px, transparent 1.4px);
+  background-size: 28px 28px;
+  background-position: center;
+  -webkit-mask-image: radial-gradient(circle at 50% 42%, #000 0, transparent 34vmax);
+  mask-image: radial-gradient(circle at 50% 42%, #000 0, transparent 34vmax);
+  opacity: 0;
+  animation: splash-fade-in 1.2s ease-out 0.1s forwards;
+  transition: opacity 0.4s ease-in;
+}
+
+/* Viewport corner brackets frame the screen like an instrument display. */
+.splash__corner {
+  position: absolute;
+  width: 22px;
+  height: 22px;
+  border-color: rgb(var(--splash-glow) / 0.55);
+  border-style: solid;
+  border-width: 0;
+  opacity: 0;
+  animation: splash-corner-in 0.7s cubic-bezier(0.16, 1, 0.3, 1) 0.2s forwards;
+  transition:
+    opacity 0.35s ease-in,
+    translate 0.6s cubic-bezier(0.4, 0, 1, 1);
+}
+
+.splash__corner--tl { top: clamp(14px, 3vw, 28px); left: clamp(14px, 3vw, 28px); border-top-width: 1px; border-left-width: 1px; --out: -12px -12px; }
+.splash__corner--tr { top: clamp(14px, 3vw, 28px); right: clamp(14px, 3vw, 28px); border-top-width: 1px; border-right-width: 1px; --out: 12px -12px; }
+.splash__corner--bl { bottom: clamp(14px, 3vw, 28px); left: clamp(14px, 3vw, 28px); border-bottom-width: 1px; border-left-width: 1px; --out: -12px 12px; }
+.splash__corner--br { bottom: clamp(14px, 3vw, 28px); right: clamp(14px, 3vw, 28px); border-bottom-width: 1px; border-right-width: 1px; --out: 12px 12px; }
+
+.splash__content {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  transition:
+    opacity 0.38s cubic-bezier(0.4, 0, 1, 1),
+    transform 0.45s cubic-bezier(0.4, 0, 1, 1),
+    filter 0.38s ease-in;
+}
+
+/* Dial: a chronograph bezel whose ticks light up with real load progress. */
+.splash__dial {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: clamp(190px, 56vw, 240px);
+  aspect-ratio: 1;
+}
+
+.splash__bezel {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.splash__tick {
+  opacity: 0;
+  animation: splash-fade-in 0.5s ease-out calc(var(--i) * 8ms) forwards;
+}
+
+.splash .dial-orbit {
+  transform-box: view-box;
+  transform-origin: 120px 120px;
+  opacity: 0;
+}
+
+.splash .dial-orbit--outer {
+  animation:
+    splash-fade-in 0.9s ease-out 0.3s forwards,
+    splash-orbit 22s linear infinite;
+}
+
+.splash .dial-orbit--inner {
+  animation:
+    splash-fade-in 0.9s ease-out 0.45s forwards,
+    splash-orbit 34s linear infinite reverse;
+}
+
+.splash__head {
+  opacity: 0;
+  animation: splash-fade-in 0.4s ease-out 0.35s forwards;
+}
+
+/* Monogram: settles out of focus, then a brass glint runs across the letters. */
+.splash__mark {
+  position: relative;
+  width: 47%;
+  animation: splash-mark-in 0.9s cubic-bezier(0.16, 1, 0.3, 1) 0.12s both;
+}
+
+.splash__mark img {
+  display: block;
+  width: 100%;
+  height: auto;
+  filter: drop-shadow(0 6px 14px rgb(0 0 0 / 0.45));
+}
+
+.splash--light .splash__mark img {
+  filter: drop-shadow(0 6px 14px rgb(83 65 35 / 0.22));
+}
+
+.splash__glint {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  -webkit-mask-size: contain;
+  mask-size: contain;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-position: center;
+  mask-position: center;
+}
+
+.splash__glint::before {
+  content: '';
+  position: absolute;
+  top: -10%;
+  bottom: -10%;
+  left: 0;
+  width: 38%;
+  background: linear-gradient(
+    100deg,
+    transparent,
+    rgb(var(--splash-rim) / 0.8) 42%,
+    rgb(255 247 230 / 0.95) 50%,
+    rgb(var(--splash-rim) / 0.8) 58%,
+    transparent
+  );
+  transform: translateX(-130%) skewX(-12deg);
+  animation: splash-glint 2.6s cubic-bezier(0.45, 0, 0.2, 1) 0.6s infinite;
+}
+
+/* The monogram's flight to the navbar logo runs above everything. */
+.splash-flyer {
+  position: fixed;
+  z-index: 10002;
+  margin: 0;
+  pointer-events: none;
+  transform-origin: center;
+  will-change: transform;
+}
+
+/* Name: each letter decodes from random glyphs and locks in place. The real
+   letter always holds the width, so nothing shifts while it decodes. */
+.splash__name {
+  display: flex;
+  gap: 0.26em;
+  margin-top: clamp(1.25rem, 3.2vh, 1.9rem);
+  font-family: 'Outfit', 'Inter', sans-serif;
+  font-weight: 800;
+  font-size: clamp(2rem, 7vw, 2.85rem);
+  line-height: 1;
+  letter-spacing: -0.02em;
+  color: var(--splash-text);
+}
+
+.splash__word {
+  display: inline-flex;
+}
+
+.splash__word--accent {
+  color: var(--dial-brass);
+}
+
+.splash__char {
+  position: relative;
+  display: inline-block;
+}
+
+.splash__final {
+  visibility: hidden;
+}
+
+.splash__glyph {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-weight: 500;
+  color: var(--dial-brass);
+  opacity: 0;
+}
+
+.splash__char.is-scrambling .splash__glyph {
+  opacity: 0.75;
+}
+
+.splash__char.is-locked .splash__glyph {
+  opacity: 0;
+}
+
+.splash__char.is-locked .splash__final {
+  visibility: visible;
+  animation: splash-lock 0.5s ease-out;
+}
+
+.splash__role {
+  margin-top: 0.85rem;
+  font-family: 'Inter', sans-serif;
+  font-weight: 500;
+  font-size: 0.7rem;
+  letter-spacing: 0.26em;
+  text-transform: uppercase;
+  color: var(--splash-muted);
+  opacity: 0;
+  animation: splash-fade-up 0.7s cubic-bezier(0.16, 1, 0.3, 1) 0.75s forwards;
+}
+
+/* Readout: what is loading right now, and how far along it is. */
+.splash__readout {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 1.6rem;
+  opacity: 0;
+  animation: splash-fade-up 0.7s cubic-bezier(0.16, 1, 0.3, 1) 0.85s forwards;
+}
+
+.splash__status {
+  min-width: 11.5rem;
+  text-align: right;
+  font-family: 'Inter', sans-serif;
+  font-weight: 500;
+  font-size: 0.68rem;
+  letter-spacing: 0.08em;
+  color: var(--splash-muted);
+}
+
+.splash__divider {
+  width: 1px;
+  height: 0.8rem;
+  background: rgb(var(--splash-glow) / 0.45);
+}
+
+.splash__count {
+  min-width: 11.5rem;
+  text-align: left;
+  font-family: 'JetBrains Mono', monospace;
+  font-weight: 500;
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
+  color: var(--splash-count);
+}
+
+.splash__count-unit {
+  margin-left: 0.1em;
+  opacity: 0.6;
+}
+
+/* Exit: the dial dissolves and an iris with a brass rim opens from its
+   centre onto the page, while the frame slides away. */
+.splash.is-revealing {
+  --iris: 150vmax;
+  transition: --iris 0.95s cubic-bezier(0.76, 0, 0.24, 1);
+  background-image:
+    radial-gradient(
+      circle at var(--cx) var(--cy),
+      transparent var(--iris),
+      rgb(var(--splash-rim) / 0.95) calc(var(--iris) + 1.5px),
+      rgb(var(--splash-glow) / 0.3) calc(var(--iris) + 12px),
+      transparent calc(var(--iris) + 80px)
+    ),
+    radial-gradient(circle at 50% 40%, rgb(var(--splash-glow) / 0.14), transparent 38%);
+}
+
+.splash.is-revealing .splash__content {
+  opacity: 0;
+  transform: scale(1.06);
+  filter: blur(6px);
+}
+
+.splash.is-revealing .splash__corner {
+  opacity: 0;
+  translate: var(--out);
+}
+
+.splash.is-revealing .splash__scan {
+  opacity: 0;
+  animation: none;
+}
+
+.splash.is-fading {
+  opacity: 0;
+  transition: opacity 0.35s ease;
+}
+
+@keyframes splash-fade-in {
+  to { opacity: 1; }
+}
+
+@keyframes splash-fade-up {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes splash-mark-in {
+  from { opacity: 0; transform: scale(0.9); filter: blur(10px); }
+  to { opacity: 1; transform: none; filter: blur(0); }
+}
+
+@keyframes splash-corner-in {
+  from { opacity: 0; translate: var(--out); }
+  to { opacity: 1; translate: 0 0; }
+}
+
+@keyframes splash-orbit {
+  to { rotate: 360deg; }
+}
+
+@keyframes splash-lock {
+  from { text-shadow: 0 0 18px rgb(var(--splash-rim) / 0.9); }
+  to { text-shadow: 0 0 0 rgb(var(--splash-rim) / 0); }
+}
+
+@keyframes splash-glint {
+  0% { transform: translateX(-130%) skewX(-12deg); }
+  42%, 100% { transform: translateX(300%) skewX(-12deg); }
+}
+
+/* ------------------------------------------------------------------
+   Scroll dial: the splash bezel, parked bottom-left as a reading gauge
+   ------------------------------------------------------------------ */
+.scroll-dial {
+  --scroll-dial-size: 72px;
+  --scroll-dial-face: rgba(19, 18, 16, 0.82);
+  --scroll-dial-label-bg: rgba(19, 18, 16, 0.9);
+  --scroll-dial-text: #f2ede5;
+
+  position: fixed;
+  left: clamp(16px, 2.4vw, 28px);
+  bottom: clamp(16px, 2.4vw, 28px);
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  opacity: 0;
+  pointer-events: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html.light .scroll-dial {
+  --scroll-dial-face: rgba(246, 241, 231, 0.88);
+  --scroll-dial-label-bg: rgba(246, 241, 231, 0.95);
+  --scroll-dial-text: #302e29;
+}
+
+.scroll-dial.is-visible {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.scroll-dial.is-flying {
+  z-index: 10001;
+  pointer-events: none;
+}
+
+.scroll-dial__flight {
+  display: block;
+  width: var(--scroll-dial-size);
+  height: var(--scroll-dial-size);
+  border-radius: 50%;
+  transform-origin: 0 0;
+  transition: scale 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.scroll-dial__svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.scroll-dial__face {
+  fill: var(--scroll-dial-face);
+  stroke: rgb(var(--dial-rim) / 0.12);
+  stroke-width: 2;
+  transition: fill-opacity 0.5s ease 0.45s;
+}
+
+/* Gauge strokes are thicker than the splash's so they read at 72px. During
+   the flight they start at the splash widths and thicken as the dial lands. */
+.scroll-dial .dial-tick { stroke-width: 3.2; }
+.scroll-dial .dial-tick--major { stroke-width: 5; }
+.scroll-dial .dial-track { stroke-width: 4; }
+.scroll-dial .dial-ring { stroke-width: 7; }
+.scroll-dial .dial-orbit--outer circle { stroke-width: 3; stroke-dasharray: 120 40; }
+.scroll-dial .dial-head-dot { r: 5; }
+.scroll-dial .dial-head-glow { r: 12; }
+
+.scroll-dial .dial-tick,
+.scroll-dial .dial-track,
+.scroll-dial .dial-ring,
+.scroll-dial .dial-orbit circle {
+  transition:
+    stroke 0.25s ease,
+    stroke-width 1s cubic-bezier(0.65, 0, 0.25, 1);
+}
+
+.scroll-dial.is-thin .dial-tick { stroke-width: 1; }
+.scroll-dial.is-thin .dial-tick--major { stroke-width: 1.6; }
+.scroll-dial.is-thin .dial-track { stroke-width: 1; }
+.scroll-dial.is-thin .dial-ring { stroke-width: 2; }
+.scroll-dial.is-thin .dial-orbit circle { stroke-width: 1; }
+.scroll-dial.is-thin .scroll-dial__face { fill-opacity: 0; }
+.scroll-dial.is-thin .scroll-dial__pct { opacity: 0; }
+.scroll-dial.is-flying .scroll-dial__pct { opacity: 0; transition: none; }
+
+.scroll-dial.is-flying .scroll-dial__label {
+  opacity: 0;
+}
+
+.scroll-dial__pct {
+  font-family: 'Outfit', 'Inter', sans-serif;
+  font-weight: 700;
+  font-size: 58px;
+  font-variant-numeric: tabular-nums;
+  fill: var(--scroll-dial-text);
+  transition: opacity 0.5s ease 0.5s;
+}
+
+.scroll-dial:hover .scroll-dial__flight {
+  scale: 1.06;
+}
+
+.scroll-dial:focus-visible {
+  outline: none;
+}
+
+.scroll-dial:focus-visible .scroll-dial__flight {
+  box-shadow:
+    0 0 0 2px var(--scroll-dial-face),
+    0 0 0 4px var(--dial-brass);
+}
+
+/* Section label: slides out beside the dial on hover, focus, and whenever
+   the reader enters a new section. */
+.scroll-dial__label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px 6px 10px;
+  border-radius: 999px;
+  border: 1px solid rgb(var(--dial-rim) / 0.22);
+  background: var(--scroll-dial-label-bg);
+  font-family: 'Inter', sans-serif;
+  font-weight: 600;
+  font-size: 0.68rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--scroll-dial-text);
+  opacity: 0;
+  translate: -8px 0;
+  pointer-events: none;
+  transition:
+    opacity 0.3s ease,
+    translate 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.scroll-dial__label-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--dial-brass);
+  box-shadow: 0 0 8px rgb(var(--dial-rim) / 0.7);
+}
+
+.scroll-dial:hover .scroll-dial__label,
+.scroll-dial:focus-visible .scroll-dial__label,
+.scroll-dial.is-announcing .scroll-dial__label {
+  opacity: 1;
+  translate: 0 0;
+}
+
+@media (max-width: 640px) {
+  .scroll-dial {
+    --scroll-dial-size: 56px;
+  }
+
+  .splash__status,
+  .splash__count {
+    min-width: 9.5rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .splash .dial-orbit--outer,
+  .splash .dial-orbit--inner {
+    animation: splash-fade-in 0.3s ease-out forwards;
+  }
+
+  .scroll-dial .dial-tick,
+  .scroll-dial .dial-track,
+  .scroll-dial .dial-ring,
+  .scroll-dial .dial-orbit circle,
+  .scroll-dial__label {
+    transition: opacity 0.2s ease;
+  }
+
+  .scroll-dial.is-visible {
+    transition: opacity 0.4s ease;
+  }
+}
