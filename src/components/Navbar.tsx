@@ -127,7 +127,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             className="w-[3.2rem] h-[3.2rem] object-contain group-hover:scale-105 transition-transform drop-shadow-[0_4px_10px_rgba(0,0,0,0.4)]"
           />
           <span className="font-display font-extrabold text-[1.4rem] tracking-tight text-white group-hover:opacity-90 transition-opacity">
-            Ayush<span className="text-[var(--fam-accent)]">.</span>Raj
+            Ayush Raj
           </span>
         </a>
 
@@ -239,8 +239,8 @@ export const Navbar: React.FC<NavbarProps> = ({
 
           {/* Uiverse Emerald Rotating Download/Resume Button (Gaurang7717) */}
           <a
-            href="/Ayush_Raj_CV.docx"
-            download="Ayush_Raj_CV.docx"
+            href="/Ayush_Raj_CV.pdf"
+            download="Ayush_Raj_CV.pdf"
             className="Btn hidden sm:inline-flex"
             aria-label="Download Official Resume"
             title="Download Official Resume"
@@ -308,8 +308,8 @@ export const Navbar: React.FC<NavbarProps> = ({
               Open Command Menu (⌘K)
             </button>
             <a
-              href="/Ayush_Raj_CV.docx"
-              download="Ayush_Raj_CV.docx"
+              href="/Ayush_Raj_CV.pdf"
+              download="Ayush_Raj_CV.pdf"
               className="w-full flex items-center justify-center gap-2 px-4 py-3 rounded-lg bg-cyan-500 hover:bg-cyan-400 text-zinc-950 text-sm font-bold min-h-[44px]"
             >
               <FileText className="w-4 h-4" />

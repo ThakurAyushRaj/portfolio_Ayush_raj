@@ -345,32 +345,30 @@ export const Experience: React.FC = () => {
       role: 'Software Development Engineer',
       type: 'SDE Role',
       company: 'aNquest Media',
-      location: 'Greater Noida, India',
+      location: 'Ghaziabad, India',
       period: 'May 2026 – Present',
-      description: 'Develop full-stack features for aNquest Media’s CRM, EMR, and HRMS products, building interfaces in React.js and backend services with Node.js and Express.js.',
+      description: 'Build production CRM (real estate), EMR (healthcare) and HRMS products at aNquest Media with React.js, TypeScript, Node.js, Supabase and MongoDB.',
       achievements: [
-        'Built in-app direct calling that connects agents straight to lead phone numbers via Vobiz’s Voice API.',
-        'Built number-masked bridge calling (agent calls in, Vobiz calls back, then connects the lead), so neither side sees the other’s number.',
-        'Automated lead follow-ups and broadcast notifications on WhatsApp, built on Meta’s WhatsApp Business API via a Facebook Developer App.',
-        'Designed and optimized MongoDB & MySQL schemas powering real-time lead pipelines and healthcare patient record workflows.',
-        'Contribute to the full-stack development of aNquest Media’s Human Resource Management System (HRMS).',
-        'Collaborate within an agile engineering team through code reviews, sprint planning, and daily stand-ups.'
+        'Build full-stack features for the CRM (real estate) and EMR (healthcare) products using React.js, TypeScript and Node.js, with Supabase (PostgreSQL) as the database.',
+        'Develop the HRMS (Human Resource Management System) end to end with React.js, Node.js, Express.js and MongoDB.',
+        'Built an AI voice-calling agent (OpenAI + Sarvam AI + LiveKit): Sarvam AI for speech-to-text and text-to-speech, OpenAI as the brain, and LiveKit for low-latency audio.',
+        'Integrated calling (Vobiz in-app and number-masked bridge calls) and WhatsApp automation (Meta WhatsApp Business API) into the CRM.',
+        'Work in an agile team with code reviews and sprints.'
       ],
-      skills: ['React.js', 'Node.js', 'Express.js', 'MongoDB', 'MySQL', 'TypeScript', 'HRMS', 'Vobiz Voice API', 'WhatsApp Business API', 'RESTful APIs', 'AWS']
+      skills: ['React.js', 'TypeScript', 'Node.js', 'Express.js', 'Supabase', 'MongoDB', 'OpenAI', 'Sarvam AI', 'LiveKit', 'Vobiz Voice API', 'WhatsApp Business API', 'REST APIs']
     },
     {
       role: 'Software Development Engineer Intern',
       type: 'Internship',
       company: 'aNquest Media',
-      location: 'Greater Noida, India',
+      location: 'Ghaziabad, India',
       period: 'Feb 2026 – Apr 2026',
-      description: 'Contributed to front-end and back-end development on the CRM/EMR platform during a 3-month intensive internship, working across the complete MERN stack.',
+      description: 'Worked on the CRM/EMR platform, building reusable UI components and APIs.',
       achievements: [
-        'Built reusable, accessible UI components in React.js and supported core feature development for patient and lead workflows.',
-        'Developed backend API endpoints with Express.js and structured MongoDB collections for data persistence.',
-        'Moved to a full-time Software Development Engineer role at the end of the internship.'
+        'Built reusable UI components and APIs on the CRM/EMR platform.',
+        'Converted to a full-time Software Development Engineer role after the internship.'
       ],
-      skills: ['React.js', 'JavaScript', 'Node.js', 'Express.js', 'MongoDB', 'Tailwind CSS', 'MERN Stack', 'REST APIs']
+      skills: ['React.js', 'TypeScript', 'Node.js', 'REST APIs']
     }
   ];
 
@@ -397,7 +395,7 @@ export const Experience: React.FC = () => {
             <ResumeCard
               nameMonogram="AR"
               role="Software Development Engineer"
-              resumeUrl="/Ayush_Raj_CV.docx"
+              resumeUrl="/Ayush_Raj_CV.pdf"
             />
           </div>
         </div>
@@ -447,7 +445,7 @@ export const Experience: React.FC = () => {
             </div>
           </div>
 
-          {/* Card 2: Full-Stack MERN */}
+          {/* Card 2: Full-Stack React & Node */}
           <div
             className="glass-card"
             style={{
@@ -471,13 +469,13 @@ export const Experience: React.FC = () => {
                 </span>
               </div>
               <div>
-                <h3 className="text-base font-bold font-display text-white tracking-tight">Full-Stack MERN & MEAN</h3>
+                <h3 className="text-base font-bold font-display text-white tracking-tight">Full-Stack React & Node</h3>
                 <p className="text-[11px] text-zinc-300 leading-relaxed mt-1">
-                  End-to-end full stack execution leveraging React.js, TypeScript, Node.js, Express.js, MongoDB, and MySQL for high performance.
+                  Full-stack features with React.js, TypeScript and Node.js, on Supabase (PostgreSQL) and MongoDB.
                 </p>
               </div>
               <div className="flex flex-wrap gap-1 pt-1">
-                {['React.js', 'Node.js', 'Express', 'TypeScript'].map((tag) => (
+                {['React.js', 'TypeScript', 'Node.js', 'Supabase'].map((tag) => (
                   <span key={tag} className="text-[9px] font-mono px-2 py-0.5 rounded bg-zinc-900/80 border border-white/10 text-zinc-300">
                     {tag}
                   </span>
@@ -510,17 +508,17 @@ export const Experience: React.FC = () => {
                   </div>
                 </div>
                 <span className="text-[9px] font-mono font-bold tracking-widest text-purple-400 bg-purple-500/10 px-2 py-0.5 rounded-full border border-purple-500/20">
-                  03 · Mobile & APIs
+                  03 · AI & voice
                 </span>
               </div>
               <div>
-                <h3 className="text-base font-bold font-display text-white tracking-tight">Mobile & Communication</h3>
+                <h3 className="text-base font-bold font-display text-white tracking-tight">AI Voice & Communication</h3>
                 <p className="text-[11px] text-zinc-300 leading-relaxed mt-1">
-                  Cross-platform React Native and Flutter development featuring real-time Firebase services, FCM alerts, and WhatsApp Automation.
+                  AI voice calling with OpenAI, Sarvam AI and LiveKit, plus Vobiz calling and WhatsApp automation.
                 </p>
               </div>
               <div className="flex flex-wrap gap-1 pt-1">
-                {['React Native', 'Flutter', 'Firebase', 'WhatsApp API'].map((tag) => (
+                {['OpenAI', 'Sarvam AI', 'LiveKit', 'WhatsApp API'].map((tag) => (
                   <span key={tag} className="text-[9px] font-mono px-2 py-0.5 rounded bg-zinc-900/80 border border-white/10 text-zinc-300">
                     {tag}
                   </span>
@@ -528,7 +526,7 @@ export const Experience: React.FC = () => {
               </div>
             </div>
             <div className="glass-footer">
-              <span className="text-purple-400">Mobile & messaging</span>
+              <span className="text-purple-400">Voice & messaging</span>
               <span className="text-xs text-purple-400 transition-transform group-hover:translate-x-1">→</span>
             </div>
           </div>

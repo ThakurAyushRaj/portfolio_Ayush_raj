@@ -9,9 +9,9 @@ export const Footer: React.FC = () => {
   };
 
   return (
-    <footer className="border-t border-zinc-900 bg-zinc-950/90 pt-16 pb-12 relative overflow-hidden">
+    <footer className="site-footer border-t border-zinc-900 bg-zinc-950/90 pt-16 pb-12 relative overflow-hidden">
       {/* Top Gradient Divider Line */}
-      <div className="absolute top-0 left-0 right-0 h-[1px] bg-gradient-to-r from-transparent via-blue-500/40 to-transparent" />
+      <div className="absolute top-0 left-0 right-0 h-[1px] bg-gradient-to-r from-transparent via-[rgba(197,164,118,0.45)] to-transparent" />
 
       {/* Visual background ambient glow */}
       <div className="absolute bottom-0 left-1/2 -translate-x-1/2 w-[600px] h-[180px] glow-orb glow-blue pointer-events-none -z-10" />
@@ -28,7 +28,7 @@ export const Footer: React.FC = () => {
                 className="w-[3.2rem] h-[3.2rem] object-contain drop-shadow-[0_4px_10px_rgba(0,0,0,0.4)]"
               />
               <span className="font-display font-extrabold text-[1.4rem] tracking-tight text-white">
-                Ayush<span className="text-[var(--fam-accent)]">.</span>Raj
+                Ayush Raj
               </span>
             </div>
             <p className="text-zinc-300 text-sm max-w-sm leading-relaxed">
@@ -82,8 +82,8 @@ export const Footer: React.FC = () => {
               </a>
 
               <a
-                href="/Ayush_Raj_CV.docx"
-                download="Ayush_Raj_CV.docx"
+                href="/Ayush_Raj_CV.pdf"
+                download="Ayush_Raj_CV.pdf"
                 className="inline-flex items-center gap-3 p-3 rounded-xl bg-zinc-900/60 hover:bg-zinc-900 border border-zinc-800/80 text-xs font-mono text-zinc-300 hover:text-white transition-all w-max min-h-[42px]"
               >
                 <FileText className="w-4 h-4 text-emerald-400" />

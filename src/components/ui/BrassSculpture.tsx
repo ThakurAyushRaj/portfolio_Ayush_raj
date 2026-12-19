@@ -350,7 +350,7 @@ const vertexShader = /* glsl */ `
     m = m * m * (3.0 - 2.0 * m);
     vec3 p = mix(aFrom, aTo, m);
     float travel = sin(3.14159265 * m);
-    p += flow(p * 1.3, uTime * 0.6 + d * 6.2832) * travel * 0.32 * uSwirl;
+    p += flow(p * 1.3, uTime * 0.6 + d * 6.2832) * travel * 0.45 * uSwirl;
     p += flow(p * 2.0, uTime * 0.4 + d * 12.0) * 0.012 * uSwirl;
 
     // Entrance: the dust turns in a flat vortex and rises into the figure.
@@ -381,9 +381,10 @@ const vertexShader = /* glsl */ `
     gl_Position = projectionMatrix * mv;
 
     float twinkle = 0.6 + 0.4 * sin(uTime * aSeed.z + d * 40.0);
-    gl_PointSize = uSize * aSeed.y * uPixel * (1.0 + near * 1.3 + band * 1.6 + travel * 0.2) / -mv.z;
+    gl_PointSize = uSize * aSeed.y * uPixel * (1.0 + near * 1.3 + band * 1.6 + travel * 0.35) / -mv.z;
     vAlpha = twinkle * r * (0.85 + 0.3 * near + band);
-    vMix = aSeed.w + near * 0.8 + band;
+    // Particles in flight between figures burn brighter.
+    vMix = aSeed.w + near * 0.8 + band + travel * 0.6;
   }
 `;
 
@@ -508,8 +509,10 @@ const startSculpture = (host: HTMLElement) => {
 
   // ----------------------------------------------------------- theme
   let pulseAge = 99;
-  const pulse = () => {
+  let pulseGain = 1;
+  const pulse = (gain = 1) => {
     pulseAge = 0;
+    pulseGain = gain;
   };
   const applyTheme = () => {
     const theme = document.documentElement.classList.contains('light') ? THEMES.light : THEMES.dark;
@@ -605,10 +608,13 @@ const startSculpture = (host: HTMLElement) => {
   // --------------------------------------------------------- pointer
   const pointer = { x: -1e4, y: -1e4, inside: false, blocked: false };
   let hovering = false;
+  // The figure as drawn this frame: canvas position and scale.
+  let canvasY = top;
+  let figureScale = 1;
   const isOverFigure = (x: number, y: number) => {
     const cx = left + size / 2;
-    const cy = top + size / 2;
-    return Math.hypot(x - cx, y - cy) < size * 0.36;
+    const cy = canvasY + size / 2;
+    return Math.hypot(x - cx, y - cy) < size * 0.36 * Math.max(figureScale, 0.12);
   };
   const onPointerMove = (event: PointerEvent) => {
     pointer.x = event.clientX;
@@ -624,6 +630,7 @@ const startSculpture = (host: HTMLElement) => {
     pulse();
     spin += 3.5;
   };
+
   window.addEventListener('pointermove', onPointerMove, { passive: true });
   window.addEventListener('mouseout', onMouseOut);
   window.addEventListener('click', onClick);
@@ -650,6 +657,7 @@ const startSculpture = (host: HTMLElement) => {
   let bank = 0;
   let lastX = restX();
   let mouseStrength = 0;
+  let lastSettled = -1;
 
   const showPair = (from: number, to: number) => {
     if (from === shownFrom && to === shownTo) return;
@@ -686,6 +694,14 @@ const startSculpture = (host: HTMLElement) => {
     left = restX() - (compact ? 0 : swoop * vw * SWOOP_X);
     let y = top - swoop * vh * SWOOP_Y;
 
+    // A new figure has just formed: a soft pulse runs through it.
+    const settledIndex = Math.round(stage);
+    if (settledIndex !== lastSettled && Math.abs(stage - settledIndex) < 0.02) {
+      if (lastSettled >= 0) pulse(0.55);
+      lastSettled = settledIndex;
+    }
+
+
     // From the splash stage into place.
     if (glideStart >= 0 && introMix > 0) {
       introMix = 1 - easeInOutCubic(clamp((time - glideStart) / GLIDE_TIME, 0, 1));
@@ -695,7 +711,8 @@ const startSculpture = (host: HTMLElement) => {
       left = lerp(left, intro.cx - size / 2, introMix);
       y = lerp(y, intro.cy - size / 2, introMix);
     }
-    const figureScale = lerp(1, intro.scale, introMix);
+    figureScale = lerp(1, intro.scale, introMix);
+    canvasY = y;
     canvas.style.transform = `translate3d(${left.toFixed(1)}px, ${y.toFixed(1)}px, 0)`;
 
     // Scroll speed streaks the particles; sliding sideways banks the figure.
@@ -707,7 +724,7 @@ const startSculpture = (host: HTMLElement) => {
 
     // Pointer: tilt toward it from anywhere, push particles when close.
     const localX = ((pointer.x - left) / size) * 2 - 1;
-    const localY = -(((pointer.y - top) / size) * 2 - 1);
+    const localY = -(((pointer.y - canvasY) / size) * 2 - 1);
     const near = pointer.inside && !pointer.blocked && Math.abs(localX) < 1.2 && Math.abs(localY) < 1.2;
     mouseStrength = damp(mouseStrength, near ? 1 : 0, 6, dt);
     uniforms.uMouse.value.set(localX, localY, mouseStrength);
@@ -737,7 +754,7 @@ const startSculpture = (host: HTMLElement) => {
       uniforms.uReveal.value = damp(uniforms.uReveal.value, goal, glideStart >= 0 ? 5 : 3.5, dt);
     }
     pulseAge += dt;
-    uniforms.uPulse.value = Math.exp(-pulseAge * 1.4) * (pulseAge < 4 ? 1 : 0);
+    uniforms.uPulse.value = pulseGain * Math.exp(-pulseAge * 1.4) * (pulseAge < 4 ? 1 : 0);
     uniforms.uPulseRadius.value = pulseAge * 2.2;
     uniforms.uTime.value = time;
 

@@ -39,8 +39,8 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ isOpen, onClose 
   const handleDownloadResume = () => {
     onClose();
     const link = document.createElement('a');
-    link.href = '/Ayush_Raj_CV.docx';
-    link.download = 'Ayush_Raj_CV.docx';
+    link.href = '/Ayush_Raj_CV.pdf';
+    link.download = 'Ayush_Raj_CV.pdf';
     document.body.appendChild(link);
     link.click();
     link.remove();
@@ -56,24 +56,26 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ isOpen, onClose 
     { id: 'nav-contact', title: 'Go to Contact', category: 'Navigation', icon: <Mail className="w-4 h-4 text-cyan-400" />, action: () => handleScrollTo('contact'), keywords: 'email message hire touch connect' },
 
     // Projects
-    { id: 'proj-crm', title: 'CRM Real Estate (aNquest Media)', category: 'Projects', icon: <Code2 className="w-4 h-4 text-blue-400" />, action: () => handleScrollTo('projects'), keywords: 'anquest crm real estate lead react node mongo' },
-    { id: 'proj-emr', title: 'EMR Healthcare (aNquest Media)', category: 'Projects', icon: <Code2 className="w-4 h-4 text-emerald-400" />, action: () => handleScrollTo('projects'), keywords: 'anquest emr healthcare patient react node' },
-    { id: 'proj-hrms', title: 'HRMS (aNquest Media)', category: 'Projects', icon: <Code2 className="w-4 h-4 text-indigo-400" />, action: () => handleScrollTo('projects'), keywords: 'anquest hrms human resource management react node full stack' },
+    { id: 'proj-emr', title: 'EMR Healthcare (aNquest Media)', category: 'Projects', icon: <Code2 className="w-4 h-4 text-emerald-400" />, action: () => handleScrollTo('projects'), keywords: 'anquest emr healthcare hospital clinic patient appointment prescription billing inventory react typescript node supabase' },
+    { id: 'proj-hrms', title: 'HRMS (aNquest Media)', category: 'Projects', icon: <Code2 className="w-4 h-4 text-indigo-400" />, action: () => handleScrollTo('projects'), keywords: 'anquest hrms human resource management attendance biometric leave appraisal hiring onboarding react node express mongodb' },
+    { id: 'proj-ai-calling', title: 'AI Voice Calling Agent (OpenAI, Sarvam AI, LiveKit)', category: 'Projects', icon: <Code2 className="w-4 h-4 text-amber-400" />, action: () => handleScrollTo('projects'), keywords: 'ai voice calling agent openai llm sarvam stt tts speech livekit latency real-time' },
+    { id: 'proj-whatsapp', title: 'WhatsApp Automation (EMR & CRM)', category: 'Projects', icon: <Code2 className="w-4 h-4 text-purple-400" />, action: () => handleScrollTo('projects'), keywords: 'meta whatsapp business api automation leads' },
+    { id: 'proj-crm', title: 'CRM Real Estate (aNquest Media)', category: 'Projects', icon: <Code2 className="w-4 h-4 text-blue-400" />, action: () => handleScrollTo('projects'), keywords: 'anquest crm real estate lead react typescript node supabase postgresql rest api' },
+    { id: 'proj-slack', title: 'Slack Attendance Bot (GitHub Repo)', category: 'Projects', icon: <Github className="w-4 h-4 text-emerald-400" />, action: () => handleOpenLink('https://github.com/ThakurAyushRaj/SLACK-ATTENDANCE'), keywords: 'node express slack api sheets attendance bot github clone' },
     { id: 'proj-vobiz', title: 'In-App & Bridge Calling (Vobiz API)', category: 'Projects', icon: <Code2 className="w-4 h-4 text-cyan-400" />, action: () => handleScrollTo('projects'), keywords: 'vobiz voice calling bridge masked telephony' },
-    { id: 'proj-whatsapp', title: 'WhatsApp Lead Automation', category: 'Projects', icon: <Code2 className="w-4 h-4 text-purple-400" />, action: () => handleScrollTo('projects'), keywords: 'meta whatsapp business api automation leads' },
+    { id: 'proj-calendar', title: 'Google Calendar To-Do App (GitHub Repo)', category: 'Projects', icon: <Github className="w-4 h-4 text-rose-400" />, action: () => handleOpenLink('https://github.com/ThakurAyushRaj/Google-Calender-Intregeted-To-Do-App-React-Native-'), keywords: 'react native google calendar to do app task manager expo github clone' },
+    { id: 'proj-blog', title: 'Blog Website (Live App)', category: 'Projects', icon: <ExternalLink className="w-4 h-4 text-amber-400" />, action: () => handleOpenLink('https://blog-website-murex-sigma.vercel.app/'), keywords: 'react tailwind framer motion blog live website' },
+    { id: 'proj-blog-gh', title: 'Blog Website (GitHub Repo)', category: 'Projects', icon: <Github className="w-4 h-4 text-zinc-300" />, action: () => handleOpenLink('https://github.com/ThakurAyushRaj/Blog-Website'), keywords: 'react blog website github repo code clone' },
+    { id: 'proj-attendance', title: 'Attendance Tracker App (GitHub Repo)', category: 'Projects', icon: <Github className="w-4 h-4 text-purple-400" />, action: () => handleOpenLink('https://github.com/ThakurAyushRaj/Google-Auth_FCM-Notification_Admin-Pannel_Attendence-Tracker_App-React-Native-'), keywords: 'react native firebase fcm notifications attendance tracker google auth admin panel github clone' },
     { id: 'proj-erp', title: 'ERP Website System (Live App)', category: 'Projects', icon: <ExternalLink className="w-4 h-4 text-emerald-400" />, action: () => handleOpenLink('https://erp-website-gamma.vercel.app/'), keywords: 'mern typescript dashboard finance hr erp website live' },
     { id: 'proj-erp-gh', title: 'ERP Website System (GitHub Repo)', category: 'Projects', icon: <Github className="w-4 h-4 text-zinc-300" />, action: () => handleOpenLink('https://github.com/ThakurAyushRaj/ERP-Website'), keywords: 'erp website github repo code clone' },
-    { id: 'proj-slack', title: 'Slack Attendance Bot (GitHub Repo)', category: 'Projects', icon: <Github className="w-4 h-4 text-emerald-400" />, action: () => handleOpenLink('https://github.com/ThakurAyushRaj/SLACK-ATTENDANCE'), keywords: 'node express slack api sheets attendance bot github clone' },
-    { id: 'proj-attendance', title: 'Attendance Tracker App (GitHub Repo)', category: 'Projects', icon: <Github className="w-4 h-4 text-purple-400" />, action: () => handleOpenLink('https://github.com/ThakurAyushRaj/Google-Auth_FCM-Notification_Admin-Pannel_Attendence-Tracker_App-React-Native-'), keywords: 'react native firebase fcm notifications attendance tracker google auth admin panel github clone' },
-    { id: 'proj-calendar', title: 'Google Calendar To-Do App (GitHub Repo)', category: 'Projects', icon: <Github className="w-4 h-4 text-rose-400" />, action: () => handleOpenLink('https://github.com/ThakurAyushRaj/Google-Calender-Intregeted-To-Do-App-React-Native-'), keywords: 'react native google calendar to do app task manager expo github clone' },
-    { id: 'proj-blog', title: 'Animated Blog Website (Live App)', category: 'Projects', icon: <ExternalLink className="w-4 h-4 text-amber-400" />, action: () => handleOpenLink('https://blog-website-murex-sigma.vercel.app/'), keywords: 'react tailwind framer motion blog live website' },
-    { id: 'proj-blog-gh', title: 'Animated Blog Website (GitHub Repo)', category: 'Projects', icon: <Github className="w-4 h-4 text-zinc-300" />, action: () => handleOpenLink('https://github.com/ThakurAyushRaj/Blog-Website'), keywords: 'react blog website github repo code clone' },
+    { id: 'proj-realestate', title: 'Real Estate Property App (React Native CLI)', category: 'Projects', icon: <Code2 className="w-4 h-4 text-emerald-400" />, action: () => handleScrollTo('projects'), keywords: 'real estate property listing mobile app react native cli rest api magicbricks' },
 
     // Links & Actions
     { id: 'link-github', title: 'GitHub Profile (ThakurAyushRaj)', category: 'Links & Actions', icon: <Github className="w-4 h-4 text-zinc-300" />, action: () => handleOpenLink('https://github.com/ThakurAyushRaj'), keywords: 'code repos thakurayushraj' },
     { id: 'link-linkedin', title: 'LinkedIn Profile (Ayush Raj)', category: 'Links & Actions', icon: <User className="w-4 h-4 text-blue-400" />, action: () => handleOpenLink('https://www.linkedin.com/in/ayush-raj-8348a9260'), keywords: 'linkedin network profile' },
     { id: 'link-email', title: 'Email (rajayush226@gmail.com)', category: 'Links & Actions', icon: <Mail className="w-4 h-4 text-cyan-400" />, action: () => handleOpenLink('mailto:rajayush226@gmail.com'), keywords: 'mail message contact rajayush226' },
-    { id: 'link-resume', title: 'Download resume / CV', category: 'Links & Actions', icon: <FileText className="w-4 h-4 text-emerald-400" />, action: handleDownloadResume, keywords: 'cv resume docx download' },
+    { id: 'link-resume', title: 'Download resume / CV', category: 'Links & Actions', icon: <FileText className="w-4 h-4 text-emerald-400" />, action: handleDownloadResume, keywords: 'cv resume pdf download' },
   ];
 
   const filteredItems = items.filter(item => {

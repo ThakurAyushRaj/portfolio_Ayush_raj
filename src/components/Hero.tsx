@@ -156,8 +156,8 @@ export const Hero: React.FC = () => {
             </a>
 
             <a
-              href="/Ayush_Raj_CV.docx"
-              download="Ayush_Raj_CV.docx"
+              href="/Ayush_Raj_CV.pdf"
+              download="Ayush_Raj_CV.pdf"
               className="inline-flex items-center gap-2.5 px-6 py-3.5 rounded-xl border border-zinc-700/90 bg-zinc-900/70 hover:bg-zinc-800 text-zinc-100 font-semibold text-sm transition-all hover:-translate-y-0.5 hover:border-cyan-400/60 shadow-lg shadow-black/10 min-h-[46px]"
             >
               <Download className="w-4 h-4 text-cyan-300" />

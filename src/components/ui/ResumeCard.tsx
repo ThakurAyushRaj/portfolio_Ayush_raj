@@ -11,7 +11,7 @@ export const ResumeCard: React.FC<ResumeCardProps> = ({
   nameMonogram = 'AR',
   role = 'Full Stack Developer & SDE',
   className = '',
-  resumeUrl = '/Ayush_Raj_CV.docx'
+  resumeUrl = '/Ayush_Raj_CV.pdf'
 }) => {
   return (
     <div className={`resume-3d-wrapper inline-block ${className}`}>
@@ -30,7 +30,7 @@ export const ResumeCard: React.FC<ResumeCardProps> = ({
         {/* Download Action Button */}
         <a
           href={resumeUrl}
-          download="Ayush_Raj_CV.docx"
+          download="Ayush_Raj_CV.pdf"
           className="resume-3d-btn"
           title="Download Ayush Raj's Resume / CV"
         >

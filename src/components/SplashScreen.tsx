@@ -4,8 +4,8 @@ import { BezelTicks, DIAL_CENTER, DIAL_RING_C, DIAL_RING_R } from '@/components/
 
 // The splash is where the brass is cast. In the middle, brass dust gathers
 // into the armillary sphere in step with real load progress (fonts, the
-// page's own load, the WebGL scene), with the monogram at its heart and the
-// name decoding beneath. The load gauge already sits where the scroll gauge
+// page's own load, the WebGL scene), inside a brass ring that fills with the
+// same progress, with the monogram at its heart and the name rising beneath. The load gauge already sits where the scroll gauge
 // lives, bottom-left. When loading is done every piece goes to its place on
 // the page: the sphere glides into the hero (BrassSculpture), the monogram to
 // the navbar logo, the name into the headline, and the gauge simply becomes
@@ -15,6 +15,9 @@ import { BezelTicks, DIAL_CENTER, DIAL_RING_C, DIAL_RING_R } from '@/components/
 // than MAX_WAIT, even if something fails to load.
 const MIN_DURATION = 1800;
 const MAX_WAIT = 5000;
+// How long the name takes to rise once the fonts are in (index.css,
+// splash-char-in); the reveal waits for it so it never flies half-formed.
+const NAME_RISE_MS = 1650;
 const REVEAL_MS = 1000;
 const LOGO_FLIGHT_MS = 900;
 const NAME_FLIGHT_MS = 1000;
@@ -25,7 +28,26 @@ const NAME = [
   { text: 'Raj', accent: true },
 ];
 const LOGO_SRC = '/image_77dcd00e-removebg-preview.png';
-const GLYPHS = 'ABCDEFGHJKLMNPQRSTUVWXYZ0123456789#%&<>/+=';
+// The CV headline, in two parts so it can wrap between them on phones.
+const ROLE = ['Full Stack Developer', 'AI Voice & CRM Systems'];
+
+// The ring around the sphere: an SVG in a 200-unit box.
+const ORBIT_C = 100;
+const ORBIT_R = 94;
+const ORBIT_LEN = 2 * Math.PI * ORBIT_R;
+const ORBIT_TICKS = Array.from({ length: 72 }, (_, i) => {
+  const angle = (i / 72) * Math.PI * 2;
+  const major = i % 6 === 0;
+  const inner = ORBIT_R - (major ? 6.5 : 3.5);
+  const outer = ORBIT_R - 1.8;
+  return {
+    major,
+    x1: ORBIT_C + Math.sin(angle) * inner,
+    y1: ORBIT_C - Math.cos(angle) * inner,
+    x2: ORBIT_C + Math.sin(angle) * outer,
+    y2: ORBIT_C - Math.cos(angle) * outer,
+  };
+});
 
 interface SplashScreenProps {
   isDark: boolean;
@@ -52,44 +74,13 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({ isDark, onFinish }) 
   const counterRef = useRef<SVGTextElement | null>(null);
   const statusRef = useRef<HTMLSpanElement | null>(null);
   const nameRef = useRef<HTMLDivElement | null>(null);
+  const orbitArcRef = useRef<SVGCircleElement | null>(null);
+  const orbitHeadRef = useRef<SVGGElement | null>(null);
   const onFinishRef = useRef(onFinish);
   onFinishRef.current = onFinish;
 
   const [fontsReady, setFontsReady] = useState(false);
   const [exit, setExit] = useState<'none' | 'iris' | 'fade'>('none');
-
-  // Name decode: each letter cycles through glyphs, then locks in, left to right.
-  useEffect(() => {
-    const name = nameRef.current;
-    if (!fontsReady || !name) return;
-    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const chars = Array.from(name.querySelectorAll<HTMLElement>('.splash__char'));
-    const start = performance.now();
-    let frame = 0;
-    let lastSwap = 0;
-    const step = (now: number) => {
-      const t = now - start;
-      const swap = now - lastSwap > 55;
-      if (swap) lastSwap = now;
-      let done = true;
-      chars.forEach((char, i) => {
-        const lockAt = reducedMotion ? 0 : 320 + i * 85;
-        if (t >= lockAt) {
-          if (!char.classList.contains('is-locked')) char.classList.add('is-locked');
-          return;
-        }
-        done = false;
-        if (t > i * 30 && swap) {
-          const glyph = char.querySelector<HTMLElement>('.splash__glyph');
-          if (glyph) glyph.textContent = GLYPHS[Math.floor(Math.random() * GLYPHS.length)];
-          char.classList.add('is-scrambling');
-        }
-      });
-      if (!done) frame = requestAnimationFrame(step);
-    };
-    frame = requestAnimationFrame(step);
-    return () => cancelAnimationFrame(frame);
-  }, [fontsReady]);
 
   useEffect(() => {
     const root = rootRef.current;
@@ -107,6 +98,7 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({ isDark, onFinish }) 
 
     let cancelled = false;
     let fonts = false;
+    let fontsAt = Infinity;
     let page = document.readyState === 'complete';
     let scene = appSignals.has('scene-settled');
     let progress = 0;
@@ -133,6 +125,7 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({ isDark, onFinish }) 
     const markFontsReady = () => {
       if (cancelled || fonts) return;
       fonts = true;
+      fontsAt = performance.now();
       setFontsReady(true);
     };
     const fontSet = document.fonts;
@@ -146,7 +139,7 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({ isDark, onFinish }) 
       markFontsReady();
     }
     // Never hold the name back for slow fonts.
-    timers.push(window.setTimeout(markFontsReady, 1200));
+    timers.push(window.setTimeout(markFontsReady, 700));
 
     const onLoad = () => {
       page = true;
@@ -158,6 +151,8 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({ isDark, onFinish }) 
 
     const render = () => {
       appSignals.loadProgress = progress;
+      orbitArcRef.current?.style.setProperty('stroke-dashoffset', String(ORBIT_LEN * (1 - progress)));
+      orbitHeadRef.current?.setAttribute('transform', `rotate(${(progress * 360).toFixed(2)} ${ORBIT_C} ${ORBIT_C})`);
       ring.style.strokeDashoffset = String(DIAL_RING_C * (1 - progress));
       head.setAttribute('transform', `rotate(${(progress * 360).toFixed(2)} ${DIAL_CENTER} ${DIAL_CENTER})`);
       const percent = Math.round(progress * 100);
@@ -211,15 +206,19 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({ isDark, onFinish }) 
 
       const animation = flyer.animate(
         [
-          { transform: 'translate(0, 0) scale(1)', filter: 'drop-shadow(0 6px 14px rgb(0 0 0 / 0.45))' },
+          // Brass on the splash, its own colour by the time it lands.
+          {
+            transform: 'translate(0, 0) scale(1)',
+            filter: 'sepia(0.6) saturate(1.6) brightness(1.08) drop-shadow(0 6px 14px rgb(0 0 0 / 0.45))',
+          },
           {
             offset: 0.3,
             transform: `translate(${dx * 0.08}px, ${dy * 0.08 - 14}px) scale(1.08)`,
-            filter: 'drop-shadow(0 18px 26px rgb(0 0 0 / 0.5)) brightness(1.25)',
+            filter: 'sepia(0.45) saturate(1.4) brightness(1.3) drop-shadow(0 18px 26px rgb(0 0 0 / 0.5))',
           },
           {
             transform: `translate(${dx}px, ${dy}px) scale(${scale})`,
-            filter: 'drop-shadow(0 4px 10px rgb(0 0 0 / 0.4))',
+            filter: 'sepia(0) saturate(1) brightness(1) drop-shadow(0 4px 10px rgb(0 0 0 / 0.4))',
           },
         ],
         { duration: LOGO_FLIGHT_MS, easing: FLIGHT_EASING, fill: 'forwards' },
@@ -291,6 +290,8 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({ isDark, onFinish }) 
 
       const loaded = 0.12 + (fonts ? 0.2 : 0) + (page ? 0.28 : 0) + (scene ? 0.4 : 0);
       let target = Math.min(loaded, elapsed / MIN_DURATION);
+      // Hold just short of full until the name has risen.
+      if (now - fontsAt < NAME_RISE_MS) target = Math.min(target, 0.97);
       if (elapsed > MAX_WAIT) target = 1;
       progress += (target - progress) * (1 - Math.exp(-(reducedMotion ? 30 : 9) * dt));
       if (target >= 1 && 1 - progress < 0.004) progress = 1;
@@ -347,6 +348,39 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({ isDark, onFinish }) 
         {/* The sphere gathers here (drawn by BrassSculpture, which measures
             this box); the monogram sits at its heart. */}
         <div ref={stageRef} className="splash__stage">
+          {/* Brass ring that fills with the load, ticked like the gauge. */}
+          <svg className="splash__orbit" viewBox="0 0 200 200" aria-hidden="true">
+            <defs>
+              <linearGradient id="splash-orbit-brass" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" style={{ stopColor: 'var(--dial-brass-deep)' }} />
+                <stop offset="50%" style={{ stopColor: 'var(--dial-brass-light)' }} />
+                <stop offset="100%" style={{ stopColor: 'var(--dial-brass)' }} />
+              </linearGradient>
+            </defs>
+            <g className="splash__orbit-spin">
+              <circle cx={ORBIT_C} cy={ORBIT_C} r={ORBIT_R + 4.5} />
+            </g>
+            <g className="splash__orbit-ticks">
+              {ORBIT_TICKS.map((tick, i) => (
+                <line key={i} className={tick.major ? 'is-major' : undefined} x1={tick.x1} y1={tick.y1} x2={tick.x2} y2={tick.y2} />
+              ))}
+            </g>
+            <circle className="splash__orbit-track" cx={ORBIT_C} cy={ORBIT_C} r={ORBIT_R} />
+            <circle
+              ref={orbitArcRef}
+              className="splash__orbit-arc"
+              cx={ORBIT_C}
+              cy={ORBIT_C}
+              r={ORBIT_R}
+              strokeDasharray={ORBIT_LEN}
+              strokeDashoffset={ORBIT_LEN}
+              transform={`rotate(-90 ${ORBIT_C} ${ORBIT_C})`}
+            />
+            <g ref={orbitHeadRef} className="splash__orbit-head">
+              <circle cx={ORBIT_C} cy={ORBIT_C - ORBIT_R} r={5} className="splash__orbit-glow" />
+              <circle cx={ORBIT_C} cy={ORBIT_C - ORBIT_R} r={1.8} />
+            </g>
+          </svg>
           <div ref={markRef} className="splash__mark">
             <img src={LOGO_SRC} alt="" draggable={false} />
             <span
@@ -363,9 +397,8 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({ isDark, onFinish }) 
               {word.text.split('').map((char) => {
                 const index = charIndex++;
                 return (
-                  <span key={index} className="splash__char">
-                    <span className="splash__final">{char}</span>
-                    <span className="splash__glyph" />
+                  <span key={index} className="splash__char" style={{ '--i': index } as React.CSSProperties}>
+                    {char}
                   </span>
                 );
               })}
@@ -375,7 +408,11 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({ isDark, onFinish }) 
 
         <p className="splash__role" aria-hidden="true">
           <span className="splash__rule" />
-          Software Development Engineer
+          <span className="splash__role-text">
+            <span>{ROLE[0]}</span>
+            <span className="splash__role-sep">·</span>
+            <span>{ROLE[1]}</span>
+          </span>
           <span className="splash__rule" />
         </p>
       </div>

@@ -3150,6 +3150,8 @@ html.dark .resume-3d-card {
   border-color: #796448;
 }
 html.dark .resume-3d-btn { color: #352b1f; }
+html.light .resume-3d-btn { color: #4b3a22 !important; background: #fffdf7 !important; }
+html.light .resume-3d-btn:hover { color: #fbf6ec !important; background: #6b5230 !important; }
 html.dark .glitch-card {
   --bg-color: #211e19;
   --primary-color: #d0b48b;
@@ -3255,31 +3257,101 @@ html header {
   .brass-sculpture:not(.is-intro) { opacity: 0.45; }
 }
 
+
+
+
 body.sculpture-hover {
   cursor: pointer;
 }
 
 /* ------------------------------------------------------------------
-   Theme switch curtain (src/lib/themeTransition.ts): the new theme's
-   background grows from the switch with a brass ring on its edge, the theme
-   changes underneath, then the curtain fades.
+   Theme switch waves (src/lib/themeTransition.ts). A curtain in the new
+   theme's colour spreads from the press with a feathered edge (--tc-r),
+   then opens from the same point (--tc-h). Registering the two radii
+   with @property is what lets the browser animate them.
    ------------------------------------------------------------------ */
+@property --tc-r {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+@property --tc-h {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+
 .theme-curtain {
   position: fixed;
   inset: 0;
   z-index: 10050;
   pointer-events: none;
-  clip-path: circle(0px at var(--curtain-x) var(--curtain-y));
 }
 
+.theme-curtain.is-wave {
+  --tc-mask: radial-gradient(circle at var(--tc-x) var(--tc-y),
+    transparent calc(var(--tc-h) - var(--tc-f)),
+    #000 var(--tc-h),
+    #000 calc(var(--tc-r) - var(--tc-f)),
+    transparent var(--tc-r));
+  -webkit-mask-image: var(--tc-mask);
+  mask-image: var(--tc-mask);
+}
+
+/* A soft brass band on the wave's edge. */
 .theme-curtain-ring {
   position: fixed;
   z-index: 10051;
   pointer-events: none;
   border-radius: 50%;
-  border: 2px solid #c5a476;
-  box-shadow: 0 0 24px 4px rgba(197, 164, 118, 0.45), inset 0 0 24px 4px rgba(197, 164, 118, 0.3);
   transform: scale(0);
+  background: radial-gradient(closest-side,
+    transparent calc(100% - 120px),
+    rgba(197, 164, 118, 0.16) calc(100% - 70px),
+    rgba(232, 205, 160, 0.55) calc(100% - 52px),
+    rgba(197, 164, 118, 0.14) calc(100% - 30px),
+    transparent 100%);
+  will-change: transform, opacity;
+}
+.theme-curtain-ring.is-out {
+  background: radial-gradient(closest-side,
+    transparent calc(100% - 115px),
+    rgba(197, 164, 118, 0.28) calc(100% - 60px),
+    transparent 100%);
+}
+
+/* Sun or moon at the press. */
+.theme-glyph {
+  position: fixed;
+  z-index: 10053;
+  width: 46px;
+  height: 46px;
+  pointer-events: none;
+  opacity: 0;
+  will-change: transform, opacity;
+}
+.theme-glyph svg { width: 100%; height: 100%; display: block; }
+.theme-glyph.to-dark {
+  color: #e8cfa2;
+  filter: drop-shadow(0 0 10px rgba(232, 207, 162, 0.65));
+}
+.theme-glyph.to-light {
+  color: #8a6a35;
+  filter: drop-shadow(0 0 10px rgba(197, 164, 118, 0.55));
+}
+
+/* Brass sparks thrown from the press. */
+.theme-spark {
+  position: fixed;
+  z-index: 10052;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(circle, #fff4dc 0 30%, #d9b67c 60%, transparent 72%);
+  box-shadow: 0 0 8px 2px rgba(217, 182, 124, 0.55);
+  will-change: transform, opacity;
 }
 
 /* ------------------------------------------------------------------
@@ -3494,11 +3566,13 @@ html.light .scroll-dial {
   display: block;
   width: 100%;
   height: auto;
-  filter: drop-shadow(0 6px 14px rgb(0 0 0 / 0.5));
+  /* Brass while it sits in the sphere; it lands on the navbar in its own
+     colour (the flight animates the filter back). */
+  filter: sepia(0.6) saturate(1.6) brightness(1.08) drop-shadow(0 6px 14px rgb(0 0 0 / 0.5));
 }
 
 .splash--light .splash__mark img {
-  filter: drop-shadow(0 6px 14px rgb(83 65 35 / 0.22));
+  filter: sepia(0.6) saturate(1.5) brightness(0.92) drop-shadow(0 6px 14px rgb(83 65 35 / 0.22));
 }
 
 .splash__glint {
@@ -3543,8 +3617,8 @@ html.light .scroll-dial {
   will-change: transform;
 }
 
-/* Name: each letter decodes from random glyphs and locks in place. The real
-   letter always holds the width, so nothing shifts while it decodes. */
+/* Name: the letters rise out of a blur one after another, then a band of
+   light runs through them. */
 .splash__name {
   display: flex;
   gap: 0.24em;
@@ -3566,35 +3640,135 @@ html.light .scroll-dial {
 }
 
 .splash__char {
-  position: relative;
   display: inline-block;
+  opacity: 0;
 }
 
-.splash__final {
-  visibility: hidden;
+.splash.is-fonts-ready .splash__char {
+  animation:
+    splash-char-in 0.9s cubic-bezier(0.16, 1, 0.3, 1) calc(0.2s + var(--i) * 0.065s) both,
+    splash-char-shine 0.9s ease-in-out calc(1.25s + var(--i) * 0.055s) 1;
 }
 
-.splash__glyph {
+@keyframes splash-char-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.55em) scale(0.94);
+    filter: blur(10px);
+  }
+  55% {
+    opacity: 1;
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    filter: blur(0);
+  }
+}
+
+@keyframes splash-char-shine {
+  50% {
+    color: var(--shine, #fff4dc);
+    text-shadow: 0 0 18px rgb(var(--splash-glow) / 0.85), 0 0 2px rgb(255 244 220 / 0.9);
+  }
+}
+
+.splash--light .splash__char {
+  --shine: #b0823f;
+}
+
+/* Brass ring around the sphere that fills with the load. */
+.splash__orbit {
   position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  font-weight: 500;
+  inset: -12%;
+  width: 124%;
+  height: 124%;
+  overflow: visible;
+  pointer-events: none;
+  opacity: 0;
+  animation: splash-orbit-in 1s cubic-bezier(0.16, 1, 0.3, 1) 0.15s forwards;
+}
+
+.splash__orbit-spin circle {
+  fill: none;
+  stroke: rgb(var(--splash-glow) / 0.3);
+  stroke-width: 0.5;
+  stroke-dasharray: 0.6 4.2;
+}
+
+.splash__orbit-spin {
+  transform-origin: 100px 100px;
+  animation: splash-orbit-spin 40s linear infinite;
+}
+
+.splash__orbit-ticks line {
+  stroke: rgb(var(--splash-glow) / 0.22);
+  stroke-width: 0.45;
+  stroke-linecap: round;
+}
+
+.splash__orbit-ticks line.is-major {
+  stroke: rgb(var(--splash-glow) / 0.45);
+  stroke-width: 0.7;
+}
+
+.splash__orbit-track {
+  fill: none;
+  stroke: rgb(var(--splash-glow) / 0.12);
+  stroke-width: 0.8;
+}
+
+.splash__orbit-arc {
+  fill: none;
+  stroke: url(#splash-orbit-brass);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  filter: drop-shadow(0 0 2.5px rgb(var(--splash-glow) / 0.75));
+}
+
+.splash__orbit-head circle {
+  fill: #fff4dc;
+}
+
+.splash__orbit-head .splash__orbit-glow {
+  fill: rgb(var(--splash-glow) / 0.35);
+  animation: splash-blink 1.4s ease-in-out infinite;
+}
+
+.splash--light .splash__orbit-head circle {
+  fill: #8a6a35;
+}
+
+.splash--light .splash__orbit-head .splash__orbit-glow {
+  fill: rgb(var(--splash-glow) / 0.3);
+}
+
+@keyframes splash-orbit-in {
+  from { opacity: 0; transform: scale(0.92) rotate(-20deg); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes splash-orbit-spin {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes splash-orbit-out {
+  from { opacity: 1; transform: none; }
+  to { opacity: 0; transform: scale(1.35); }
+}
+
+.splash.is-revealing .splash__orbit {
+  animation: splash-orbit-out 0.75s cubic-bezier(0.6, 0, 0.3, 1) forwards;
+}
+
+.splash__role-text {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.7em;
+}
+
+.splash__role-sep {
   color: var(--dial-brass);
-  opacity: 0;
-}
-
-.splash__char.is-scrambling .splash__glyph {
-  opacity: 0.75;
-}
-
-.splash__char.is-locked .splash__glyph {
-  opacity: 0;
-}
-
-.splash__char.is-locked .splash__final {
-  visibility: visible;
-  animation: splash-lock 0.5s ease-out;
 }
 
 .splash__role {
@@ -3784,11 +3958,6 @@ html.light .scroll-dial {
   to { rotate: 360deg; }
 }
 
-@keyframes splash-lock {
-  from { text-shadow: 0 0 18px rgb(var(--splash-rim) / 0.9); }
-  to { text-shadow: 0 0 0 rgb(var(--splash-rim) / 0); }
-}
-
 @keyframes splash-glint {
   0% { transform: translateX(-130%) skewX(-12deg); }
   42%, 100% { transform: translateX(300%) skewX(-12deg); }
@@ -3967,7 +4136,17 @@ html.light .scroll-dial {
     gap: 0.6rem;
     font-size: 0.6rem;
     letter-spacing: 0.18em;
+  }
+
+  /* The headline goes on two lines, without the separator. */
+  .splash__role-text {
+    flex-direction: column;
+    gap: 0.45rem;
     white-space: nowrap;
+  }
+
+  .splash__role-sep {
+    display: none;
   }
 
   .splash__rule {
@@ -3978,8 +4157,14 @@ html.light .scroll-dial {
 @media (prefers-reduced-motion: reduce) {
   .splash .dial-orbit,
   .splash__pill-dot,
-  .splash__glint::before {
+  .splash__glint::before,
+  .splash__orbit-spin,
+  .splash__orbit-head .splash__orbit-glow {
     animation: none;
+  }
+
+  .splash.is-fonts-ready .splash__char {
+    animation: splash-fade-in 0.2s linear both;
   }
 
   .scroll-dial .dial-tick,
@@ -4771,6 +4956,10 @@ html.dark {
   --fam-muted: #aaa294;
   --fam-tile: #2c271f;
   --fam-tile-2: #161411;
+  /* Frosted card glass: the sculpture shows through, blurred. */
+  --fam-glass: rgba(30, 27, 23, 0.4);
+  --fam-glass-2: rgba(39, 35, 29, 0.32);
+  --fam-glass-blur: blur(7px) saturate(1.3);
 }
 html.light {
   --fam-bg: #f6f1e7;
@@ -4787,6 +4976,9 @@ html.light {
   --fam-muted: #635c50;
   --fam-tile: #3b3228;
   --fam-tile-2: #241f19;
+  --fam-glass: rgba(255, 253, 247, 0.46);
+  --fam-glass-2: rgba(239, 230, 214, 0.38);
+  --fam-glass-blur: blur(7px) saturate(1.2);
 }
 
 /* Accent text, tinted fills and coloured borders -> brass. */
@@ -5568,12 +5760,14 @@ html :is(main, footer, header) [class*="ring-red-950"] {
 
 /* Cards and panels share one surface and one hairline. */
 html :is(main, footer) :is(.glass-panel, .browser, .glitch-card, .flip-card-front, .flip-card-back, .fanned-glass-container .glass-card) {
-  background: linear-gradient(145deg, var(--fam-surface-2), var(--fam-surface)) !important;
+  background: linear-gradient(145deg, var(--fam-glass-2), var(--fam-glass)) !important;
   border-color: var(--fam-line) !important;
+  -webkit-backdrop-filter: var(--fam-glass-blur);
+  backdrop-filter: var(--fam-glass-blur);
 }
 html :is(main, footer) .glitch-card-header,
 html :is(main, footer) .fanned-glass-container .glass-card .glass-footer {
-  background: var(--fam-surface-2) !important;
+  background: var(--fam-glass-2) !important;
   border-color: var(--fam-line) !important;
 }
 html :is(main, footer) .glitch-card { --primary-color: var(--fam-accent) !important; --secondary-color: var(--fam-accent-hi) !important; }
@@ -5587,9 +5781,17 @@ html :is(main, footer) :is(.border-zinc-800, .border-zinc-900, [class*="border-z
 /* Project tiles keep a hint of their own hue, mixed into the family ink. */
 html #projects .card {
   background: linear-gradient(120deg,
-    color-mix(in oklab, var(--tile-hue, #2c271f) 28%, var(--fam-tile)),
-    var(--fam-tile-2)) !important;
+    color-mix(in oklab, color-mix(in oklab, var(--tile-hue, #2c271f) 28%, var(--fam-tile)) 52%, transparent),
+    color-mix(in oklab, var(--fam-tile-2) 45%, transparent)) !important;
   border: 1px solid var(--fam-line);
+  -webkit-backdrop-filter: var(--fam-glass-blur);
+  backdrop-filter: var(--fam-glass-blur);
+}
+/* On the light page the dark tiles need more body to stay legible. */
+html.light #projects .card {
+  background: linear-gradient(120deg,
+    color-mix(in oklab, color-mix(in oklab, var(--tile-hue, #2c271f) 28%, var(--fam-tile)) 84%, transparent),
+    color-mix(in oklab, var(--fam-tile-2) 80%, transparent)) !important;
 }
 
 /* Navbar search and the round icon buttons. */
@@ -5640,4 +5842,166 @@ html .glitch-form-wrapper {
   --primary-color: var(--fam-accent) !important;
   --secondary-color: var(--fam-accent-hi) !important;
   --text-color: var(--fam-text) !important;
+}
+
+/* ------------------------------------------------------------------
+   More frosted glass: the resume card, the education cards and the
+   footer let the sculpture glow through, blurred, like the other cards.
+   ------------------------------------------------------------------ */
+html.dark .resume-3d-card,
+html.light .resume-3d-card {
+  background: linear-gradient(135deg,
+    rgba(var(--fam-accent-rgb), 0.2),
+    color-mix(in oklab, var(--fam-tile) 42%, transparent) 55%,
+    color-mix(in oklab, var(--fam-tile-2) 38%, transparent)) !important;
+  -webkit-backdrop-filter: var(--fam-glass-blur);
+  backdrop-filter: var(--fam-glass-blur);
+}
+html.light .resume-3d-card {
+  background: linear-gradient(135deg,
+    rgba(255, 253, 247, 0.62),
+    rgba(239, 230, 214, 0.5) 70%) !important;
+}
+html:is(.dark, .light) :is(main, footer) .edu-card {
+  background: linear-gradient(145deg, var(--fam-glass-2), var(--fam-glass)) !important;
+  -webkit-backdrop-filter: var(--fam-glass-blur);
+  backdrop-filter: var(--fam-glass-blur);
+}
+html:is(.dark, .light) :is(main, footer) .edu-card .edu-slide {
+  background: color-mix(in oklab, var(--fam-surface) 55%, transparent) !important;
+  -webkit-backdrop-filter: var(--fam-glass-blur);
+  backdrop-filter: var(--fam-glass-blur);
+}
+html:is(.dark, .light) footer.site-footer {
+  background: color-mix(in oklab, var(--fam-bg) 45%, transparent) !important;
+  -webkit-backdrop-filter: var(--fam-glass-blur);
+  backdrop-filter: var(--fam-glass-blur);
+}
+
+/* Lists inside cards scroll on their own, with a slim brass scrollbar. */
+.skill-scroll,
+.project-modal .pm-body {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(var(--fam-accent-rgb), 0.45) transparent;
+}
+
+/* ------------------------------------------------------------------
+   Project detail dialog. It is rendered into <body>, outside <main>,
+   so it takes the family palette here rather than from the rules above.
+   ------------------------------------------------------------------ */
+.project-modal-scrim {
+  background: color-mix(in oklab, var(--fam-bg) 62%, transparent);
+  -webkit-backdrop-filter: blur(10px) saturate(1.2);
+  backdrop-filter: blur(10px) saturate(1.2);
+}
+.project-modal {
+  color: var(--fam-text);
+  background: linear-gradient(160deg,
+    color-mix(in oklab, var(--fam-surface-2) 92%, transparent),
+    color-mix(in oklab, var(--fam-surface) 94%, transparent));
+  border: 1px solid var(--fam-line-strong);
+  box-shadow:
+    0 30px 80px -24px rgba(0, 0, 0, 0.7),
+    0 0 0 1px rgba(var(--fam-accent-rgb), 0.08) inset,
+    0 0 40px -10px rgba(var(--fam-accent-rgb), 0.25);
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+}
+html.light .project-modal {
+  box-shadow: 0 30px 70px -28px rgba(83, 65, 35, 0.45), 0 0 0 1px rgba(255, 255, 255, 0.6) inset;
+}
+.project-modal .pm-head,
+.project-modal .pm-foot {
+  background: rgba(var(--fam-accent-rgb), 0.06);
+  border-color: var(--fam-line);
+}
+.project-modal .pm-head { border-bottom: 1px solid var(--fam-line); }
+.project-modal .pm-foot { border-top: 1px solid var(--fam-line); }
+.project-modal .pm-title { color: var(--fam-text); }
+.project-modal .pm-text { color: color-mix(in oklab, var(--fam-text) 86%, var(--fam-muted)); }
+.project-modal .pm-muted { color: var(--fam-muted); }
+.project-modal .pm-accent { color: var(--fam-accent); }
+html.dark .project-modal .pm-accent { color: var(--fam-accent-hi); }
+.project-modal .pm-rule { border-color: var(--fam-line); }
+.project-modal .pm-tile {
+  background: color-mix(in oklab, var(--fam-surface) 70%, transparent);
+  border: 1px solid var(--fam-line);
+}
+.project-modal .pm-problem {
+  background: rgba(180, 85, 58, 0.08);
+  border: 1px solid rgba(180, 85, 58, 0.32);
+}
+.project-modal .pm-problem-label { color: #c8714f; }
+html.light .project-modal .pm-problem-label { color: #a3472b; }
+.project-modal .pm-built {
+  background: var(--fam-accent-soft);
+  border: 1px solid var(--fam-line-strong);
+}
+.project-modal .pm-close {
+  color: var(--fam-muted);
+  background: color-mix(in oklab, var(--fam-surface) 70%, transparent);
+  border: 1px solid var(--fam-line);
+}
+.project-modal .pm-close:hover {
+  color: var(--fam-text);
+  border-color: var(--fam-line-strong);
+}
+.project-modal .pm-primary {
+  color: var(--fam-on-accent);
+  background: linear-gradient(120deg, var(--fam-accent), var(--fam-accent-hi));
+  box-shadow: 0 10px 24px -10px rgba(var(--fam-accent-rgb), 0.6);
+}
+html.dark .project-modal .pm-primary {
+  background: linear-gradient(120deg, #c5a476, #dcc39a);
+}
+.project-modal .pm-primary:hover { filter: brightness(1.08); }
+.project-modal .pm-secondary {
+  color: var(--fam-text);
+  background: color-mix(in oklab, var(--fam-surface) 70%, transparent);
+  border: 1px solid var(--fam-line);
+}
+.project-modal .pm-secondary:hover { border-color: var(--fam-line-strong); }
+
+/* ------------------------------------------------------------------
+   Theme toggle in the brass family: BB-8's orange becomes brass on an
+   ivory shell, the night sky is warm ink and the day sky is parchment,
+   framed by the same brass hairline as the scroll gauge.
+   ------------------------------------------------------------------ */
+.bb8-toggle {
+  --toggle-bg: linear-gradient(#2a2218, #0d0b08 35%, #d8b783 50% 70%, #f4e6c8) no-repeat;
+  --accent: #b08443;
+  --bb8-bg: #f6efe2;
+}
+.bb8-toggle__container {
+  box-shadow:
+    inset 0 0 0 0.09em rgba(197, 164, 118, 0.55),
+    inset 0 0.35em 0.9em rgba(0, 0, 0, 0.35),
+    0 0.3em 1em -0.4em rgba(0, 0, 0, 0.45);
+}
+html.light .bb8-toggle__container {
+  box-shadow:
+    inset 0 0 0 0.09em rgba(138, 106, 53, 0.6),
+    inset 0 0.3em 0.8em rgba(83, 65, 35, 0.22),
+    0 0.3em 1em -0.4em rgba(83, 65, 35, 0.35);
+}
+.bb8-toggle__scenery::before { background: #8a6a35; }
+.bb8__shadow { background: #2b2116; box-shadow: 0.313em 0 3.125em #2b2116; }
+.bb8-toggle__planet-1,
+.bb8-toggle__planet-2,
+.bb8-toggle__planet-3 {
+  background: linear-gradient(#f6efe2, #a8875a);
+}
+.bb8-toggle__planet-1 { box-shadow: 0 0 0.188em #f4e3c352, 0 0 0.188em #c5a4764b; }
+.bb8-toggle__planet-2,
+.bb8-toggle__planet-3 { box-shadow: 0 0 0.125em #f4e3c352, 0 0 0.125em #c5a4764b; }
+.bb8-toggle__planet-1::before,
+.bb8-toggle__planet-1::after {
+  background: #cdb48c;
+  box-shadow: inset 0 0 0.063em #8a6a35;
+}
+.bb8-toggle__star { background: #f4e3c3; color: #f4e3c3; filter: drop-shadow(0 0 0.063em #f4e3c3); }
+.bb8-toggle__sun-1 { background: #fff8ea; box-shadow: 0 0 0.438em #f6e2b8; }
+.bb8-toggle__sun-2 {
+  background: linear-gradient(#ecc98b, #b07a3a);
+  box-shadow: 0 0 0.438em #ecc98b3d, 0 0 0.438em #b07a3a4f;
 }

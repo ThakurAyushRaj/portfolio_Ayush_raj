@@ -69,7 +69,7 @@ export const Education: React.FC = () => {
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
               transition={{ duration: 0.5, delay: idx * 0.1 }}
-              className={`relative overflow-hidden rounded-2xl bg-zinc-900/50 border h-64 sm:h-[280px] transition-all group shadow-lg ${
+              className={`edu-card relative overflow-hidden rounded-2xl bg-zinc-900/50 border h-64 sm:h-[280px] transition-all group shadow-lg ${
                 edu.highlight ? 'border-indigo-500/35 bg-indigo-950/15' : 'border-zinc-800/80'
               }`}
             >
@@ -102,7 +102,7 @@ export const Education: React.FC = () => {
               </div>
 
               {/* Uiverse Slide-up Details Overlay */}
-              <div className="absolute bottom-0 left-0 w-full bg-black/80 shadow-[0_3px_10px_rgba(0,0,0,0.2)] text-white overflow-hidden h-[3.2em] group-hover:h-[12em] sm:group-hover:h-[10em] transition-[height] duration-500 ease-in-out p-[0.8em] px-5 flex flex-col justify-start border-t border-white/10">
+              <div className="edu-slide absolute bottom-0 left-0 w-full bg-black/80 shadow-[0_3px_10px_rgba(0,0,0,0.2)] text-white overflow-hidden h-[3.2em] group-hover:h-[12em] sm:group-hover:h-[10em] transition-[height] duration-500 ease-in-out p-[0.8em] px-5 flex flex-col justify-start border-t border-white/10">
                 <div className="flex items-center justify-between font-bold text-sm text-emerald-400">
                   <span className="flex items-center gap-1.5">
                     <CheckCircle2 className="w-4 h-4" />

@@ -298,7 +298,7 @@ const ProjectDetailModal: React.FC<{
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={onClose}
-            className="fixed inset-0 bg-white/80 dark:bg-black/85 backdrop-blur-md"
+            className="fixed inset-0 project-modal-scrim"
           />
 
           <motion.div
@@ -306,22 +306,22 @@ const ProjectDetailModal: React.FC<{
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: 20 }}
             transition={{ duration: 0.3, ease: 'easeOut' }}
-            className="relative w-full max-w-3xl bg-white dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-700/80 rounded-2xl shadow-2xl overflow-hidden z-10 my-8"
+            className="project-modal relative w-full max-w-3xl rounded-2xl overflow-hidden z-10 my-8"
           >
           {/* Modal Header */}
-          <div className="p-6 sm:p-8 bg-zinc-50 dark:bg-zinc-900/60 border-b border-zinc-200 dark:border-zinc-800 flex items-start justify-between gap-4">
+          <div className="pm-head p-6 sm:p-8 flex items-start justify-between gap-4">
             <div className="space-y-2">
-              <h3 className="text-2xl sm:text-3xl font-display font-extrabold text-zinc-900 dark:text-white">
+              <h3 className="pm-title text-2xl sm:text-3xl font-display font-extrabold">
                 {project.title}
               </h3>
-              <p className="text-sm font-mono text-zinc-600 dark:text-zinc-400">
+              <p className="pm-muted text-sm font-mono">
                 {project.subtitle}
               </p>
             </div>
 
             <button
               onClick={onClose}
-              className="p-2 rounded-xl bg-zinc-100 dark:bg-zinc-800/80 hover:bg-zinc-200 dark:hover:bg-zinc-700 text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white transition-colors border border-zinc-200 dark:border-zinc-700/60"
+              className="pm-close p-2 rounded-xl transition-colors"
               aria-label="Close dialog"
             >
               <X className="w-5 h-5" />
@@ -329,46 +329,46 @@ const ProjectDetailModal: React.FC<{
           </div>
 
           {/* Modal Content */}
-          <div className="p-6 sm:p-8 space-y-6 max-h-[60vh] overflow-y-auto">
+          <div className="pm-body p-6 sm:p-8 space-y-6 max-h-[60vh] overflow-y-auto overscroll-contain" data-lenis-prevent>
             {/* Key Metrics Grid */}
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
               {project.metrics.map((metric, i) => (
-                <div key={i} className="p-3 rounded-xl bg-zinc-50 dark:bg-zinc-900/50 border border-zinc-200 dark:border-zinc-800 text-center space-y-1">
-                  <div className="text-xs font-mono text-zinc-500 dark:text-zinc-400 uppercase">{metric.label}</div>
-                  <div className="text-base sm:text-lg font-bold font-mono text-cyan-600 dark:text-cyan-400">{metric.value}</div>
+                <div key={i} className="pm-tile p-3 rounded-xl text-center space-y-1">
+                  <div className="pm-muted text-xs font-mono uppercase">{metric.label}</div>
+                  <div className="pm-accent text-base sm:text-lg font-bold font-mono">{metric.value}</div>
                 </div>
               ))}
             </div>
 
             {/* Architecture Overview */}
             <div className="space-y-2">
-              <div className="text-xs font-mono font-semibold text-zinc-500 dark:text-zinc-400 uppercase tracking-wider flex items-center gap-1.5">
-                <Layers className="w-4 h-4 text-cyan-600 dark:text-cyan-400" />
+              <div className="pm-muted text-xs font-mono font-semibold uppercase tracking-wider flex items-center gap-1.5">
+                <Layers className="pm-accent w-4 h-4" />
                 <span>Overview</span>
               </div>
-              <p className="text-zinc-700 dark:text-zinc-300 text-sm leading-relaxed">
+              <p className="pm-text text-sm leading-relaxed">
                 {project.description}
               </p>
             </div>
 
             {/* Problem & Engineering Solution */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="p-4 rounded-xl bg-rose-50 dark:bg-rose-950/15 border border-rose-200 dark:border-rose-500/25 space-y-2">
-                <div className="flex items-center gap-2 text-xs font-mono font-bold text-rose-600 dark:text-rose-400 uppercase">
+              <div className="pm-problem p-4 rounded-xl space-y-2">
+                <div className="pm-problem-label flex items-center gap-2 text-xs font-mono font-bold uppercase">
                   <AlertTriangle className="w-4 h-4" />
                   <span>The problem</span>
                 </div>
-                <p className="text-xs text-zinc-700 dark:text-zinc-300 leading-relaxed">
+                <p className="pm-text text-xs leading-relaxed">
                   {project.problem}
                 </p>
               </div>
 
-              <div className="p-4 rounded-xl bg-emerald-50 dark:bg-emerald-950/15 border border-emerald-200 dark:border-emerald-500/25 space-y-2">
-                <div className="flex items-center gap-2 text-xs font-mono font-bold text-emerald-600 dark:text-emerald-400 uppercase">
+              <div className="pm-built p-4 rounded-xl space-y-2">
+                <div className="pm-accent flex items-center gap-2 text-xs font-mono font-bold uppercase">
                   <ShieldCheck className="w-4 h-4" />
                   <span>What I built</span>
                 </div>
-                <p className="text-xs text-zinc-700 dark:text-zinc-300 leading-relaxed">
+                <p className="pm-text text-xs leading-relaxed">
                   {project.solution}
                 </p>
               </div>
@@ -376,14 +376,14 @@ const ProjectDetailModal: React.FC<{
 
             {/* Key Technical Features */}
             <div className="space-y-3">
-              <div className="text-xs font-mono font-semibold text-zinc-500 dark:text-zinc-400 uppercase tracking-wider flex items-center gap-1.5">
-                <Cpu className="w-4 h-4 text-cyan-600 dark:text-cyan-400" />
+              <div className="pm-muted text-xs font-mono font-semibold uppercase tracking-wider flex items-center gap-1.5">
+                <Cpu className="pm-accent w-4 h-4" />
                 <span>Key features</span>
               </div>
               <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 {project.features.map((feat, i) => (
-                  <li key={i} className="flex items-start gap-2.5 p-2 rounded-lg bg-zinc-50 dark:bg-zinc-900/60 border border-zinc-200 dark:border-zinc-800 text-xs text-zinc-700 dark:text-zinc-300">
-                    <Check className="w-3.5 h-3.5 text-cyan-600 dark:text-cyan-400 flex-shrink-0 mt-0.5" />
+                  <li key={i} className="pm-tile pm-text flex items-start gap-2.5 p-2 rounded-lg text-xs">
+                    <Check className="pm-accent w-3.5 h-3.5 flex-shrink-0 mt-0.5" />
                     <span>{feat}</span>
                   </li>
                 ))}
@@ -391,21 +391,21 @@ const ProjectDetailModal: React.FC<{
             </div>
 
             {/* Engineering Contribution */}
-            <div className="p-4 rounded-xl bg-zinc-50 dark:bg-zinc-900/80 border border-zinc-200 dark:border-zinc-700/80 text-xs text-zinc-700 dark:text-zinc-300 space-y-1">
-              <span className="font-mono text-cyan-600 dark:text-cyan-400 font-semibold uppercase tracking-wider block">My role:</span>
+            <div className="pm-tile pm-text p-4 rounded-xl text-xs space-y-1">
+              <span className="pm-accent font-mono font-semibold uppercase tracking-wider block">My role:</span>
               <p className="leading-relaxed">{project.contribution}</p>
             </div>
 
             {/* Technology Tags */}
-            <div className="space-y-2 pt-2 border-t border-zinc-200 dark:border-zinc-800/80">
-              <div className="text-xs font-mono font-semibold text-zinc-500 dark:text-zinc-400 uppercase tracking-wider">
+            <div className="pm-rule space-y-2 pt-2 border-t">
+              <div className="pm-muted text-xs font-mono font-semibold uppercase tracking-wider">
                 Technology Stack
               </div>
               <div className="flex flex-wrap gap-2">
                 {project.tags.map((tag) => (
                   <span
                     key={tag}
-                    className="px-3 py-1 text-xs font-mono rounded-lg bg-zinc-100 dark:bg-zinc-900 text-zinc-700 dark:text-zinc-300 border border-zinc-200 dark:border-zinc-700"
+                    className="pm-tile pm-text px-3 py-1 text-xs font-mono rounded-lg"
                   >
                     {tag}
                   </span>
@@ -415,13 +415,13 @@ const ProjectDetailModal: React.FC<{
           </div>
 
           {/* Modal Footer Actions */}
-          <div className="p-6 bg-zinc-50 dark:bg-zinc-900 border-t border-zinc-200 dark:border-zinc-800 flex flex-col sm:flex-row items-center justify-between gap-3">
+          <div className="pm-foot p-6 flex flex-col sm:flex-row items-center justify-between gap-3">
             <div className="flex items-center gap-3 w-full sm:w-auto">
               <a
                 href={project.github}
                 target="_blank"
                 rel="noreferrer"
-                className="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-cyan-600 dark:bg-cyan-500 hover:bg-cyan-700 dark:hover:bg-cyan-400 text-xs font-bold font-mono text-white dark:text-zinc-950 transition-colors shadow-lg shadow-cyan-500/25"
+                className="pm-primary flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl text-xs font-bold font-mono transition-colors"
               >
                 <Github className="w-4 h-4" />
                 <span>View on GitHub</span>
@@ -433,7 +433,7 @@ const ProjectDetailModal: React.FC<{
                   href={project.liveUrl}
                   target="_blank"
                   rel="noreferrer"
-                  className="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-950/30 hover:bg-emerald-900/40 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30 text-xs font-bold font-mono transition-colors"
+                  className="pm-secondary flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl text-xs font-bold font-mono transition-colors"
                 >
                   <ExternalLink className="w-4 h-4" />
                   <span>Live Demo</span>
@@ -444,12 +444,12 @@ const ProjectDetailModal: React.FC<{
             <button
               type="button"
               onClick={handleCopyClone}
-              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 border border-zinc-200 dark:border-zinc-700/80 text-xs font-mono text-zinc-600 dark:text-zinc-300 transition-colors"
+              className="pm-secondary w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs font-mono transition-colors"
             >
               {copied ? (
                 <>
-                  <Check className="w-4 h-4 text-emerald-500" />
-                  <span className="text-emerald-500">Copied!</span>
+                  <Check className="pm-accent w-4 h-4" />
+                  <span className="pm-accent">Copied!</span>
                 </>
               ) : (
                 <>
@@ -474,58 +474,29 @@ export const Projects: React.FC = () => {
 
   const caseStudies: ProjectCaseStudy[] = [
     {
-      id: 'crm-real-estate',
-      indexNum: '01',
-      title: 'CRM (Real Estate)',
-      subtitle: 'Lead Management & Deal Pipeline',
-      company: 'aNquest Media',
-      isProduction: true,
-      description: 'CRM for real-estate teams, with lead-management APIs and MongoDB/MySQL schema design.',
-      problem: 'Handling hundreds of incoming property leads across diverse ad campaigns with manual tracking caused missed client interactions, duplicate contacts, and delayed agent follow-ups.',
-      solution: 'Built RESTful lead-management APIs with Express.js and structured MongoDB/MySQL schemas to support real-estate workflows.',
-      tags: ['React.js', 'Node.js', 'Express.js', 'MongoDB', 'MySQL', 'RESTful APIs'],
-      metrics: [
-        { label: 'Domain', value: 'Real Estate' },
-        { label: 'Frontend', value: 'React.js' },
-        { label: 'Backend', value: 'Node.js' },
-        { label: 'Data', value: 'MongoDB + MySQL' }
-      ],
-      features: [
-        'Dynamic lead capture, status tagging, and automated agent assignment',
-        'Multi-stage deal pipeline visualization with filtering and search',
-        'Relational MySQL & MongoDB dual schema architecture for flexible property records',
-        'Secure authentication, role-based permissions, and audit logging'
-      ],
-      contribution: 'Built responsive interfaces in React.js and backend RESTful APIs powering lead-management workflows with MongoDB/MySQL schema design at aNquest Media.',
-      github: 'https://github.com/ThakurAyushRaj',
-      category: 'aNquest Media',
-      colorFrom: '#1e3a8a',
-      colorTo: '#172554'
-    },
-    {
       id: 'emr-healthcare',
-      indexNum: '02',
+      indexNum: '01',
       title: 'EMR (Healthcare)',
-      subtitle: 'Patient Records & Clinical Workflows',
+      subtitle: 'Hospital & Clinic Management Platform',
       company: 'aNquest Media',
       isProduction: true,
-      description: 'EMR for healthcare teams, with patient-record APIs and MongoDB/MySQL schema design.',
-      problem: 'Healthcare workflows require reliable patient-record management with clear, structured data handling.',
-      solution: 'Built RESTful APIs and structured MongoDB/MySQL schemas to support healthcare patient-record workflows.',
-      tags: ['React.js', 'Node.js', 'Express.js', 'MongoDB', 'MySQL', 'Healthcare EMR'],
+      description: 'Hospital and clinic management platform with modules for patients, appointments, prescriptions, scheduling, departments, staff management, inventory management, billing, spot billing and direct medicine billing.',
+      problem: 'A hospital or clinic runs patients, appointments, prescriptions, staff, stock and billing at once, and keeping them in separate tools makes the day hard to manage.',
+      solution: 'Build full-stack features for the EMR with React.js, TypeScript and Node.js, with Supabase (PostgreSQL) as the database, so every module works from one platform.',
+      tags: ['React.js', 'TypeScript', 'Node.js', 'Supabase', 'PostgreSQL', 'Healthcare'],
       metrics: [
         { label: 'Domain', value: 'Healthcare' },
-        { label: 'Frontend', value: 'React.js' },
+        { label: 'Frontend', value: 'React.js + TS' },
         { label: 'Backend', value: 'Node.js' },
-        { label: 'Data', value: 'MongoDB + MySQL' }
+        { label: 'Database', value: 'Supabase' }
       ],
       features: [
-        'Secure patient profile management, vital signs recording, and history tracking',
-        'Clinical diagnosis documentation and prescription record workflows',
-        'Optimized schema indexing for instant patient search across thousands of entries',
-        'Doctor, nurse, and admin granular privilege separation'
+        'Patients, appointments, prescriptions and scheduling',
+        'Departments and staff management',
+        'Inventory management',
+        'Billing, spot billing and direct medicine billing'
       ],
-      contribution: 'Built interfaces and backend RESTful APIs powering patient-record workflows for healthcare clients with MongoDB/MySQL schema design at aNquest Media.',
+      contribution: 'Build full-stack features for the EMR (healthcare) product using React.js, TypeScript and Node.js, with Supabase (PostgreSQL) as the database, at aNquest Media.',
       github: 'https://github.com/ThakurAyushRaj',
       category: 'aNquest Media',
       colorFrom: '#134e4a',
@@ -533,123 +504,122 @@ export const Projects: React.FC = () => {
     },
     {
       id: 'hrms',
-      indexNum: '03',
+      indexNum: '02',
       title: 'HRMS',
-      subtitle: 'Human Resource Management System',
+      subtitle: 'End-to-End Human Resource Management System',
       company: 'aNquest Media',
       isProduction: true,
-      description: 'Human Resource Management System in development at aNquest Media, built to run day-to-day HR work.',
-      problem: 'HR workflows benefit from a dedicated full-stack product instead of disconnected, manual processes.',
-      solution: 'Contribute to the HRMS product’s full-stack development with React.js, Node.js, and Express.js.',
-      tags: ['React.js', 'Node.js', 'Express.js', 'HRMS'],
+      description: 'End-to-end HR platform: attendance with biometric integration, employee, leave, appraisal, document, notice and feedback management; job postings, candidate page and hiring; onboarding/offboarding, departments, schedules and assignment rules.',
+      problem: 'HR work spans attendance, leave, appraisals, documents and hiring, and running it across disconnected manual processes is slow and error-prone.',
+      solution: 'Develop the HRMS end to end with React.js, Node.js, Express.js and MongoDB, bringing the whole employee lifecycle into one product.',
+      tags: ['React.js', 'JavaScript', 'Node.js', 'Express.js', 'MongoDB', 'HRMS'],
       metrics: [
         { label: 'Domain', value: 'Human Resources' },
         { label: 'Frontend', value: 'React.js' },
-        { label: 'Backend', value: 'Node.js' },
-        { label: 'Status', value: 'In Development' }
+        { label: 'Backend', value: 'Node.js + Express' },
+        { label: 'Database', value: 'MongoDB' }
       ],
       features: [
-        'Full-stack product development for HR workflows',
-        'React.js interfaces and Node.js services',
-        'Built as part of aNquest Media’s product suite'
+        'Attendance with biometric integration',
+        'Employee, leave, appraisal, document, notice and feedback management',
+        'Job postings, candidate page and hiring',
+        'Onboarding/offboarding, departments, schedules and assignment rules'
       ],
-      contribution: 'Contributing to the full-stack development of aNquest Media’s HRMS product.',
+      contribution: 'Develop the HRMS (Human Resource Management System) end to end with React.js, Node.js, Express.js and MongoDB at aNquest Media.',
       github: 'https://github.com/ThakurAyushRaj',
       category: 'aNquest Media',
       colorFrom: '#312e81',
       colorTo: '#172554'
     },
     {
-      id: 'in-app-calling-bridge',
-      indexNum: '04',
-      title: 'In-App & Bridge Calling',
-      subtitle: 'Direct & Number-Masked Calling on Vobiz',
+      id: 'ai-voice-calling',
+      indexNum: '03',
+      title: 'AI Voice Calling Agent',
+      subtitle: 'OpenAI Brain, Sarvam AI Speech & LiveKit',
       company: 'aNquest Media',
-      isProduction: true,
-      description: 'Lets agents call leads straight from the app, or through a masked bridge call that hides both phone numbers, using the Vobiz Voice API.',
-      problem: 'Agents needed to contact prospective leads instantly while preventing exposure of personal phone numbers to preserve customer privacy and corporate data security.',
-      solution: 'Built two voice engines: direct in-app WebRTC dialing and masked bridge calling where Vobiz calls the agent back and bridges to the lead so neither party sees the real phone number.',
-      tags: ['Vobiz Voice API', 'Node.js', 'Express.js', 'Webhooks', 'Telephony', 'REST APIs'],
+      description: 'Real-time AI calling for CRM leads: Sarvam AI handles speech-to-text and text-to-speech, OpenAI acts as the brain that understands context and replies, and LiveKit streams audio in real time to cut latency for natural conversations.',
+      problem: 'A voice AI call only feels natural when replies come quickly. Every turn passes through speech-to-text, the language model and text-to-speech, and each hand-off adds delay the caller can hear.',
+      solution: 'Built the agent with Node.js and TypeScript: Sarvam AI for speech-to-text and text-to-speech, OpenAI as the conversational brain, and LiveKit streaming the audio in real time.',
+      tags: ['Node.js', 'TypeScript', 'OpenAI', 'Sarvam AI STT', 'Sarvam AI TTS', 'LiveKit'],
       metrics: [
-        { label: 'Voice API', value: 'Vobiz' },
-        { label: 'Mode', value: 'Direct + Bridge' },
-        { label: 'Privacy', value: 'Number Masking' },
-        { label: 'Backend', value: 'Node.js + Express' }
+        { label: 'Brain', value: 'OpenAI' },
+        { label: 'Speech-to-Text', value: 'Sarvam AI' },
+        { label: 'Text-to-Speech', value: 'Sarvam AI' },
+        { label: 'Transport', value: 'LiveKit' }
       ],
       features: [
-        'In-app direct click-to-call straight to lead phone numbers via Vobiz API',
-        'Number-masked bridge calling with automated agent callback and call bridging',
-        'Zero phone number exposure for complete agent and client privacy protection',
-        'Real-time call status webhook listeners and automatic Call Detail Record (CDR) logging'
+        'Real-time AI calling for CRM leads',
+        'OpenAI as the brain that understands context and replies',
+        'Sarvam AI speech-to-text and text-to-speech',
+        'LiveKit real-time audio streaming to cut latency'
       ],
-      contribution: 'Designed and built in-app direct calling and number-masked bridge calling integrations on Vobiz Voice API at aNquest Media.',
+      contribution: 'Built an AI voice-calling agent (OpenAI + Sarvam AI + LiveKit) for CRM leads at aNquest Media.',
       github: 'https://github.com/ThakurAyushRaj',
       category: 'aNquest Media',
-      colorFrom: '#4c1d95',
-      colorTo: '#2e1065'
+      colorFrom: '#7c2d12',
+      colorTo: '#431407'
     },
     {
       id: 'whatsapp-automation',
-      indexNum: '05',
+      indexNum: '04',
       title: 'WhatsApp Automation',
-      subtitle: 'Lead Follow-ups on the WhatsApp Business API',
+      subtitle: 'EMR Notifications & CRM Lead Follow-ups',
       company: 'aNquest Media',
       isProduction: true,
-      description: 'Automated lead messages and follow-ups built on Meta’s WhatsApp Business API through a dedicated Facebook Developer App.',
-      problem: 'Manually notifying leads, sending property brochures, and following up on inquiries led to slow lead qualification and high prospect drop-off rates.',
-      solution: 'Created an automated webhook-driven pipeline that triggers verified WhatsApp template messages, status updates, and interactive follow-ups automatically upon lead capture.',
-      tags: ['Meta WhatsApp API', 'Facebook Dev App', 'Node.js', 'Express', 'Webhooks'],
+      description: 'Automated WhatsApp messages in the EMR for doctors and patients on prescriptions, appointments and holidays, plus lead follow-ups in the CRM, on the Meta WhatsApp Business API.',
+      problem: 'Sending prescription, appointment and holiday updates and chasing leads by hand is slow and easy to miss.',
+      solution: 'Integrated the Meta WhatsApp Business API so the EMR and CRM send these messages automatically.',
+      tags: ['Meta WhatsApp Business API', 'Node.js', 'Webhooks', 'EMR', 'CRM'],
       metrics: [
-        { label: 'Delivery', value: 'Meta WhatsApp' },
-        { label: 'Automation', value: 'Real-Time' },
-        { label: 'Engine', value: 'Webhook Sync' },
-        { label: 'Integration', value: 'Facebook Dev App' }
+        { label: 'Channel', value: 'WhatsApp' },
+        { label: 'API', value: 'Meta Business' },
+        { label: 'EMR', value: 'Doctors + Patients' },
+        { label: 'CRM', value: 'Lead Follow-ups' }
       ],
       features: [
-        'Automated lead follow-ups and broadcast notifications on WhatsApp',
-        'Integration with Meta WhatsApp Business API via Facebook Developer App',
-        'Interactive quick-reply message templates and media brochure delivery',
-        'Two-way webhook event listeners for delivery receipts, read states, and replies'
+        'Prescription messages for doctors and patients in the EMR',
+        'Appointment and holiday notifications',
+        'Automated lead follow-ups in the CRM',
+        'Built on the Meta WhatsApp Business API'
       ],
-      contribution: 'Built lead follow-up automation on Meta WhatsApp Business API via Facebook Developer App at aNquest Media.',
+      contribution: 'Integrated WhatsApp automation into the EMR and CRM on the Meta WhatsApp Business API at aNquest Media.',
       github: 'https://github.com/ThakurAyushRaj',
       category: 'aNquest Media',
       colorFrom: '#064e3b',
       colorTo: '#022c22'
     },
     {
-      id: 'erp-website',
-      indexNum: '06',
-      title: 'ERP Website System',
-      subtitle: 'Unified Finance, HR, Inventory & Sales Dashboard',
-      isProduction: false,
-      description: 'An Enterprise Resource Planning (ERP) web app that puts Finance, Human Resources, Inventory Control, and Sales in one place, replacing manual spreadsheets.',
-      problem: 'Companies struggled with fragmented data across multiple disconnected spreadsheets, leading to inventory discrepancies, duplicated entries, and delayed accounting reconciliations.',
-      solution: 'Built a unified React and TypeScript web platform with centralized state management, automated double-entry accounting, and multi-warehouse tracking.',
-      tags: ['React', 'TypeScript', 'Node.js', 'Tailwind CSS', 'ERP Architecture'],
+      id: 'crm-real-estate',
+      indexNum: '05',
+      title: 'CRM (Real Estate)',
+      subtitle: 'Lead Management for Real Estate',
+      company: 'aNquest Media',
+      isProduction: true,
+      description: 'Lead-management platform for real estate, built with React.js, TypeScript, Node.js and Supabase; I built the REST APIs and the Supabase schema.',
+      problem: 'Real-estate teams handle many incoming leads, and tracking them by hand leads to missed follow-ups.',
+      solution: 'Built the REST APIs and Supabase schema behind the lead-management platform, and integrated calling and WhatsApp automation into it.',
+      tags: ['React.js', 'TypeScript', 'Node.js', 'Supabase', 'PostgreSQL', 'REST APIs'],
       metrics: [
-        { label: 'Modules', value: 'Finance • HR • Sales' },
-        { label: 'Language', value: 'TypeScript' },
-        { label: 'Frontend', value: 'React' },
-        { label: 'Styling', value: 'Tailwind CSS' }
+        { label: 'Domain', value: 'Real Estate' },
+        { label: 'Frontend', value: 'React.js + TS' },
+        { label: 'Backend', value: 'Node.js' },
+        { label: 'Database', value: 'Supabase' }
       ],
       features: [
-        'Unified ERP platform replacing manual spreadsheet-based workflows',
-        'Multi-department modules: Finance, HR, Inventory Control, and Sales Management',
-        'Automated invoice calculation and financial summary reconciliations',
-        'Responsive, modern dashboard interface built with Tailwind CSS'
+        'Lead management for real-estate teams',
+        'REST APIs and Supabase (PostgreSQL) schema',
+        'Calling and WhatsApp automation integrated into the CRM',
+        'AI voice calling for CRM leads'
       ],
-      contribution: 'Built the whole ERP app on my own: its structure, frontend modules, and data interfaces.',
-      github: 'https://github.com/ThakurAyushRaj/ERP-Website',
-      cloneUrl: 'https://github.com/ThakurAyushRaj/ERP-Website.git',
-      liveUrl: 'https://erp-website-gamma.vercel.app/',
-      category: 'Full Stack',
-      colorFrom: '#78350f',
-      colorTo: '#451a03'
+      contribution: 'Build full-stack features for the CRM (real estate) using React.js, TypeScript and Node.js with Supabase; built the REST APIs and Supabase schema at aNquest Media.',
+      github: 'https://github.com/ThakurAyushRaj',
+      category: 'aNquest Media',
+      colorFrom: '#1e3a8a',
+      colorTo: '#172554'
     },
     {
       id: 'slack-bot',
-      indexNum: '07',
+      indexNum: '06',
       title: 'Slack Attendance Bot',
       subtitle: 'Entry/Exit Tracking & Google Sheets API Automation',
       isProduction: false,
@@ -677,37 +647,37 @@ export const Projects: React.FC = () => {
       colorTo: '#042f2e'
     },
     {
-      id: 'attendance-tracker-app',
-      indexNum: '08',
-      title: 'Attendance Tracker App',
-      subtitle: 'Cross-Platform React Native Mobile App with FCM',
-      isProduction: false,
-      description: 'Cross-platform mobile attendance application featuring Google OAuth sign-in, Firebase Cloud Messaging (FCM) alerts, admin dashboard, and attendance reporting.',
-      problem: 'Remote and field employees needed an easy, secure mobile app to log daily check-ins with reliable push notification reminders.',
-      solution: 'Developed a React Native mobile application powered by Firebase Auth, Cloud Firestore, and FCM push notifications with admin reporting.',
-      tags: ['React Native', 'TypeScript', 'Firebase Auth', 'FCM Push', 'Firestore'],
+      id: 'in-app-calling-bridge',
+      indexNum: '07',
+      title: 'In-App & Bridge Calling',
+      subtitle: 'Direct & Number-Masked Calling on Vobiz',
+      company: 'aNquest Media',
+      isProduction: true,
+      description: 'Lets agents call leads straight from the app, or through a masked bridge call that hides both phone numbers, using the Vobiz Voice API.',
+      problem: 'Agents needed to contact prospective leads instantly while preventing exposure of personal phone numbers to preserve customer privacy and corporate data security.',
+      solution: 'Built two voice engines: direct in-app WebRTC dialing and masked bridge calling where Vobiz calls the agent back and bridges to the lead so neither party sees the real phone number.',
+      tags: ['Vobiz Voice API', 'Node.js', 'Express.js', 'Webhooks', 'Telephony', 'REST APIs'],
       metrics: [
-        { label: 'Platforms', value: 'iOS + Android' },
-        { label: 'Auth', value: 'Google OAuth' },
-        { label: 'Data', value: 'Firebase' },
-        { label: 'Alerts', value: 'FCM Notifications' }
+        { label: 'Voice API', value: 'Vobiz' },
+        { label: 'Mode', value: 'Direct + Bridge' },
+        { label: 'Privacy', value: 'Number Masking' },
+        { label: 'Backend', value: 'Node.js + Express' }
       ],
       features: [
-        'Google OAuth 2.0 single sign-on authentication flow',
-        'Firebase Cloud Messaging (FCM) automated push notification alerts',
-        'Admin dashboard for employee attendance verification and logs',
-        'Comprehensive attendance reporting and leave request management'
+        'In-app direct click-to-call straight to lead phone numbers via Vobiz API',
+        'Number-masked bridge calling with automated agent callback and call bridging',
+        'Zero phone number exposure for complete agent and client privacy protection',
+        'Real-time call status webhook listeners and automatic Call Detail Record (CDR) logging'
       ],
-      contribution: 'Developed the React Native mobile client, integrated Firebase auth/data stores, and configured FCM push delivery.',
-      github: 'https://github.com/ThakurAyushRaj/Google-Auth_FCM-Notification_Admin-Pannel_Attendence-Tracker_App-React-Native-',
-      cloneUrl: 'https://github.com/ThakurAyushRaj/Google-Auth_FCM-Notification_Admin-Pannel_Attendence-Tracker_App-React-Native-.git',
-      category: 'Mobile App',
-      colorFrom: '#27272a',
-      colorTo: '#18181b'
+      contribution: 'Designed and built in-app direct calling and number-masked bridge calling integrations on Vobiz Voice API at aNquest Media.',
+      github: 'https://github.com/ThakurAyushRaj',
+      category: 'aNquest Media',
+      colorFrom: '#4c1d95',
+      colorTo: '#2e1065'
     },
     {
       id: 'calendar-todo-app',
-      indexNum: '09',
+      indexNum: '08',
       title: 'Google Calendar To-Do App',
       subtitle: 'Mobile Task Manager with Calendar Synchronization',
       isProduction: false,
@@ -736,8 +706,8 @@ export const Projects: React.FC = () => {
     },
     {
       id: 'blog-website',
-      indexNum: '10',
-      title: 'Animated Blog Website',
+      indexNum: '09',
+      title: 'Blog Website',
       subtitle: 'Blog with Framer Motion Page Transitions',
       isProduction: false,
       description: 'Animated blog website built with React, TypeScript, and Tailwind CSS with Framer Motion page transitions between posts.',
@@ -763,6 +733,92 @@ export const Projects: React.FC = () => {
       category: 'Frontend',
       colorFrom: '#0f172a',
       colorTo: '#020617'
+    },
+    {
+      id: 'attendance-tracker-app',
+      indexNum: '10',
+      title: 'Attendance Tracker App',
+      subtitle: 'Cross-Platform React Native Mobile App with FCM',
+      isProduction: false,
+      description: 'Cross-platform mobile attendance application featuring Google OAuth sign-in, Firebase Cloud Messaging (FCM) alerts, admin dashboard, and attendance reporting.',
+      problem: 'Remote and field employees needed an easy, secure mobile app to log daily check-ins with reliable push notification reminders.',
+      solution: 'Developed a React Native mobile application powered by Firebase Auth, Cloud Firestore, and FCM push notifications with admin reporting.',
+      tags: ['React Native', 'TypeScript', 'Firebase Auth', 'FCM Push', 'Firestore'],
+      metrics: [
+        { label: 'Platforms', value: 'iOS + Android' },
+        { label: 'Auth', value: 'Google OAuth' },
+        { label: 'Data', value: 'Firebase' },
+        { label: 'Alerts', value: 'FCM Notifications' }
+      ],
+      features: [
+        'Google OAuth 2.0 single sign-on authentication flow',
+        'Firebase Cloud Messaging (FCM) automated push notification alerts',
+        'Admin dashboard for employee attendance verification and logs',
+        'Comprehensive attendance reporting and leave request management'
+      ],
+      contribution: 'Developed the React Native mobile client, integrated Firebase auth/data stores, and configured FCM push delivery.',
+      github: 'https://github.com/ThakurAyushRaj/Google-Auth_FCM-Notification_Admin-Pannel_Attendence-Tracker_App-React-Native-',
+      cloneUrl: 'https://github.com/ThakurAyushRaj/Google-Auth_FCM-Notification_Admin-Pannel_Attendence-Tracker_App-React-Native-.git',
+      category: 'Mobile App',
+      colorFrom: '#27272a',
+      colorTo: '#18181b'
+    },
+    {
+      id: 'erp-website',
+      indexNum: '11',
+      title: 'ERP Website System',
+      subtitle: 'Unified Finance, HR, Inventory & Sales Dashboard',
+      isProduction: false,
+      description: 'An Enterprise Resource Planning (ERP) web app that puts Finance, Human Resources, Inventory Control, and Sales in one place, replacing manual spreadsheets.',
+      problem: 'Companies struggled with fragmented data across multiple disconnected spreadsheets, leading to inventory discrepancies, duplicated entries, and delayed accounting reconciliations.',
+      solution: 'Built a unified React and TypeScript web platform with centralized state management, automated double-entry accounting, and multi-warehouse tracking.',
+      tags: ['React', 'TypeScript', 'Tailwind CSS', 'ERP Architecture'],
+      metrics: [
+        { label: 'Modules', value: 'Finance • HR • Sales' },
+        { label: 'Language', value: 'TypeScript' },
+        { label: 'Frontend', value: 'React' },
+        { label: 'Styling', value: 'Tailwind CSS' }
+      ],
+      features: [
+        'Unified ERP platform replacing manual spreadsheet-based workflows',
+        'Multi-department modules: Finance, HR, Inventory Control, and Sales Management',
+        'Automated invoice calculation and financial summary reconciliations',
+        'Responsive, modern dashboard interface built with Tailwind CSS'
+      ],
+      contribution: 'Built the whole ERP app on my own: its structure, frontend modules, and data interfaces.',
+      github: 'https://github.com/ThakurAyushRaj/ERP-Website',
+      cloneUrl: 'https://github.com/ThakurAyushRaj/ERP-Website.git',
+      liveUrl: 'https://erp-website-gamma.vercel.app/',
+      category: 'Full Stack',
+      colorFrom: '#78350f',
+      colorTo: '#451a03'
+    },
+    {
+      id: 'real-estate-app',
+      indexNum: '12',
+      title: 'Real Estate Property App',
+      subtitle: 'MagicBricks-style Listings as a Native App',
+      description: 'Converted an existing property-listing website into a native mobile app with React Native CLI, reusing the same backend; built the home page, listing pages for individual and business users, search filters and user profiles.',
+      problem: 'The property listings lived only on a website, and the mobile experience needed a native app without building a second backend.',
+      solution: 'Rebuilt the website as a React Native CLI app on top of the existing REST APIs, so web and mobile share one backend.',
+      tags: ['React Native CLI', 'REST APIs', 'Mobile App', 'Real Estate'],
+      metrics: [
+        { label: 'Platform', value: 'React Native CLI' },
+        { label: 'Backend', value: 'Reused REST APIs' },
+        { label: 'Users', value: 'Individual + Business' },
+        { label: 'Domain', value: 'Real Estate' }
+      ],
+      features: [
+        'Home page and property listing pages',
+        'Separate listing pages for individual and business users',
+        'Search filters',
+        'User profiles'
+      ],
+      contribution: 'Converted the property-listing website into a native mobile app reusing the same backend, and built the home, listing, search and profile screens.',
+      github: 'https://github.com/ThakurAyushRaj',
+      category: 'Mobile App',
+      colorFrom: '#14532d',
+      colorTo: '#052e16'
     }
   ];
 
@@ -819,7 +875,7 @@ export const Projects: React.FC = () => {
           <div className="space-y-4">
             <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-cyan-500/10 border border-cyan-500/20 text-xs font-mono text-cyan-600 dark:text-cyan-400">
               <BookOpen className="w-4 h-4 text-cyan-600 dark:text-cyan-400" />
-              <span>10 projects · work and personal</span>
+              <span>12 projects · work and personal</span>
             </div>
             <h2 className="text-4xl sm:text-5xl font-display font-extrabold text-zinc-900 dark:text-white tracking-tight">
               Things I've <span className="text-gradient-multi">Built</span>

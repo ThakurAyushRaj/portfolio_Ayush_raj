@@ -1,17 +1,18 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Code2, Server, Database, Smartphone, Cloud, Wrench, Sparkles, CheckCircle2, Terminal, RotateCw, LayoutGrid } from 'lucide-react';
+import { Code2, Server, Database, Smartphone, Cloud, AudioLines, Sparkles, CheckCircle2, Terminal, RotateCw, LayoutGrid } from 'lucide-react';
 import { GlassIcons, GlassIconsItem } from '@/components/ui/glass-icons';
 
 interface SkillCategory {
   title: string;
-  category: 'Frontend' | 'Backend' | 'Database' | 'Mobile' | 'Cloud & DevOps' | 'Tools & Methods';
+  category: 'Languages' | 'Frontend & Mobile' | 'Backend' | 'Database' | 'AI & Voice' | 'Cloud & Tools';
   icon: React.ReactNode;
   topBorderClass: string;
   badgeBg: string;
   bgClass: string;
   description: string;
-  skills: { name: string; level: string; highlight?: boolean }[];
+  // level is left out where the CV names a skill without a level.
+  skills: { name: string; level?: string; highlight?: boolean }[];
 }
 
 export const Skills: React.FC = () => {
@@ -26,10 +27,16 @@ export const Skills: React.FC = () => {
       onClick: () => setSelectedCategory('All')
     },
     {
-      icon: <Code2 className="w-6 h-6 text-white" />,
+      icon: <Terminal className="w-6 h-6 text-white" />,
       color: 'blue',
-      label: 'Frontend',
-      onClick: () => setSelectedCategory('Frontend')
+      label: 'Languages',
+      onClick: () => setSelectedCategory('Languages')
+    },
+    {
+      icon: <Smartphone className="w-6 h-6 text-white" />,
+      color: 'purple',
+      label: 'Frontend & Mobile',
+      onClick: () => setSelectedCategory('Frontend & Mobile')
     },
     {
       icon: <Server className="w-6 h-6 text-white" />,
@@ -44,126 +51,120 @@ export const Skills: React.FC = () => {
       onClick: () => setSelectedCategory('Database')
     },
     {
-      icon: <Smartphone className="w-6 h-6 text-white" />,
-      color: 'purple',
-      label: 'Mobile Apps',
-      onClick: () => setSelectedCategory('Mobile')
+      icon: <AudioLines className="w-6 h-6 text-white" />,
+      color: 'red',
+      label: 'AI & Voice',
+      onClick: () => setSelectedCategory('AI & Voice')
     },
     {
       icon: <Cloud className="w-6 h-6 text-white" />,
       color: 'indigo',
-      label: 'Cloud',
-      onClick: () => setSelectedCategory('Cloud & DevOps')
-    },
-    {
-      icon: <Terminal className="w-6 h-6 text-white" />,
-      color: 'red',
-      label: 'Engineering',
-      onClick: () => setSelectedCategory('Tools & Methods')
+      label: 'Cloud & Tools',
+      onClick: () => setSelectedCategory('Cloud & Tools')
     }
   ];
 
   const categories: SkillCategory[] = [
     {
-      title: 'Languages & Core',
-      category: 'Frontend',
+      title: 'Languages',
+      category: 'Languages',
       icon: <Code2 className="w-5 h-5 text-zinc-800 dark:text-white" />,
       topBorderClass: 'border-t-2 border-t-blue-500',
       badgeBg: 'bg-blue-500/10 text-blue-400 border-blue-500/20',
       bgClass: 'bg-blue',
-      description: 'The languages and web standards behind my web and mobile work.',
+      description: 'The languages behind my web, mobile and backend work.',
       skills: [
         { name: 'JavaScript (ES6+)', level: 'Advanced', highlight: true },
         { name: 'TypeScript', level: 'Advanced', highlight: true },
         { name: 'Dart', level: 'Proficient', highlight: true },
-        { name: 'HTML5 & Semantic Web', level: 'Advanced' },
-        { name: 'CSS3 & CSS Variables', level: 'Advanced' },
+        { name: 'SQL' }
       ]
     },
     {
-      title: 'Frontend & Mobile Engineering',
-      category: 'Frontend',
+      title: 'Frontend & Mobile',
+      category: 'Frontend & Mobile',
       icon: <Smartphone className="w-5 h-5 text-zinc-800 dark:text-white" />,
       topBorderClass: 'border-t-2 border-t-purple-500',
       badgeBg: 'bg-purple-500/10 text-purple-400 border-purple-500/20',
       bgClass: 'bg-purple',
-      description: 'Responsive, accessible web apps and cross-platform mobile apps.',
+      description: 'Responsive web apps and cross-platform mobile apps.',
       skills: [
         { name: 'React.js', level: 'Advanced', highlight: true },
         { name: 'React Native', level: 'Advanced', highlight: true },
         { name: 'Flutter', level: 'Proficient', highlight: true },
+        { name: 'HTML5', level: 'Advanced' },
+        { name: 'CSS3', level: 'Advanced' },
         { name: 'Tailwind CSS', level: 'Advanced', highlight: true },
         { name: 'Framer Motion', level: 'Proficient' },
         { name: 'Expo SDK', level: 'Advanced' }
       ]
     },
     {
-      title: 'Backend & Communication APIs',
+      title: 'Backend',
       category: 'Backend',
       icon: <Server className="w-5 h-5 text-zinc-800 dark:text-white" />,
       topBorderClass: 'border-t-2 border-t-emerald-500',
       badgeBg: 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20',
       bgClass: 'bg-emerald',
-      description: 'REST APIs, voice calling bridges, and WhatsApp automation.',
+      description: 'Node.js services, REST APIs and webhooks.',
       skills: [
         { name: 'Node.js', level: 'Advanced', highlight: true },
         { name: 'Express.js', level: 'Advanced', highlight: true },
-        { name: 'RESTful API Architecture', level: 'Advanced', highlight: true },
-        { name: 'Vobiz Voice API (Calling/Bridge)', level: 'Advanced', highlight: true },
-        { name: 'Meta WhatsApp Business API', level: 'Advanced', highlight: true },
+        { name: 'REST APIs', level: 'Advanced', highlight: true },
+        { name: 'Webhooks' },
         { name: 'Slack Bot & Google Sheets API', level: 'Advanced' }
       ]
     },
     {
-      title: 'Databases & Storage',
+      title: 'Databases',
       category: 'Database',
       icon: <Database className="w-5 h-5 text-zinc-800 dark:text-white" />,
       topBorderClass: 'border-t-2 border-t-amber-500',
       badgeBg: 'bg-amber-500/10 text-amber-400 border-amber-500/20',
       bgClass: 'bg-amber',
-      description: 'Relational and NoSQL schema design, query optimization, indexing, and real-time syncing.',
+      description: 'Relational and NoSQL schema design for the products I build.',
       skills: [
+        { name: 'Supabase (PostgreSQL)', highlight: true },
         { name: 'MongoDB & Mongoose', level: 'Advanced', highlight: true },
-        { name: 'MySQL Schema Design', level: 'Advanced', highlight: true },
-        { name: 'PostgreSQL', level: 'Proficient' },
+        { name: 'MySQL', level: 'Advanced', highlight: true },
         { name: 'Firebase Firestore & Auth', level: 'Advanced', highlight: true },
-        { name: 'Firebase Cloud Messaging (FCM)', level: 'Advanced', highlight: true }
+        { name: 'Firebase Cloud Messaging (FCM)', level: 'Advanced' }
       ]
     },
     {
-      title: 'Cloud & DevOps',
-      category: 'Cloud & DevOps',
+      title: 'AI & Voice',
+      category: 'AI & Voice',
+      icon: <AudioLines className="w-5 h-5 text-zinc-800 dark:text-white" />,
+      topBorderClass: 'border-t-2 border-t-rose-500',
+      badgeBg: 'bg-rose-500/10 text-rose-400 border-rose-500/20',
+      bgClass: 'bg-rose',
+      description: 'AI voice calling, telephony and WhatsApp messaging.',
+      skills: [
+        { name: 'OpenAI API', highlight: true },
+        { name: 'Sarvam AI (STT / TTS)', highlight: true },
+        { name: 'LiveKit', highlight: true },
+        { name: 'Vobiz Voice API', level: 'Advanced', highlight: true },
+        { name: 'Meta WhatsApp Business API', level: 'Advanced', highlight: true }
+      ]
+    },
+    {
+      title: 'Cloud & Tools',
+      category: 'Cloud & Tools',
       icon: <Cloud className="w-5 h-5 text-zinc-800 dark:text-white" />,
       topBorderClass: 'border-t-2 border-t-cyan-500',
       badgeBg: 'bg-cyan-500/10 text-cyan-400 border-cyan-500/20',
       bgClass: 'bg-cyan',
-      description: 'Cloud servers, containers, and automated deployments.',
+      description: 'Cloud, version control, deployment, and agile teamwork.',
       skills: [
         { name: 'AWS (EC2, S3)', level: 'Proficient', highlight: true },
-        { name: 'Git & GitHub Workflows', level: 'Advanced', highlight: true },
-        { name: 'Facebook Developer Apps', level: 'Advanced' },
-        { name: 'Vercel / Cloudflare', level: 'Advanced' }
-      ]
-    },
-    {
-      title: 'Tools & Engineering Practices',
-      category: 'Tools & Methods',
-      icon: <Wrench className="w-5 h-5 text-zinc-800 dark:text-white" />,
-      topBorderClass: 'border-t-2 border-t-rose-500',
-      badgeBg: 'bg-rose-500/10 text-rose-400 border-rose-500/20',
-      bgClass: 'bg-rose',
-      description: 'API testing, the Linux command line, and agile sprints with code reviews.',
-      skills: [
-        { name: 'Postman API Suite', level: 'Advanced', highlight: true },
-        { name: 'VS Code & Chrome DevTools', level: 'Advanced' },
-        { name: 'Linux Command Line', level: 'Proficient' },
-        { name: 'Agile, Scrum & Code Reviews', level: 'Advanced', highlight: true }
+        { name: 'Git & GitHub', level: 'Advanced', highlight: true },
+        { name: 'Vercel', level: 'Advanced' },
+        { name: 'Agile / Scrum & Code Reviews', level: 'Advanced', highlight: true },
+        { name: 'Postman', level: 'Advanced' },
+        { name: 'Facebook Developer Apps', level: 'Advanced' }
       ]
     }
   ];
-
-
-
 
   const filteredCategories = selectedCategory === 'All'
     ? categories
@@ -275,7 +276,7 @@ export const Skills: React.FC = () => {
                             </div>
 
                             {/* DETAILED TECH STACK LIST - EXACT SAME STYLE FOR ALL ITEMS */}
-                            <div className="space-y-1.5 overflow-y-auto max-h-[160px] pr-1 pb-1">
+                            <div className="skill-scroll space-y-1.5 overflow-y-auto overscroll-contain max-h-[160px] pr-1 pb-1" data-lenis-prevent>
                               {cat.skills.map((skill, i) => (
                                 <div 
                                   key={i}
@@ -289,9 +290,11 @@ export const Skills: React.FC = () => {
                                     <CheckCircle2 className="w-3.5 h-3.5 text-blue-500 dark:text-blue-400 shrink-0" />
                                     <span>{skill.name}</span>
                                   </div>
-                                  <span className="text-[9px] text-zinc-600 dark:text-zinc-300 bg-white dark:bg-zinc-900 px-2.5 py-0.5 rounded-md border border-zinc-200 dark:border-zinc-700 font-sans font-medium">
-                                    {skill.level}
-                                  </span>
+                                  {skill.level && (
+                                    <span className="text-[9px] text-zinc-600 dark:text-zinc-300 bg-white dark:bg-zinc-900 px-2.5 py-0.5 rounded-md border border-zinc-200 dark:border-zinc-700 font-sans font-medium">
+                                      {skill.level}
+                                    </span>
+                                  )}
                                 </div>
                               ))}
                             </div>
