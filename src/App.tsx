@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { flushSync } from 'react-dom';
 import { Navbar } from '@/components/Navbar';
 import { Hero } from '@/components/Hero';
 import { Experience } from '@/components/Experience';
@@ -9,9 +10,19 @@ import { Contact } from '@/components/Contact';
 import { Footer } from '@/components/Footer';
 import { CommandPalette } from '@/components/CommandPalette';
 import { SplashCursor } from '@/components/ui/SplashCursor';
-import { Hero3DInteractive } from '@/components/ui/Hero3DInteractive';
+import { BrassSculpture } from '@/components/ui/BrassSculpture';
 import { SplashScreen } from '@/components/SplashScreen';
 import { ScrollDial } from '@/components/ui/ScrollDial';
+import { PageGrid } from '@/components/ui/PageGrid';
+import { startSmoothScroll } from '@/lib/smoothScroll';
+import { startOffscreenSections } from '@/lib/offscreenSections';
+import { runThemeTransition } from '@/lib/themeTransition';
+
+const applyThemeClass = (dark: boolean) => {
+  const root = document.documentElement;
+  root.classList.toggle('dark', dark);
+  root.classList.toggle('light', !dark);
+};
 
 function App() {
   const [appLoaded, setAppLoaded] = useState(false);
@@ -23,16 +34,31 @@ function App() {
 
   // Sync theme class on <html> element
   useEffect(() => {
-    if (isDark) {
-      document.documentElement.classList.add('dark');
-      document.documentElement.classList.remove('light');
-      localStorage.setItem('portfolio-theme', 'dark');
-    } else {
-      document.documentElement.classList.remove('dark');
-      document.documentElement.classList.add('light');
-      localStorage.setItem('portfolio-theme', 'light');
-    }
+    applyThemeClass(isDark);
+    localStorage.setItem('portfolio-theme', isDark ? 'dark' : 'light');
   }, [isDark]);
+
+  // The theme changes under the curtain in one go: the class is applied
+  // directly and React renders synchronously, so no half-switched frame shows.
+  const changeTheme = (dark: boolean) => {
+    setSwitchDark(dark);
+    runThemeTransition(() => {
+      applyThemeClass(dark);
+      flushSync(() => setIsDark(dark));
+    }, dark);
+  };
+
+  // The switch flips at once (so its own animation plays with the press);
+  // the page follows when the curtain has covered it.
+  const [switchDark, setSwitchDark] = useState(isDark);
+  useEffect(() => setSwitchDark(isDark), [isDark]);
+
+  // Eased wheel scrolling for the whole page (see src/lib/smoothScroll.ts)
+  useEffect(() => startSmoothScroll(), []);
+
+  // Once the splash is gone, sections far off screen stop rendering until
+  // they come near, so each scroll frame stays cheap.
+  useEffect(() => (appLoaded ? startOffscreenSections() : undefined), [appLoaded]);
 
   // Keyboard shortcut listener for Cmd+K / Ctrl+K
   useEffect(() => {
@@ -48,14 +74,17 @@ function App() {
   }, []);
 
   return (
-    <div className={`min-h-screen font-sans selection:bg-cyan-500/30 relative overflow-x-hidden transition-colors duration-500 ${
+    <div className={`min-h-screen font-sans selection:bg-[#c5a476]/30 relative overflow-x-hidden transition-colors duration-500 ${
       isDark ? 'bg-black text-zinc-100' : 'bg-[#f8fafc] text-slate-900 light'
     }`}>
       {/* The splash tracks real loading and plays its own exit, then removes itself. */}
       {!appLoaded && <SplashScreen isDark={isDark} onFinish={() => setAppLoaded(true)} />}
 
-      {/* Interactive 3D Sphere Background */}
-      <Hero3DInteractive />
+      {/* The splash screen's dot grid stays behind the hero after it opens */}
+      <PageGrid />
+
+      {/* Brass particle sculpture that changes shape with each section */}
+      <BrassSculpture />
 
       {/* React Bits: Optimized Hardware-Accelerated Fluid Splash Cursor */}
       <SplashCursor
@@ -69,8 +98,8 @@ function App() {
       {/* Global Navbar with BB-8 Theme Switcher */}
       <Navbar
         onOpenCommandPalette={() => setCommandPaletteOpen(true)}
-        isDark={isDark}
-        onToggleTheme={(val) => setIsDark(val)}
+        isDark={switchDark}
+        onToggleTheme={changeTheme}
       />
 
       {/* Main Page Layout Container */}

@@ -48,15 +48,15 @@ export const Education: React.FC = () => {
       <div className="space-y-12">
         {/* Section Header */}
         <div className="space-y-4">
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-indigo-500/10 border border-indigo-500/20 text-xs font-mono text-indigo-400 backdrop-blur-md">
+          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-indigo-500/10 border border-indigo-500/20 text-xs font-mono text-indigo-400">
             <GraduationCap className="w-4 h-4 text-indigo-400" />
-            <span>Academic Background & Qualifications</span>
+            <span>B.Tech, Computer Science</span>
           </div>
           <h2 className="text-4xl sm:text-5xl font-display font-extrabold text-white tracking-tight">
-            Educational <span className="text-gradient-purple">Milestones</span>
+            Where I <span className="text-gradient-purple">Studied</span>
           </h2>
           <p className="text-zinc-300 max-w-2xl text-base leading-relaxed">
-            Formal engineering education and academic foundations that anchor my full-stack and systems software expertise.
+            My engineering degree, and the school years before it.
           </p>
         </div>
 
@@ -69,7 +69,7 @@ export const Education: React.FC = () => {
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
               transition={{ duration: 0.5, delay: idx * 0.1 }}
-              className={`relative overflow-hidden rounded-2xl bg-zinc-900/50 backdrop-blur-md border h-64 sm:h-[280px] transition-all group shadow-lg ${
+              className={`relative overflow-hidden rounded-2xl bg-zinc-900/50 border h-64 sm:h-[280px] transition-all group shadow-lg ${
                 edu.highlight ? 'border-indigo-500/35 bg-indigo-950/15' : 'border-zinc-800/80'
               }`}
             >
@@ -102,7 +102,7 @@ export const Education: React.FC = () => {
               </div>
 
               {/* Uiverse Slide-up Details Overlay */}
-              <div className="absolute bottom-0 left-0 w-full bg-black/80 backdrop-blur-md shadow-[0_3px_10px_rgba(0,0,0,0.2)] text-white overflow-hidden h-[3.2em] group-hover:h-[12em] sm:group-hover:h-[10em] transition-[height] duration-500 ease-in-out p-[0.8em] px-5 flex flex-col justify-start border-t border-white/10">
+              <div className="absolute bottom-0 left-0 w-full bg-black/80 shadow-[0_3px_10px_rgba(0,0,0,0.2)] text-white overflow-hidden h-[3.2em] group-hover:h-[12em] sm:group-hover:h-[10em] transition-[height] duration-500 ease-in-out p-[0.8em] px-5 flex flex-col justify-start border-t border-white/10">
                 <div className="flex items-center justify-between font-bold text-sm text-emerald-400">
                   <span className="flex items-center gap-1.5">
                     <CheckCircle2 className="w-4 h-4" />

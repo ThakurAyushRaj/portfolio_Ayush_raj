@@ -256,7 +256,7 @@ const ExperienceCard: React.FC<{ exp: ExperienceItem; idx: number }> = ({ exp, i
           </div>
 
           {/* Browser Navigation Bar */}
-          <div className="head-browser bg-white/70 dark:bg-zinc-800/80 border-b border-black/10 dark:border-zinc-700/50 backdrop-blur-md">
+          <div className="head-browser bg-white/70 dark:bg-zinc-800/80 border-b border-black/10 dark:border-zinc-700/50">
             <button className="text-black/60 hover:text-black dark:text-zinc-600 dark:hover:text-white">←</button>
             <button className="text-black/60 hover:text-black dark:text-zinc-600 dark:hover:text-white">→</button>
             <button className="text-black/60 hover:text-black dark:text-zinc-600 dark:hover:text-white">↻</button>
@@ -349,8 +349,8 @@ export const Experience: React.FC = () => {
       period: 'May 2026 – Present',
       description: 'Develop full-stack features for aNquest Media’s CRM, EMR, and HRMS products, building interfaces in React.js and backend services with Node.js and Express.js.',
       achievements: [
-        'Architected in-app direct calling connecting agents straight to lead phone numbers via Vobiz’s Voice API.',
-        'Engineered number-masked bridge calling (agent calls in, Vobiz calls back, then bridges to lead securely) ensuring total privacy for both sides.',
+        'Built in-app direct calling that connects agents straight to lead phone numbers via Vobiz’s Voice API.',
+        'Built number-masked bridge calling (agent calls in, Vobiz calls back, then connects the lead), so neither side sees the other’s number.',
         'Automated lead follow-ups and broadcast notifications on WhatsApp, built on Meta’s WhatsApp Business API via a Facebook Developer App.',
         'Designed and optimized MongoDB & MySQL schemas powering real-time lead pipelines and healthcare patient record workflows.',
         'Contribute to the full-stack development of aNquest Media’s Human Resource Management System (HRMS).',
@@ -368,7 +368,7 @@ export const Experience: React.FC = () => {
       achievements: [
         'Built reusable, accessible UI components in React.js and supported core feature development for patient and lead workflows.',
         'Developed backend API endpoints with Express.js and structured MongoDB collections for data persistence.',
-        'Demonstrated strong technical delivery and converted to a full-time Software Development Engineer role at the end of the internship.'
+        'Moved to a full-time Software Development Engineer role at the end of the internship.'
       ],
       skills: ['React.js', 'JavaScript', 'Node.js', 'Express.js', 'MongoDB', 'Tailwind CSS', 'MERN Stack', 'REST APIs']
     }
@@ -382,7 +382,7 @@ export const Experience: React.FC = () => {
           <div className="space-y-4 max-w-xl">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-500/10 border border-blue-500/20 text-xs font-mono text-blue-400">
               <Briefcase className="w-3.5 h-3.5" />
-              <span>Career & Engineering Timeline</span>
+              <span>Work history</span>
             </div>
             <h2 className="text-3xl sm:text-4xl font-display font-bold text-white tracking-tight">
               Professional <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-indigo-400">Experience</span>
@@ -424,7 +424,7 @@ export const Experience: React.FC = () => {
                   </div>
                 </div>
                 <span className="text-[9px] font-mono font-bold tracking-widest text-blue-400 bg-blue-500/10 px-2 py-0.5 rounded-full border border-blue-500/20">
-                  № 01 // ENTERPRISE
+                  01 · Work products
                 </span>
               </div>
               <div>
@@ -442,7 +442,7 @@ export const Experience: React.FC = () => {
               </div>
             </div>
             <div className="glass-footer">
-              <span className="text-blue-400">aNquest Media Systems</span>
+              <span className="text-blue-400">aNquest Media</span>
               <span className="text-xs text-blue-400 transition-transform group-hover:translate-x-1">→</span>
             </div>
           </div>
@@ -467,7 +467,7 @@ export const Experience: React.FC = () => {
                   </div>
                 </div>
                 <span className="text-[9px] font-mono font-bold tracking-widest text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-full border border-emerald-500/20">
-                  № 02 // FULL STACK
+                  02 · Full stack
                 </span>
               </div>
               <div>
@@ -485,7 +485,7 @@ export const Experience: React.FC = () => {
               </div>
             </div>
             <div className="glass-footer">
-              <span className="text-emerald-400">Full-Stack Architecture</span>
+              <span className="text-emerald-400">Web apps & APIs</span>
               <span className="text-xs text-emerald-400 transition-transform group-hover:translate-x-1">→</span>
             </div>
           </div>
@@ -510,7 +510,7 @@ export const Experience: React.FC = () => {
                   </div>
                 </div>
                 <span className="text-[9px] font-mono font-bold tracking-widest text-purple-400 bg-purple-500/10 px-2 py-0.5 rounded-full border border-purple-500/20">
-                  № 03 // MOBILE & APIS
+                  03 · Mobile & APIs
                 </span>
               </div>
               <div>
@@ -528,7 +528,7 @@ export const Experience: React.FC = () => {
               </div>
             </div>
             <div className="glass-footer">
-              <span className="text-purple-400">Mobile & Automation</span>
+              <span className="text-purple-400">Mobile & messaging</span>
               <span className="text-xs text-purple-400 transition-transform group-hover:translate-x-1">→</span>
             </div>
           </div>

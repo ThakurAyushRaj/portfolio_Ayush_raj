@@ -21,7 +21,7 @@ interface ProjectCaseStudy {
   github: string;
   cloneUrl?: string;
   liveUrl?: string;
-  category: 'Production / aNquest' | 'Full Stack' | 'Automation / Bot' | 'Mobile App' | 'Frontend';
+  category: 'aNquest Media' | 'Full Stack' | 'Automation' | 'Mobile App' | 'Frontend';
   colorFrom: string;
   colorTo: string;
 }
@@ -211,7 +211,7 @@ const ProjectCard: React.FC<ProjectCardProps> = ({ project, onOpenModal }) => {
       <div 
         className="card" 
         data-category={project.category} 
-        style={{ background: `linear-gradient(120deg, ${project.colorFrom} 0%, ${project.colorTo} 100%)` }}
+        style={{ '--tile-hue': project.colorFrom } as React.CSSProperties}
       >
         <div className="projectSvgContainer">
           <svg className="svg-icon dartboard" viewBox="0 0 20 20">
@@ -344,7 +344,7 @@ const ProjectDetailModal: React.FC<{
             <div className="space-y-2">
               <div className="text-xs font-mono font-semibold text-zinc-500 dark:text-zinc-400 uppercase tracking-wider flex items-center gap-1.5">
                 <Layers className="w-4 h-4 text-cyan-600 dark:text-cyan-400" />
-                <span>System Architecture Overview</span>
+                <span>Overview</span>
               </div>
               <p className="text-zinc-700 dark:text-zinc-300 text-sm leading-relaxed">
                 {project.description}
@@ -356,7 +356,7 @@ const ProjectDetailModal: React.FC<{
               <div className="p-4 rounded-xl bg-rose-50 dark:bg-rose-950/15 border border-rose-200 dark:border-rose-500/25 space-y-2">
                 <div className="flex items-center gap-2 text-xs font-mono font-bold text-rose-600 dark:text-rose-400 uppercase">
                   <AlertTriangle className="w-4 h-4" />
-                  <span>Engineering Challenge</span>
+                  <span>The problem</span>
                 </div>
                 <p className="text-xs text-zinc-700 dark:text-zinc-300 leading-relaxed">
                   {project.problem}
@@ -366,7 +366,7 @@ const ProjectDetailModal: React.FC<{
               <div className="p-4 rounded-xl bg-emerald-50 dark:bg-emerald-950/15 border border-emerald-200 dark:border-emerald-500/25 space-y-2">
                 <div className="flex items-center gap-2 text-xs font-mono font-bold text-emerald-600 dark:text-emerald-400 uppercase">
                   <ShieldCheck className="w-4 h-4" />
-                  <span>Architectural Solution</span>
+                  <span>What I built</span>
                 </div>
                 <p className="text-xs text-zinc-700 dark:text-zinc-300 leading-relaxed">
                   {project.solution}
@@ -378,7 +378,7 @@ const ProjectDetailModal: React.FC<{
             <div className="space-y-3">
               <div className="text-xs font-mono font-semibold text-zinc-500 dark:text-zinc-400 uppercase tracking-wider flex items-center gap-1.5">
                 <Cpu className="w-4 h-4 text-cyan-600 dark:text-cyan-400" />
-                <span>Key Technical Capabilities</span>
+                <span>Key features</span>
               </div>
               <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 {project.features.map((feat, i) => (
@@ -392,7 +392,7 @@ const ProjectDetailModal: React.FC<{
 
             {/* Engineering Contribution */}
             <div className="p-4 rounded-xl bg-zinc-50 dark:bg-zinc-900/80 border border-zinc-200 dark:border-zinc-700/80 text-xs text-zinc-700 dark:text-zinc-300 space-y-1">
-              <span className="font-mono text-cyan-600 dark:text-cyan-400 font-semibold uppercase tracking-wider block">Engineering Role & Contribution:</span>
+              <span className="font-mono text-cyan-600 dark:text-cyan-400 font-semibold uppercase tracking-wider block">My role:</span>
               <p className="leading-relaxed">{project.contribution}</p>
             </div>
 
@@ -477,10 +477,10 @@ export const Projects: React.FC = () => {
       id: 'crm-real-estate',
       indexNum: '01',
       title: 'CRM (Real Estate)',
-      subtitle: 'Lead Management & Deal Pipeline Architecture',
+      subtitle: 'Lead Management & Deal Pipeline',
       company: 'aNquest Media',
       isProduction: true,
-      description: 'Professional CRM platform for real-estate workflows, with lead-management APIs and MongoDB/MySQL schema design.',
+      description: 'CRM for real-estate teams, with lead-management APIs and MongoDB/MySQL schema design.',
       problem: 'Handling hundreds of incoming property leads across diverse ad campaigns with manual tracking caused missed client interactions, duplicate contacts, and delayed agent follow-ups.',
       solution: 'Built RESTful lead-management APIs with Express.js and structured MongoDB/MySQL schemas to support real-estate workflows.',
       tags: ['React.js', 'Node.js', 'Express.js', 'MongoDB', 'MySQL', 'RESTful APIs'],
@@ -498,7 +498,7 @@ export const Projects: React.FC = () => {
       ],
       contribution: 'Built responsive interfaces in React.js and backend RESTful APIs powering lead-management workflows with MongoDB/MySQL schema design at aNquest Media.',
       github: 'https://github.com/ThakurAyushRaj',
-      category: 'Production / aNquest',
+      category: 'aNquest Media',
       colorFrom: '#1e3a8a',
       colorTo: '#172554'
     },
@@ -506,10 +506,10 @@ export const Projects: React.FC = () => {
       id: 'emr-healthcare',
       indexNum: '02',
       title: 'EMR (Healthcare)',
-      subtitle: 'Clinical Patient Record & Medical Management System',
+      subtitle: 'Patient Records & Clinical Workflows',
       company: 'aNquest Media',
       isProduction: true,
-      description: 'Professional EMR platform for healthcare workflows, with patient-record APIs and MongoDB/MySQL schema design.',
+      description: 'EMR for healthcare teams, with patient-record APIs and MongoDB/MySQL schema design.',
       problem: 'Healthcare workflows require reliable patient-record management with clear, structured data handling.',
       solution: 'Built RESTful APIs and structured MongoDB/MySQL schemas to support healthcare patient-record workflows.',
       tags: ['React.js', 'Node.js', 'Express.js', 'MongoDB', 'MySQL', 'Healthcare EMR'],
@@ -527,7 +527,7 @@ export const Projects: React.FC = () => {
       ],
       contribution: 'Built interfaces and backend RESTful APIs powering patient-record workflows for healthcare clients with MongoDB/MySQL schema design at aNquest Media.',
       github: 'https://github.com/ThakurAyushRaj',
-      category: 'Production / aNquest',
+      category: 'aNquest Media',
       colorFrom: '#134e4a',
       colorTo: '#042f2e'
     },
@@ -538,7 +538,7 @@ export const Projects: React.FC = () => {
       subtitle: 'Human Resource Management System',
       company: 'aNquest Media',
       isProduction: true,
-      description: 'Professional Human Resource Management System currently being developed at aNquest Media to streamline HR workflows.',
+      description: 'Human Resource Management System in development at aNquest Media, built to run day-to-day HR work.',
       problem: 'HR workflows benefit from a dedicated full-stack product instead of disconnected, manual processes.',
       solution: 'Contribute to the HRMS product’s full-stack development with React.js, Node.js, and Express.js.',
       tags: ['React.js', 'Node.js', 'Express.js', 'HRMS'],
@@ -555,7 +555,7 @@ export const Projects: React.FC = () => {
       ],
       contribution: 'Contributing to the full-stack development of aNquest Media’s HRMS product.',
       github: 'https://github.com/ThakurAyushRaj',
-      category: 'Production / aNquest',
+      category: 'aNquest Media',
       colorFrom: '#312e81',
       colorTo: '#172554'
     },
@@ -563,10 +563,10 @@ export const Projects: React.FC = () => {
       id: 'in-app-calling-bridge',
       indexNum: '04',
       title: 'In-App & Bridge Calling',
-      subtitle: 'Number-Masked Telephony & Direct Voice System',
+      subtitle: 'Direct & Number-Masked Calling on Vobiz',
       company: 'aNquest Media',
       isProduction: true,
-      description: 'Enterprise telecommunication subsystem providing in-app direct outbound dialing and number-masked dual-leg bridge calling powered by the Vobiz Voice API.',
+      description: 'Lets agents call leads straight from the app, or through a masked bridge call that hides both phone numbers, using the Vobiz Voice API.',
       problem: 'Agents needed to contact prospective leads instantly while preventing exposure of personal phone numbers to preserve customer privacy and corporate data security.',
       solution: 'Built two voice engines: direct in-app WebRTC dialing and masked bridge calling where Vobiz calls the agent back and bridges to the lead so neither party sees the real phone number.',
       tags: ['Vobiz Voice API', 'Node.js', 'Express.js', 'Webhooks', 'Telephony', 'REST APIs'],
@@ -582,9 +582,9 @@ export const Projects: React.FC = () => {
         'Zero phone number exposure for complete agent and client privacy protection',
         'Real-time call status webhook listeners and automatic Call Detail Record (CDR) logging'
       ],
-      contribution: 'Architected and built in-app direct calling and number-masked bridge calling integrations on Vobiz Voice API at aNquest Media.',
+      contribution: 'Designed and built in-app direct calling and number-masked bridge calling integrations on Vobiz Voice API at aNquest Media.',
       github: 'https://github.com/ThakurAyushRaj',
-      category: 'Production / aNquest',
+      category: 'aNquest Media',
       colorFrom: '#4c1d95',
       colorTo: '#2e1065'
     },
@@ -592,10 +592,10 @@ export const Projects: React.FC = () => {
       id: 'whatsapp-automation',
       indexNum: '05',
       title: 'WhatsApp Automation',
-      subtitle: 'Meta WhatsApp Business API Lead Engagement Engine',
+      subtitle: 'Lead Follow-ups on the WhatsApp Business API',
       company: 'aNquest Media',
       isProduction: true,
-      description: 'Automated messaging and customer engagement pipeline built on Meta’s WhatsApp Business API through a dedicated Facebook Developer App.',
+      description: 'Automated lead messages and follow-ups built on Meta’s WhatsApp Business API through a dedicated Facebook Developer App.',
       problem: 'Manually notifying leads, sending property brochures, and following up on inquiries led to slow lead qualification and high prospect drop-off rates.',
       solution: 'Created an automated webhook-driven pipeline that triggers verified WhatsApp template messages, status updates, and interactive follow-ups automatically upon lead capture.',
       tags: ['Meta WhatsApp API', 'Facebook Dev App', 'Node.js', 'Express', 'Webhooks'],
@@ -611,9 +611,9 @@ export const Projects: React.FC = () => {
         'Interactive quick-reply message templates and media brochure delivery',
         'Two-way webhook event listeners for delivery receipts, read states, and replies'
       ],
-      contribution: 'Engineered lead follow-up automation on Meta WhatsApp Business API via Facebook Developer App at aNquest Media.',
+      contribution: 'Built lead follow-up automation on Meta WhatsApp Business API via Facebook Developer App at aNquest Media.',
       github: 'https://github.com/ThakurAyushRaj',
-      category: 'Production / aNquest',
+      category: 'aNquest Media',
       colorFrom: '#064e3b',
       colorTo: '#022c22'
     },
@@ -623,13 +623,13 @@ export const Projects: React.FC = () => {
       title: 'ERP Website System',
       subtitle: 'Unified Finance, HR, Inventory & Sales Dashboard',
       isProduction: false,
-      description: 'A unified Enterprise Resource Planning (ERP) platform integrating Finance, Human Resources, Inventory Control, and Sales into one streamlined web software to replace manual spreadsheet workflows.',
+      description: 'An Enterprise Resource Planning (ERP) web app that puts Finance, Human Resources, Inventory Control, and Sales in one place, replacing manual spreadsheets.',
       problem: 'Companies struggled with fragmented data across multiple disconnected spreadsheets, leading to inventory discrepancies, duplicated entries, and delayed accounting reconciliations.',
       solution: 'Built a unified React and TypeScript web platform with centralized state management, automated double-entry accounting, and multi-warehouse tracking.',
       tags: ['React', 'TypeScript', 'Node.js', 'Tailwind CSS', 'ERP Architecture'],
       metrics: [
         { label: 'Modules', value: 'Finance • HR • Sales' },
-        { label: 'Type Safety', value: 'TypeScript' },
+        { label: 'Language', value: 'TypeScript' },
         { label: 'Frontend', value: 'React' },
         { label: 'Styling', value: 'Tailwind CSS' }
       ],
@@ -639,7 +639,7 @@ export const Projects: React.FC = () => {
         'Automated invoice calculation and financial summary reconciliations',
         'Responsive, modern dashboard interface built with Tailwind CSS'
       ],
-      contribution: 'Sole author of the unified ERP platform architecture, frontend modules, and data interfaces.',
+      contribution: 'Built the whole ERP app on my own: its structure, frontend modules, and data interfaces.',
       github: 'https://github.com/ThakurAyushRaj/ERP-Website',
       cloneUrl: 'https://github.com/ThakurAyushRaj/ERP-Website.git',
       liveUrl: 'https://erp-website-gamma.vercel.app/',
@@ -653,15 +653,15 @@ export const Projects: React.FC = () => {
       title: 'Slack Attendance Bot',
       subtitle: 'Entry/Exit Tracking & Google Sheets API Automation',
       isProduction: false,
-      description: 'An intelligent Slack bot that automates entry/exit tracking, working-hours calculation, and break management with daily summaries synced live to Google Sheets.',
+      description: 'A Slack bot that automates entry/exit tracking, working-hours calculation, and break management with daily summaries synced live to Google Sheets.',
       problem: 'Manual employee clock-ins and spreadsheet updates caused administrative overhead, missing entries, and inaccurate payroll calculation.',
-      solution: 'Engineered a Node.js/Express bot integrated with Slack Webhooks and Google Sheets API via OAuth 2.0 to automate time tracking directly from team channels.',
+      solution: 'Built a Node.js/Express bot integrated with Slack Webhooks and Google Sheets API via OAuth 2.0 to automate time tracking directly from team channels.',
       tags: ['Node.js', 'Express', 'Google Sheets API', 'Slack API', 'Webhooks'],
       metrics: [
         { label: 'Platform', value: 'Slack' },
         { label: 'Backend', value: 'Node.js + Express' },
         { label: 'Integration', value: 'Google Sheets API' },
-        { label: 'Status', value: 'Automated' }
+        { label: 'Sync', value: 'OAuth 2.0' }
       ],
       features: [
         'Automated entry/exit tracking and break time logging via Slack slash commands',
@@ -672,7 +672,7 @@ export const Projects: React.FC = () => {
       contribution: 'Built Slack bot logic, Google Sheets OAuth 2.0 sync engine, and hours calculation pipelines.',
       github: 'https://github.com/ThakurAyushRaj/SLACK-ATTENDANCE',
       cloneUrl: 'https://github.com/ThakurAyushRaj/SLACK-ATTENDANCE.git',
-      category: 'Automation / Bot',
+      category: 'Automation',
       colorFrom: '#0f766e',
       colorTo: '#042f2e'
     },
@@ -711,7 +711,7 @@ export const Projects: React.FC = () => {
       title: 'Google Calendar To-Do App',
       subtitle: 'Mobile Task Manager with Calendar Synchronization',
       isProduction: false,
-      description: 'High-productivity mobile task manager built in React Native featuring bi-directional Google Calendar sync, automated reminder triggers, and real-time updates for productivity tracking.',
+      description: 'Mobile task manager built in React Native featuring bi-directional Google Calendar sync, automated reminder triggers, and real-time updates for productivity tracking.',
       problem: 'Managing tasks across separate to-do lists and calendar apps led to missed deadlines and disjointed daily scheduling.',
       solution: 'Created a React Native productivity app that synchronizes tasks and reminders directly with Google Calendar events in real-time.',
       tags: ['React Native', 'TypeScript', 'Google Calendar API', 'Expo', 'Mobile UI'],
@@ -738,14 +738,14 @@ export const Projects: React.FC = () => {
       id: 'blog-website',
       indexNum: '10',
       title: 'Animated Blog Website',
-      subtitle: 'Modern Immersive Reading Platform with Framer Motion',
+      subtitle: 'Blog with Framer Motion Page Transitions',
       isProduction: false,
-      description: 'Animated blog website built with React, TypeScript, and Tailwind CSS featuring fluid Framer Motion transitions designed for a smooth, immersive reading experience.',
+      description: 'Animated blog website built with React, TypeScript, and Tailwind CSS with Framer Motion page transitions between posts.',
       problem: 'Traditional technical blogs often feel static and visually uninspiring, with jarring page reloads and lack of micro-animations.',
-      solution: 'Engineered an interactive blog platform with fluid page transition animations, markdown parsing, and high-contrast typography.',
+      solution: 'Built a blog with animated page transitions, markdown parsing, and high-contrast typography.',
       tags: ['React', 'TypeScript', 'Tailwind CSS', 'Framer Motion', 'UI/UX'],
       metrics: [
-        { label: 'Transitions', value: 'Framer Motion' },
+        { label: 'Language', value: 'TypeScript' },
         { label: 'Motion', value: 'Framer Motion' },
         { label: 'Styling', value: 'Tailwind CSS' },
         { label: 'UX', value: 'Immersive' }
@@ -779,7 +779,7 @@ export const Projects: React.FC = () => {
       icon: <Building2 className="w-6 h-6 text-white" />,
       color: 'blue',
       label: 'aNquest',
-      onClick: () => setActiveFilter('Production / aNquest')
+      onClick: () => setActiveFilter('aNquest Media')
     },
     {
       icon: <Layers className="w-6 h-6 text-white" />,
@@ -791,7 +791,7 @@ export const Projects: React.FC = () => {
       icon: <Bot className="w-6 h-6 text-white" />,
       color: 'green',
       label: 'Automation',
-      onClick: () => setActiveFilter('Automation / Bot')
+      onClick: () => setActiveFilter('Automation')
     },
     {
       icon: <Smartphone className="w-6 h-6 text-white" />,
@@ -817,15 +817,15 @@ export const Projects: React.FC = () => {
         {/* Section Header */}
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
           <div className="space-y-4">
-            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-cyan-500/10 border border-cyan-500/20 text-xs font-mono text-cyan-600 dark:text-cyan-400 backdrop-blur-md">
+            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-cyan-500/10 border border-cyan-500/20 text-xs font-mono text-cyan-600 dark:text-cyan-400">
               <BookOpen className="w-4 h-4 text-cyan-600 dark:text-cyan-400" />
-              <span>3D Architecture Dossiers</span>
+              <span>10 projects · work and personal</span>
             </div>
             <h2 className="text-4xl sm:text-5xl font-display font-extrabold text-zinc-900 dark:text-white tracking-tight">
-              Production & Case <span className="text-gradient-multi">Studies</span>
+              Things I've <span className="text-gradient-multi">Built</span>
             </h2>
             <p className="text-zinc-600 dark:text-zinc-300 max-w-2xl text-base leading-relaxed">
-              Explore the professional software platforms built at <strong className="text-zinc-900 dark:text-zinc-200 font-semibold">aNquest Media</strong> and independent engineering blueprints across full-stack, mobile, and telecommunication systems.
+              Products I work on at <strong className="text-zinc-900 dark:text-zinc-200 font-semibold">aNquest Media</strong>, plus my own projects: web apps, mobile apps, calling and WhatsApp integrations, and bots.
             </p>
           </div>
 

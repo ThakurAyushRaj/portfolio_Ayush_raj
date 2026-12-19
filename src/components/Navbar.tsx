@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Command, Menu, X, FileText, Code2, Briefcase, Sparkles, Mail, Download, Search, GraduationCap } from 'lucide-react';
-import { ClawToggle } from '@/components/ui/ClawToggle';
+import { BB8Toggle } from '@/components/ui/BB8Toggle';
+import { smoothScrollTo } from '@/lib/smoothScroll';
 
 interface NavbarProps {
   onOpenCommandPalette: () => void;
@@ -94,19 +95,10 @@ export const Navbar: React.FC<NavbarProps> = ({
     if (scrollTimeoutRef.current) clearTimeout(scrollTimeoutRef.current);
     scrollTimeoutRef.current = setTimeout(() => {
       isClickScrollingRef.current = false;
-    }, 850);
+    }, 1250);
 
     const element = document.getElementById(section);
-    if (element) {
-      const navOffset = 75;
-      const elementPosition = element.getBoundingClientRect().top;
-      const offsetPosition = elementPosition + window.pageYOffset - navOffset;
-
-      window.scrollTo({
-        top: offsetPosition,
-        behavior: 'smooth'
-      });
-    }
+    if (element) smoothScrollTo(section === 'hero' ? 0 : element);
   };
 
   return (
@@ -123,8 +115,7 @@ export const Navbar: React.FC<NavbarProps> = ({
           href="#hero"
           onClick={(e) => {
             e.preventDefault();
-            const element = document.getElementById('hero');
-            if (element) element.scrollIntoView({ behavior: 'smooth' });
+            smoothScrollTo(0);
           }}
           className="flex items-center gap-3 group text-zinc-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500 rounded-lg p-1"
           aria-label="Ayush Raj Portfolio Home"
@@ -136,7 +127,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             className="w-[3.2rem] h-[3.2rem] object-contain group-hover:scale-105 transition-transform drop-shadow-[0_4px_10px_rgba(0,0,0,0.4)]"
           />
           <span className="font-display font-extrabold text-[1.4rem] tracking-tight text-white group-hover:opacity-90 transition-opacity">
-            Ayush<span className="text-[#00e5ff]">.</span>Raj
+            Ayush<span className="text-[var(--fam-accent)]">.</span>Raj
           </span>
         </a>
 
@@ -216,12 +207,12 @@ export const Navbar: React.FC<NavbarProps> = ({
 
         {/* Right CTA Actions */}
         <div className="flex items-center gap-3">
-          {/* Celestial Theme Switch (Uiverse by mamyapro123) */}
+          {/* Theme switch: BB-8 (Uiverse by Galahhad) */}
           <div className="flex items-center">
-            <ClawToggle
+            <BB8Toggle
               isDark={isDark}
               onToggle={onToggleTheme || (() => {})}
-              size="14px"
+              size="6px"
             />
           </div>
 
@@ -299,11 +290,11 @@ export const Navbar: React.FC<NavbarProps> = ({
           </nav>
           <div className="pt-4 border-t border-zinc-900 flex flex-col gap-3">
             <div className="flex items-center justify-between px-3 py-2 rounded-lg bg-zinc-900/60 border border-zinc-800">
-              <span className="text-xs font-mono text-zinc-400">Cyber Theme Switch</span>
-              <ClawToggle
+              <span className="text-sm font-medium text-zinc-300">Dark mode</span>
+              <BB8Toggle
                 isDark={isDark}
                 onToggle={onToggleTheme || (() => {})}
-                size="4.6px"
+                size="5px"
               />
             </div>
             <button

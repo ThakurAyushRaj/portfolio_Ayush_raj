@@ -1,10 +1,11 @@
 import React from 'react';
 import { Github, Mail, ArrowUp, FileText } from 'lucide-react';
 import { SocialLinksGroup } from '@/components/ui/SocialButton';
+import { smoothScrollTo } from '@/lib/smoothScroll';
 
 export const Footer: React.FC = () => {
   const scrollToTop = () => {
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    smoothScrollTo(0);
   };
 
   return (
@@ -27,15 +28,15 @@ export const Footer: React.FC = () => {
                 className="w-[3.2rem] h-[3.2rem] object-contain drop-shadow-[0_4px_10px_rgba(0,0,0,0.4)]"
               />
               <span className="font-display font-extrabold text-[1.4rem] tracking-tight text-white">
-                Ayush<span className="text-[#00e5ff]">.</span>Raj
+                Ayush<span className="text-[var(--fam-accent)]">.</span>Raj
               </span>
             </div>
             <p className="text-zinc-300 text-sm max-w-sm leading-relaxed">
               Software Development Engineer and full-stack developer building MERN platforms, React Native solutions, and CRM, EMR, and HRMS products.
             </p>
-            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-zinc-900/90 border border-zinc-800 text-xs font-mono text-zinc-300 shadow-sm backdrop-blur-md">
+            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-zinc-900/90 border border-zinc-800 text-xs font-mono text-zinc-300 shadow-sm">
               <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-              <span>Greater Noida, UP, India • Global Remote Available</span>
+              <span>Greater Noida, UP, India • Open to remote work</span>
             </div>
           </div>
 
@@ -43,10 +44,10 @@ export const Footer: React.FC = () => {
           <div className="md:col-span-3 space-y-3">
             <div className="text-xs font-mono font-semibold text-zinc-400 uppercase tracking-wider">Navigation</div>
             <ul className="space-y-2 text-sm text-zinc-300 font-medium">
-              <li><a href="#hero" className="hover:text-blue-400 transition-colors">Home / Bio</a></li>
-              <li><a href="#experience" className="hover:text-blue-400 transition-colors">Career Timeline</a></li>
-              <li><a href="#projects" className="hover:text-blue-400 transition-colors">Case Studies</a></li>
-              <li><a href="#skills" className="hover:text-blue-400 transition-colors">Technical Stack</a></li>
+              <li><a href="#hero" className="hover:text-blue-400 transition-colors">Home</a></li>
+              <li><a href="#experience" className="hover:text-blue-400 transition-colors">Experience</a></li>
+              <li><a href="#projects" className="hover:text-blue-400 transition-colors">Projects</a></li>
+              <li><a href="#skills" className="hover:text-blue-400 transition-colors">Skills</a></li>
               <li><a href="#education" className="hover:text-blue-400 transition-colors">Education</a></li>
               <li><a href="#contact" className="hover:text-blue-400 transition-colors">Contact</a></li>
             </ul>
@@ -54,7 +55,7 @@ export const Footer: React.FC = () => {
 
           {/* Social & Connect */}
           <div className="md:col-span-4 space-y-4">
-            <div className="text-xs font-mono font-semibold text-zinc-400 uppercase tracking-wider">Connect & Social Links</div>
+            <div className="text-xs font-mono font-semibold text-zinc-400 uppercase tracking-wider">Connect</div>
             
             {/* Uiverse Rotating Gradient Social Buttons */}
             <div className="pt-1 pb-2">
@@ -86,7 +87,7 @@ export const Footer: React.FC = () => {
                 className="inline-flex items-center gap-3 p-3 rounded-xl bg-zinc-900/60 hover:bg-zinc-900 border border-zinc-800/80 text-xs font-mono text-zinc-300 hover:text-white transition-all w-max min-h-[42px]"
               >
                 <FileText className="w-4 h-4 text-emerald-400" />
-                <span>Download Official Resume</span>
+                <span>Download resume</span>
               </a>
             </div>
           </div>

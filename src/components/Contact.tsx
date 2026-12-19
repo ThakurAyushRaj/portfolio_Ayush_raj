@@ -80,15 +80,15 @@ export const Contact: React.FC = () => {
       <div className="space-y-12">
         {/* Header */}
         <div className="space-y-4">
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-cyan-500/10 border border-cyan-500/20 text-xs font-mono text-cyan-400 backdrop-blur-md">
+          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-cyan-500/10 border border-cyan-500/20 text-xs font-mono text-cyan-400">
             <Mail className="w-4 h-4 text-cyan-400" />
-            <span>Direct Technical Communication</span>
+            <span>Get in touch</span>
           </div>
           <h2 className="text-4xl sm:text-5xl font-display font-extrabold text-white tracking-tight">
             Let's Build <span className="text-gradient-blue">Together</span>
           </h2>
           <p className="text-zinc-300 max-w-2xl text-base leading-relaxed">
-            Open for Software Development Engineer (SDE) positions, full-stack enterprise platform inquiries, and technical engineering roles.
+            Open to Software Development Engineer roles and full-stack project work. Email, call, or send a message below.
           </p>
         </div>
 
@@ -97,7 +97,7 @@ export const Contact: React.FC = () => {
           <div className="lg:col-span-5 space-y-6">
             <div className="p-6 sm:p-8 rounded-2xl glass-panel border border-zinc-700/60 space-y-6 shadow-2xl">
               <div className="flex items-center justify-between gap-4">
-                <h3 className="text-2xl font-bold font-display text-white">Contact Information</h3>
+                <h3 className="text-2xl font-bold font-display text-white">Reach me directly</h3>
                 {/* Rotating Gradient Social Buttons in Card Header */}
                 <SocialLinksGroup />
               </div>
@@ -113,7 +113,7 @@ export const Contact: React.FC = () => {
                       <SocialButton type="email" />
                     </div>
                     <div className="overflow-hidden">
-                      <div className="text-xs font-mono text-zinc-400">Direct Email</div>
+                      <div className="text-xs font-mono text-zinc-400">Email</div>
                       <div className="text-sm font-mono text-white truncate font-semibold">{directEmail}</div>
                     </div>
                   </div>
@@ -174,7 +174,7 @@ export const Contact: React.FC = () => {
                       <SocialButton type="github" />
                     </div>
                     <div>
-                      <div className="text-xs font-mono text-zinc-400">GitHub Profile</div>
+                      <div className="text-xs font-mono text-zinc-400">GitHub</div>
                       <a
                         href="https://github.com/ThakurAyushRaj"
                         target="_blank"
@@ -194,7 +194,7 @@ export const Contact: React.FC = () => {
                       <SocialButton type="linkedin" />
                     </div>
                     <div>
-                      <div className="text-xs font-mono text-zinc-400">LinkedIn Profile</div>
+                      <div className="text-xs font-mono text-zinc-400">LinkedIn</div>
                       <a
                         href="https://www.linkedin.com/in/ayush-raj-8348a9260"
                         target="_blank"
@@ -217,8 +217,8 @@ export const Contact: React.FC = () => {
                 {/* Header bar */}
                 <div className="glitch-card-header">
                   <div className="glitch-card-title">
-                    <Send className="w-4 h-4 text-[#00f2ea]" />
-                    <span>Direct Terminal Uplink</span>
+                    <Send className="w-4 h-4 text-[var(--fam-accent)]" />
+                    <span>Send a message</span>
                   </div>
                   <div className="glitch-card-dots">
                     <span className="bg-[#ff5f56]" />
@@ -233,13 +233,13 @@ export const Contact: React.FC = () => {
                       <div className="w-16 h-16 rounded-2xl bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 flex items-center justify-center mx-auto shadow-lg shadow-emerald-500/10">
                         <Check className="w-8 h-8" />
                       </div>
-                      <h3 className="text-2xl font-bold font-display text-white">Transmission Successful</h3>
+                      <h3 className="text-2xl font-bold font-display text-white">Message sent</h3>
                       <p className="text-zinc-300 text-sm max-w-md mx-auto leading-relaxed font-mono">
-                        Your message has been encrypted and dispatched to my inbox. I will reply promptly.
+                        Thanks for writing. Your message is in my inbox and I'll reply soon.
                       </p>
                       <button
                         onClick={() => setIsSubmitted(false)}
-                        className="mt-4 px-6 py-3 rounded-xl bg-zinc-900 border border-cyan-500/30 hover:border-cyan-400 text-[#00f2ea] text-xs font-mono transition-all min-h-[44px]"
+                        className="mt-4 px-6 py-3 rounded-xl bg-zinc-900 border border-cyan-500/30 hover:border-cyan-400 text-[var(--fam-accent)] text-xs font-mono transition-all min-h-[44px]"
                       >
                         Send Another Transmission
                       </button>
@@ -251,7 +251,7 @@ export const Contact: React.FC = () => {
                           Send a Direct Message
                         </h3>
                         <p className="text-xs font-mono text-zinc-400 mt-1">
-                          Encrypted communication channel with Ayush Raj
+                          Write to me about a role, a project, or just to say hi.
                         </p>
                       </div>
 
@@ -369,7 +369,7 @@ export const Contact: React.FC = () => {
                         data-text={isSubmitting ? "TRANSMITTING..." : "TRANSMIT MESSAGE"}
                       >
                         <span className="btn-text">
-                          {isSubmitting ? 'Transmitting Message...' : 'Transmit Message'}
+                          {isSubmitting ? 'Sending...' : 'Send message'}
                         </span>
                       </button>
                     </form>

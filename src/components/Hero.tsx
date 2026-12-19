@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { ArrowRight, Code2, Download } from 'lucide-react';
 import { SocialLinksGroup } from '@/components/ui/SocialButton';
 import { appSignals } from '@/lib/appSignals';
+import { smoothScrollTo } from '@/lib/smoothScroll';
 
 const ROLES = [
   'Software Development Engineer @ aNquest Media',
@@ -31,12 +32,7 @@ export const Hero: React.FC = () => {
   const handleScrollTo = (e: React.MouseEvent<HTMLAnchorElement>, id: string) => {
     e.preventDefault();
     const element = document.getElementById(id);
-    if (element) {
-      const navOffset = 75;
-      const elementPosition = element.getBoundingClientRect().top;
-      const offsetPosition = elementPosition + window.pageYOffset - navOffset;
-      window.scrollTo({ top: offsetPosition, behavior: 'smooth' });
-    }
+    if (element) smoothScrollTo(element);
   };
 
   return (
@@ -53,7 +49,7 @@ export const Hero: React.FC = () => {
             initial={{ opacity: 0, y: -10 }}
             animate={shown}
             transition={{ duration: 0.5 }}
-            className="inline-flex items-center gap-2.5 px-4 py-1.5 rounded-full bg-blue-500/10 border border-blue-500/25 text-xs font-mono text-blue-400 backdrop-blur-md shadow-sm"
+            className="inline-flex items-center gap-2.5 px-4 py-1.5 rounded-full bg-blue-500/10 border border-blue-500/25 text-xs font-mono text-blue-400 shadow-sm"
           >
             <span className="relative flex h-2 w-2">
               <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
@@ -62,19 +58,34 @@ export const Hero: React.FC = () => {
             <span className="font-semibold tracking-wide">Software Development Engineer @ aNquest Media</span>
           </motion.div>
 
-          {/* Main Headline with Animated Dynamic Role Rotator */}
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={shown}
-            transition={{ duration: 0.6, delay: 0.2 }}
-            className="space-y-3"
-          >
+          {/* Headline. The name is not animated here: the splash screen's
+              "Ayush Raj" flies into this exact spot and hands over to it, so
+              it must already sit at its final position (see SplashScreen). */}
+          <div className="space-y-3">
             <h1 className="text-4xl sm:text-6xl font-display font-extrabold tracking-tight text-white leading-[1.1]">
-              Hi, I'm <span className="text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 via-blue-400 to-indigo-400">Ayush Raj</span>
+              <motion.span
+                className="inline-block"
+                initial={{ opacity: 0, x: -14 }}
+                animate={revealed ? { opacity: 1, x: 0 } : undefined}
+                transition={{ duration: 0.55, delay: 0.55, ease: [0.16, 1, 0.3, 1] }}
+              >
+                Hi, I'm
+              </motion.span>{' '}
+              <span
+                data-hero-name
+                className="inline-block whitespace-nowrap text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 via-blue-400 to-indigo-400"
+              >
+                Ayush Raj
+              </span>
             </h1>
 
             {/* Dynamic Animated Role Rotator */}
-            <div className="h-10 sm:h-12 overflow-hidden flex items-center">
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              animate={shown}
+              transition={{ duration: 0.6, delay: 0.35 }}
+              className="h-10 sm:h-12 overflow-hidden flex items-center"
+            >
               <AnimatePresence mode="wait">
                 <motion.div
                   key={roleIndex}
@@ -89,8 +100,8 @@ export const Hero: React.FC = () => {
                   <span className="w-2 h-6 bg-cyan-400 animate-pulse ml-1 inline-block" />
                 </motion.div>
               </AnimatePresence>
-            </div>
-          </motion.div>
+            </motion.div>
+          </div>
 
           {/* Description from CV */}
           <motion.p
@@ -121,7 +132,7 @@ export const Hero: React.FC = () => {
             ].map((skill) => (
               <span
                 key={skill.name}
-                className={`px-3 py-1 rounded-lg text-xs font-mono border ${skill.cls} backdrop-blur-sm transition-all hover:scale-105 shadow-sm font-semibold`}
+                className={`px-3 py-1 rounded-lg text-xs font-mono border ${skill.cls} transition-all hover:scale-105 shadow-sm font-semibold`}
               >
                 {skill.name}
               </span>
@@ -140,7 +151,7 @@ export const Hero: React.FC = () => {
               onClick={(e) => handleScrollTo(e, 'projects')}
               className="inline-flex items-center gap-2.5 px-7 py-3.5 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white font-semibold text-sm transition-all shadow-lg shadow-blue-600/25 hover:shadow-blue-500/40 hover:-translate-y-0.5 group min-h-[46px]"
             >
-              <span>Explore Case Studies</span>
+              <span>See my projects</span>
               <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
             </a>
 

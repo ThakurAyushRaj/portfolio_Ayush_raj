@@ -2,13 +2,23 @@ import React, { useEffect, useRef, useState } from 'react';
 import { appSignals } from '@/lib/appSignals';
 import { BezelTicks, DIAL_CENTER, DIAL_RING_C, DIAL_RING_R } from '@/components/ui/DialBezel';
 
-// The splash shows real progress: fonts, the page's own load, and the 3D robot
-// model. It stays at least MIN_DURATION so the entrance can play, and never
-// longer than MAX_WAIT, even if something fails to load.
-const MIN_DURATION = 1400;
-const MAX_WAIT = 4500;
-const REVEAL_MS = 950;
+// The splash is where the brass is cast. In the middle, brass dust gathers
+// into the armillary sphere in step with real load progress (fonts, the
+// page's own load, the WebGL scene), with the monogram at its heart and the
+// name decoding beneath. The load gauge already sits where the scroll gauge
+// lives, bottom-left. When loading is done every piece goes to its place on
+// the page: the sphere glides into the hero (BrassSculpture), the monogram to
+// the navbar logo, the name into the headline, and the gauge simply becomes
+// the scroll gauge (ScrollDial), while an iris opens from the sphere.
+//
+// It stays at least MIN_DURATION so the casting can be seen, and never longer
+// than MAX_WAIT, even if something fails to load.
+const MIN_DURATION = 1800;
+const MAX_WAIT = 5000;
+const REVEAL_MS = 1000;
 const LOGO_FLIGHT_MS = 900;
+const NAME_FLIGHT_MS = 1000;
+const FLIGHT_EASING = 'cubic-bezier(0.65, 0, 0.25, 1)';
 
 const NAME = [
   { text: 'Ayush', accent: false },
@@ -22,22 +32,24 @@ interface SplashScreenProps {
   onFinish: () => void;
 }
 
-const statusFor = (fonts: boolean, page: boolean, robot: boolean) => {
+// "Ready" waits for the gauge to fill, not just for the loads, since the
+// gauge runs for at least MIN_DURATION.
+const statusFor = (fonts: boolean, page: boolean, scene: boolean, progress: number) => {
   if (!fonts) return 'Loading type';
   if (!page) return 'Assembling interface';
-  if (!robot) return 'Booting 3D robot';
+  if (!scene || progress < 0.98) return 'Casting the brass';
   return 'Ready';
 };
 
 export const SplashScreen: React.FC<SplashScreenProps> = ({ isDark, onFinish }) => {
   const rootRef = useRef<HTMLDivElement | null>(null);
+  const stageRef = useRef<HTMLDivElement | null>(null);
   const dialRef = useRef<HTMLDivElement | null>(null);
-  const bezelRef = useRef<SVGSVGElement | null>(null);
   const markRef = useRef<HTMLDivElement | null>(null);
   const ringRef = useRef<SVGCircleElement | null>(null);
   const headRef = useRef<SVGGElement | null>(null);
   const ticksRef = useRef<SVGGElement | null>(null);
-  const counterRef = useRef<HTMLSpanElement | null>(null);
+  const counterRef = useRef<SVGTextElement | null>(null);
   const statusRef = useRef<HTMLSpanElement | null>(null);
   const nameRef = useRef<HTMLDivElement | null>(null);
   const onFinishRef = useRef(onFinish);
@@ -61,7 +73,7 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({ isDark, onFinish }) 
       if (swap) lastSwap = now;
       let done = true;
       chars.forEach((char, i) => {
-        const lockAt = reducedMotion ? 0 : 260 + i * 75;
+        const lockAt = reducedMotion ? 0 : 320 + i * 85;
         if (t >= lockAt) {
           if (!char.classList.contains('is-locked')) char.classList.add('is-locked');
           return;
@@ -96,7 +108,7 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({ isDark, onFinish }) 
     let cancelled = false;
     let fonts = false;
     let page = document.readyState === 'complete';
-    let robot = appSignals.has('robot-settled');
+    let scene = appSignals.has('scene-settled');
     let progress = 0;
     let shownPercent = -1;
     let shownStatus = '';
@@ -107,6 +119,16 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({ isDark, onFinish }) 
     const timers: number[] = [];
     const start = performance.now();
     let last = start;
+
+    // The iris and the backdrop glow are centred on the sphere.
+    const centreOnStage = () => {
+      const stage = stageRef.current?.getBoundingClientRect();
+      if (!stage) return;
+      root.style.setProperty('--cx', `${stage.left + stage.width / 2}px`);
+      root.style.setProperty('--cy', `${stage.top + stage.height / 2}px`);
+    };
+    centreOnStage();
+    window.addEventListener('resize', centreOnStage);
 
     const markFontsReady = () => {
       if (cancelled || fonts) return;
@@ -130,20 +152,21 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({ isDark, onFinish }) 
       page = true;
     };
     window.addEventListener('load', onLoad);
-    const offRobot = appSignals.on('robot-settled', () => {
-      robot = true;
+    const offScene = appSignals.on('scene-settled', () => {
+      scene = true;
     });
 
     const render = () => {
+      appSignals.loadProgress = progress;
       ring.style.strokeDashoffset = String(DIAL_RING_C * (1 - progress));
       head.setAttribute('transform', `rotate(${(progress * 360).toFixed(2)} ${DIAL_CENTER} ${DIAL_CENTER})`);
       const percent = Math.round(progress * 100);
       if (percent !== shownPercent) {
         shownPercent = percent;
-        counter.textContent = String(percent).padStart(3, '0');
+        counter.textContent = String(percent).padStart(2, '0');
         root.setAttribute('aria-valuenow', String(percent));
       }
-      const text = statusFor(fonts, page, robot);
+      const text = statusFor(fonts, page, scene, progress);
       if (text !== shownStatus) {
         shownStatus = text;
         status.textContent = text;
@@ -155,7 +178,7 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({ isDark, onFinish }) 
       }
     };
 
-    // The monogram lifts off the dial and lands on the navbar logo.
+    // The monogram lifts out of the sphere and lands on the navbar logo.
     const flyLogo = () => {
       const mark = markRef.current;
       brand = document.querySelector<HTMLElement>('[data-brand-logo]');
@@ -182,7 +205,8 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({ isDark, onFinish }) 
         height: `${from.height}px`,
       });
       document.body.appendChild(flyer);
-      mark.style.opacity = '0';
+      // visibility, not opacity: the entrance animation's fill holds opacity.
+      mark.style.visibility = 'hidden';
       brand.style.opacity = '0';
 
       const animation = flyer.animate(
@@ -198,7 +222,7 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({ isDark, onFinish }) 
             filter: 'drop-shadow(0 4px 10px rgb(0 0 0 / 0.4))',
           },
         ],
-        { duration: LOGO_FLIGHT_MS, easing: 'cubic-bezier(0.65, 0, 0.25, 1)', fill: 'forwards' },
+        { duration: LOGO_FLIGHT_MS, easing: FLIGHT_EASING, fill: 'forwards' },
       );
       const landed = brand;
       animation.finished
@@ -210,20 +234,54 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({ isDark, onFinish }) 
         });
     };
 
-    const reveal = () => {
-      const dial = dialRef.current?.getBoundingClientRect();
-      if (dial) {
-        root.style.setProperty('--cx', `${dial.left + dial.width / 2}px`);
-        root.style.setProperty('--cy', `${dial.top + dial.height / 2}px`);
+    // The name glides from the splash into the hero headline, which holds
+    // the same words at their final place, and the two cross-fade there.
+    const flyName = () => {
+      const name = nameRef.current;
+      const target = document.querySelector<HTMLElement>('[data-hero-name]');
+      if (!name) return false;
+      const from = name.getBoundingClientRect();
+      const to = target?.getBoundingClientRect();
+      const onScreen = to && to.width > 0 && to.bottom > 0 && to.top < window.innerHeight;
+      if (!target || !to || !onScreen || !from.width) {
+        name.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 300, fill: 'forwards' });
+        return false;
       }
+      const scale = to.width / from.width;
+      const dx = to.left + to.width / 2 - (from.left + from.width / 2);
+      const dy = to.top + to.height / 2 - (from.top + from.height / 2);
+      name.animate(
+        [
+          { transform: 'none', opacity: 1 },
+          { opacity: 1, offset: 0.78 },
+          { transform: `translate(${dx}px, ${dy}px) scale(${scale})`, opacity: 0 },
+        ],
+        { duration: NAME_FLIGHT_MS, easing: FLIGHT_EASING, fill: 'forwards' },
+      );
+      target.animate([{ opacity: 0 }, { opacity: 1 }], {
+        duration: 260,
+        delay: NAME_FLIGHT_MS * 0.74,
+        easing: 'ease-out',
+        fill: 'backwards',
+      });
+      return true;
+    };
+
+    const reveal = () => {
+      centreOnStage();
+      // Everything that has a twin on the page goes to it: the monogram to
+      // the navbar logo, the name to the hero headline, the sphere into the
+      // hero (BrassSculpture listens for splash-reveal). The gauge is already
+      // in the scroll gauge's place; ScrollDial takes over from it there.
       flyLogo();
-      // The scroll dial takes the bezel over from here (see ScrollDial).
-      if (!reducedMotion && document.querySelector('.scroll-dial') && bezelRef.current) {
-        bezelRef.current.style.opacity = '0';
+      const nameFlew = canIris && flyName();
+      if (document.querySelector('.scroll-dial') && dialRef.current) {
+        dialRef.current.style.visibility = 'hidden';
       }
       appSignals.emit('splash-reveal');
       setExit(canIris ? 'iris' : 'fade');
-      timers.push(window.setTimeout(() => onFinishRef.current(), canIris ? REVEAL_MS + 40 : 380));
+      const finishIn = canIris ? Math.max(REVEAL_MS, nameFlew ? NAME_FLIGHT_MS : 0) + 40 : 380;
+      timers.push(window.setTimeout(() => onFinishRef.current(), finishIn));
     };
 
     const tick = (now: number) => {
@@ -231,15 +289,16 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({ isDark, onFinish }) 
       last = now;
       const elapsed = now - start;
 
-      const loaded = 0.12 + (fonts ? 0.2 : 0) + (page ? 0.28 : 0) + (robot ? 0.4 : 0);
+      const loaded = 0.12 + (fonts ? 0.2 : 0) + (page ? 0.28 : 0) + (scene ? 0.4 : 0);
       let target = Math.min(loaded, elapsed / MIN_DURATION);
       if (elapsed > MAX_WAIT) target = 1;
-      progress += (target - progress) * (1 - Math.exp(-(reducedMotion ? 30 : 12) * dt));
+      progress += (target - progress) * (1 - Math.exp(-(reducedMotion ? 30 : 9) * dt));
       if (target >= 1 && 1 - progress < 0.004) progress = 1;
       render();
 
       if (progress >= 1) {
-        reveal();
+        // A beat on the finished sphere before it moves.
+        timers.push(window.setTimeout(reveal, reducedMotion ? 0 : 260));
         return;
       }
       frame = requestAnimationFrame(tick);
@@ -251,7 +310,8 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({ isDark, onFinish }) 
       cancelAnimationFrame(frame);
       timers.forEach((id) => window.clearTimeout(id));
       window.removeEventListener('load', onLoad);
-      offRobot();
+      window.removeEventListener('resize', centreOnStage);
+      offScene();
       if (flyer) {
         flyer.remove();
         if (brand) brand.style.opacity = '';
@@ -277,49 +337,16 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({ isDark, onFinish }) 
       aria-valuemax={100}
       aria-valuenow={0}
     >
-      {/* HUD frame */}
-      <span className="splash__corner splash__corner--tl" aria-hidden="true" />
-      <span className="splash__corner splash__corner--tr" aria-hidden="true" />
-      <span className="splash__corner splash__corner--bl" aria-hidden="true" />
-      <span className="splash__corner splash__corner--br" aria-hidden="true" />
-      <span className="splash__scan" aria-hidden="true" />
+      {/* Ink backdrop: the only part the iris cuts away. The sculpture's
+          canvas sits between it and the layers below while the splash is up. */}
+      <div className="splash__backdrop" aria-hidden="true">
+        <span className="splash__scan" />
+      </div>
 
-      <div className="splash__content">
-        <div ref={dialRef} className="splash__dial">
-          <svg ref={bezelRef} className="splash__bezel dial-svg" viewBox="0 0 240 240" aria-hidden="true">
-            <defs>
-              <linearGradient id="splash-brass" x1="0" y1="0" x2="1" y2="1">
-                {/* var() only works through style, not the stop-color attribute */}
-                <stop offset="0%" style={{ stopColor: 'var(--dial-brass-deep)' }} />
-                <stop offset="55%" style={{ stopColor: 'var(--dial-brass)' }} />
-                <stop offset="100%" style={{ stopColor: 'var(--dial-brass-light)' }} />
-              </linearGradient>
-            </defs>
-            <g className="dial-orbit dial-orbit--outer">
-              <circle cx={DIAL_CENTER} cy={DIAL_CENTER} r={124} />
-            </g>
-            <g className="dial-orbit dial-orbit--inner">
-              <circle cx={DIAL_CENTER} cy={DIAL_CENTER} r={117} />
-            </g>
-            <BezelTicks ref={ticksRef} className="dial-tick splash__tick" />
-            <circle className="dial-track" cx={DIAL_CENTER} cy={DIAL_CENTER} r={DIAL_RING_R} />
-            <circle
-              ref={ringRef}
-              className="dial-ring"
-              style={{ stroke: 'url(#splash-brass)' }}
-              cx={DIAL_CENTER}
-              cy={DIAL_CENTER}
-              r={DIAL_RING_R}
-              strokeDasharray={DIAL_RING_C}
-              strokeDashoffset={DIAL_RING_C}
-              transform={`rotate(-90 ${DIAL_CENTER} ${DIAL_CENTER})`}
-            />
-            <g ref={headRef} className="dial-head splash__head">
-              <circle className="dial-head-glow" cx={DIAL_CENTER} cy={DIAL_CENTER - DIAL_RING_R} r={7} />
-              <circle className="dial-head-dot" cx={DIAL_CENTER} cy={DIAL_CENTER - DIAL_RING_R} r={2.6} />
-            </g>
-          </svg>
-
+      <div className="splash__layer">
+        {/* The sphere gathers here (drawn by BrassSculpture, which measures
+            this box); the monogram sits at its heart. */}
+        <div ref={stageRef} className="splash__stage">
           <div ref={markRef} className="splash__mark">
             <img src={LOGO_SRC} alt="" draggable={false} />
             <span
@@ -346,15 +373,62 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({ isDark, onFinish }) 
           ))}
         </div>
 
-        <p className="splash__role" aria-hidden="true">Software Development Engineer</p>
-        <p className="splash__readout" aria-hidden="true">
-          <span ref={statusRef} className="splash__status">Loading type</span>
-          <span className="splash__divider" />
-          <span className="splash__count">
-            <span ref={counterRef}>000</span>
-            <span className="splash__count-unit">%</span>
-          </span>
+        <p className="splash__role" aria-hidden="true">
+          <span className="splash__rule" />
+          Software Development Engineer
+          <span className="splash__rule" />
         </p>
+      </div>
+
+      {/* Load gauge, drawn exactly like the scroll gauge and in its place. */}
+      <div className="splash__gauge" aria-hidden="true">
+        <div ref={dialRef} className="splash__dial">
+          <svg className="splash__dial-svg dial-svg" viewBox="0 0 240 240">
+            <defs>
+              <linearGradient id="splash-brass" x1="0" y1="0" x2="1" y2="1">
+                {/* var() only works through style, not the stop-color attribute */}
+                <stop offset="0%" style={{ stopColor: 'var(--dial-brass-deep)' }} />
+                <stop offset="55%" style={{ stopColor: 'var(--dial-brass)' }} />
+                <stop offset="100%" style={{ stopColor: 'var(--dial-brass-light)' }} />
+              </linearGradient>
+            </defs>
+            <circle className="splash__face" cx={DIAL_CENTER} cy={DIAL_CENTER} r={116} />
+            <g className="dial-orbit dial-orbit--outer">
+              <circle cx={DIAL_CENTER} cy={DIAL_CENTER} r={124} />
+            </g>
+            <BezelTicks ref={ticksRef} className="dial-tick splash__tick" />
+            <circle className="dial-track" cx={DIAL_CENTER} cy={DIAL_CENTER} r={DIAL_RING_R} />
+            <circle
+              ref={ringRef}
+              className="dial-ring"
+              style={{ stroke: 'url(#splash-brass)' }}
+              cx={DIAL_CENTER}
+              cy={DIAL_CENTER}
+              r={DIAL_RING_R}
+              strokeDasharray={DIAL_RING_C}
+              strokeDashoffset={DIAL_RING_C}
+              transform={`rotate(-90 ${DIAL_CENTER} ${DIAL_CENTER})`}
+            />
+            <g ref={headRef} className="dial-head">
+              <circle className="dial-head-glow" cx={DIAL_CENTER} cy={DIAL_CENTER - DIAL_RING_R} r={7} />
+              <circle className="dial-head-dot" cx={DIAL_CENTER} cy={DIAL_CENTER - DIAL_RING_R} r={2.6} />
+            </g>
+            <text
+              ref={counterRef}
+              className="splash__pct"
+              x={DIAL_CENTER}
+              y={DIAL_CENTER}
+              textAnchor="middle"
+              dominantBaseline="central"
+            >
+              00
+            </text>
+          </svg>
+        </div>
+        <span className="splash__pill">
+          <span className="splash__pill-dot" />
+          <span ref={statusRef}>Loading type</span>
+        </span>
       </div>
     </div>
   );

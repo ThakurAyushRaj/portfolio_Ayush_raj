@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef, useId } from 'react';
 import { Search, ArrowRight, Github, Mail, FileText, Code2, User, Briefcase, Sparkles, X, ExternalLink } from 'lucide-react';
+import { smoothScrollTo } from '@/lib/smoothScroll';
 
 interface CommandItem {
   id: string;
@@ -26,7 +27,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ isOpen, onClose 
     onClose();
     const element = document.getElementById(id);
     if (element) {
-      element.scrollIntoView({ behavior: 'smooth' });
+      smoothScrollTo(id === 'hero' ? 0 : element);
     }
   };
 
@@ -47,11 +48,11 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ isOpen, onClose 
 
   const items: CommandItem[] = [
     // Navigation
-    { id: 'nav-hero', title: 'Go to Top / Hero', category: 'Navigation', icon: <User className="w-4 h-4 text-blue-400" />, action: () => handleScrollTo('hero'), keywords: 'home top intro bio' },
+    { id: 'nav-hero', title: 'Go to top', category: 'Navigation', icon: <User className="w-4 h-4 text-blue-400" />, action: () => handleScrollTo('hero'), keywords: 'home top intro bio' },
     { id: 'nav-experience', title: 'Go to Experience', category: 'Navigation', icon: <Briefcase className="w-4 h-4 text-emerald-400" />, action: () => handleScrollTo('experience'), keywords: 'work sde internship job timeline' },
-    { id: 'nav-projects', title: 'Go to Featured Projects', category: 'Navigation', icon: <Code2 className="w-4 h-4 text-indigo-400" />, action: () => handleScrollTo('projects'), keywords: 'case studies work apps repository' },
-    { id: 'nav-skills', title: 'Go to Tech Stack & Skills', category: 'Navigation', icon: <Sparkles className="w-4 h-4 text-amber-400" />, action: () => handleScrollTo('skills'), keywords: 'react node typescript mern stack tools' },
-    { id: 'nav-education', title: 'Go to Education & Degrees', category: 'Navigation', icon: <FileText className="w-4 h-4 text-purple-400" />, action: () => handleScrollTo('education'), keywords: 'btech college iimt bseb cbse degree academic' },
+    { id: 'nav-projects', title: 'Go to Projects', category: 'Navigation', icon: <Code2 className="w-4 h-4 text-indigo-400" />, action: () => handleScrollTo('projects'), keywords: 'case studies work apps repository' },
+    { id: 'nav-skills', title: 'Go to Skills', category: 'Navigation', icon: <Sparkles className="w-4 h-4 text-amber-400" />, action: () => handleScrollTo('skills'), keywords: 'react node typescript mern stack tools' },
+    { id: 'nav-education', title: 'Go to Education', category: 'Navigation', icon: <FileText className="w-4 h-4 text-purple-400" />, action: () => handleScrollTo('education'), keywords: 'btech college iimt bseb cbse degree academic' },
     { id: 'nav-contact', title: 'Go to Contact', category: 'Navigation', icon: <Mail className="w-4 h-4 text-cyan-400" />, action: () => handleScrollTo('contact'), keywords: 'email message hire touch connect' },
 
     // Projects
@@ -71,8 +72,8 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ isOpen, onClose 
     // Links & Actions
     { id: 'link-github', title: 'GitHub Profile (ThakurAyushRaj)', category: 'Links & Actions', icon: <Github className="w-4 h-4 text-zinc-300" />, action: () => handleOpenLink('https://github.com/ThakurAyushRaj'), keywords: 'code repos thakurayushraj' },
     { id: 'link-linkedin', title: 'LinkedIn Profile (Ayush Raj)', category: 'Links & Actions', icon: <User className="w-4 h-4 text-blue-400" />, action: () => handleOpenLink('https://www.linkedin.com/in/ayush-raj-8348a9260'), keywords: 'linkedin network profile' },
-    { id: 'link-email', title: 'Send Direct Email (rajayush226@gmail.com)', category: 'Links & Actions', icon: <Mail className="w-4 h-4 text-cyan-400" />, action: () => handleOpenLink('mailto:rajayush226@gmail.com'), keywords: 'mail message contact rajayush226' },
-    { id: 'link-resume', title: 'Download Official Resume / CV', category: 'Links & Actions', icon: <FileText className="w-4 h-4 text-emerald-400" />, action: handleDownloadResume, keywords: 'cv resume docx download' },
+    { id: 'link-email', title: 'Email (rajayush226@gmail.com)', category: 'Links & Actions', icon: <Mail className="w-4 h-4 text-cyan-400" />, action: () => handleOpenLink('mailto:rajayush226@gmail.com'), keywords: 'mail message contact rajayush226' },
+    { id: 'link-resume', title: 'Download resume / CV', category: 'Links & Actions', icon: <FileText className="w-4 h-4 text-emerald-400" />, action: handleDownloadResume, keywords: 'cv resume docx download' },
   ];
 
   const filteredItems = items.filter(item => {

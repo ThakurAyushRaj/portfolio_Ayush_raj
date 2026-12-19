@@ -71,7 +71,7 @@ export const Skills: React.FC = () => {
       topBorderClass: 'border-t-2 border-t-blue-500',
       badgeBg: 'bg-blue-500/10 text-blue-400 border-blue-500/20',
       bgClass: 'bg-blue',
-      description: 'Core programming languages and web standards powering modern full-stack web and mobile systems.',
+      description: 'The languages and web standards behind my web and mobile work.',
       skills: [
         { name: 'JavaScript (ES6+)', level: 'Advanced', highlight: true },
         { name: 'TypeScript', level: 'Advanced', highlight: true },
@@ -87,7 +87,7 @@ export const Skills: React.FC = () => {
       topBorderClass: 'border-t-2 border-t-purple-500',
       badgeBg: 'bg-purple-500/10 text-purple-400 border-purple-500/20',
       bgClass: 'bg-purple',
-      description: 'Building responsive, accessible web applications and cross-platform native mobile solutions.',
+      description: 'Responsive, accessible web apps and cross-platform mobile apps.',
       skills: [
         { name: 'React.js', level: 'Advanced', highlight: true },
         { name: 'React Native', level: 'Advanced', highlight: true },
@@ -104,7 +104,7 @@ export const Skills: React.FC = () => {
       topBorderClass: 'border-t-2 border-t-emerald-500',
       badgeBg: 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20',
       bgClass: 'bg-emerald',
-      description: 'Designing scalable RESTful APIs, telephony/voice bridges, and WhatsApp enterprise automation.',
+      description: 'REST APIs, voice calling bridges, and WhatsApp automation.',
       skills: [
         { name: 'Node.js', level: 'Advanced', highlight: true },
         { name: 'Express.js', level: 'Advanced', highlight: true },
@@ -137,7 +137,7 @@ export const Skills: React.FC = () => {
       topBorderClass: 'border-t-2 border-t-cyan-500',
       badgeBg: 'bg-cyan-500/10 text-cyan-400 border-cyan-500/20',
       bgClass: 'bg-cyan',
-      description: 'Cloud infrastructure, server management, containerization, and deployment automation.',
+      description: 'Cloud servers, containers, and automated deployments.',
       skills: [
         { name: 'AWS (EC2, S3)', level: 'Proficient', highlight: true },
         { name: 'Git & GitHub Workflows', level: 'Advanced', highlight: true },
@@ -152,7 +152,7 @@ export const Skills: React.FC = () => {
       topBorderClass: 'border-t-2 border-t-rose-500',
       badgeBg: 'bg-rose-500/10 text-rose-400 border-rose-500/20',
       bgClass: 'bg-rose',
-      description: 'Software development lifecycle, API testing suites, Linux environment, and agile sprints.',
+      description: 'API testing, the Linux command line, and agile sprints with code reviews.',
       skills: [
         { name: 'Postman API Suite', level: 'Advanced', highlight: true },
         { name: 'VS Code & Chrome DevTools', level: 'Advanced' },
@@ -181,15 +181,15 @@ export const Skills: React.FC = () => {
       <div className="space-y-12">
         {/* Header */}
         <div className="space-y-4">
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-amber-500/10 border border-amber-500/20 text-xs font-mono text-amber-600 dark:text-amber-400 backdrop-blur-md">
+          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-amber-500/10 border border-amber-500/20 text-xs font-mono text-amber-600 dark:text-amber-400">
             <Sparkles className="w-4 h-4 text-amber-600 dark:text-amber-400" />
-            <span>Technical Stack Architecture</span>
+            <span>6 skill groups</span>
           </div>
           <h2 className="text-4xl sm:text-5xl font-display font-extrabold text-zinc-900 dark:text-white tracking-tight">
-            Tech Stack & <span className="text-gradient-emerald">Capabilities</span>
+            Tech <span className="text-gradient-emerald">Stack</span>
           </h2>
           <p className="text-zinc-600 dark:text-zinc-300 max-w-2xl text-base leading-relaxed">
-            Click any 3D glass icon below or select a category tab to dynamically filter technical skills. Hover or tap cards to flip them.
+            Pick a group below to filter. Hover or tap a card to see the tools in it.
           </p>
         </div>
 
@@ -247,9 +247,9 @@ export const Skills: React.FC = () => {
                         <div className="pt-4 border-t border-zinc-200 dark:border-zinc-800/80 flex items-center justify-between text-xs font-mono text-zinc-500 dark:text-zinc-400">
                           <span className="flex items-center gap-1.5 text-blue-600 dark:text-blue-400 font-medium">
                             <RotateCw className="w-3.5 h-3.5 animate-spin-slow text-blue-600 dark:text-blue-400" />
-                            Hover for Tech Stack
+                            Hover to see tools
                           </span>
-                          <span className="text-[10px] text-zinc-500 font-mono">3D Flip ➔</span>
+                          <span className="text-[10px] text-zinc-500 font-mono">Flip ➔</span>
                         </div>
                       </div>
 
@@ -301,9 +301,9 @@ export const Skills: React.FC = () => {
                           <div className="pt-2 border-t border-zinc-200 dark:border-zinc-800/80 flex items-center justify-between text-xs font-mono text-zinc-500 dark:text-zinc-400">
                             <span className="flex items-center gap-1.5 text-emerald-600 dark:text-emerald-400 font-medium">
                               <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
-                              Tech Stack Revealed
+                              Tools
                             </span>
-                            <span className="text-[10px] text-zinc-500 font-mono">Flip Back ↩</span>
+                            <span className="text-[10px] text-zinc-500 font-mono">Back ↩</span>
                           </div>
                         </div>
                       </div>

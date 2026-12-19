@@ -1,18 +1,22 @@
-// One-shot signals between the splash screen and the 3D robot.
+// One-shot signals between the splash screen and the page behind it.
 //
-// robot-settled  the robot model has loaded, or failed to; the splash stops
-//                waiting for it either way.
-// splash-reveal  the splash has started opening onto the page; the robot pops
-//                in and greets only from this moment, so its entrance is seen.
-type SignalName = 'robot-settled' | 'splash-reveal';
+// scene-settled  the brass sculpture's WebGL scene is ready, or failed to
+//                start; the splash stops waiting for it either way.
+// splash-reveal  the splash has started opening onto the page; the sculpture
+//                gathers and the hero enters only from this moment, so the
+//                entrance is seen.
+type SignalName = 'scene-settled' | 'splash-reveal';
 
 const fired: Record<SignalName, boolean> = {
-  'robot-settled': false,
+  'scene-settled': false,
   'splash-reveal': false,
 };
 const target = new EventTarget();
 
 export const appSignals = {
+  /** The splash's load progress, 0 to 1. The sculpture gathers in step with it. */
+  loadProgress: 0,
+
   emit(name: SignalName) {
     if (fired[name]) return;
     fired[name] = true;

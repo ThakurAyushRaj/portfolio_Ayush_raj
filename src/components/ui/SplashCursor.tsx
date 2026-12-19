@@ -31,6 +31,14 @@ const DEFAULT_BACK_COLOR = { r: 0.5, g: 0, b: 0 };
 // (4x the pixels on a 2x screen) costs a lot of GPU time for no visible gain.
 const MAX_FLUID_PIXEL_RATIO = 1;
 
+// The trail wears the site's metals instead of a rainbow: each splat picks
+// one of these. Dark mode shows them as they are, glowing on ink; light mode
+// darkens them in the display shader (FLUID_INK_LIGHT) so they read as
+// bronze ink on paper rather than a pale wash.
+const FLUID_PALETTE = ['#c5a476', '#dcc39a', '#b88f55', '#e9d6b4', '#a8865a', '#d9b67c'];
+const FLUID_INK_LIGHT = 0.42;
+const isLightTheme = () => document.documentElement.classList.contains('light');
+
 // Start once the splash iris (about 1s) has finished opening.
 const FLUID_INIT_DELAY_MS = 1100;
 
@@ -49,10 +57,10 @@ export const SplashCursor: React.FC<SplashCursorProps> = ({
   COLOR_UPDATE_SPEED = 10,
   BACK_COLOR = DEFAULT_BACK_COLOR,
   TRANSPARENT = true,
-  RAINBOW_MODE = true,
-  COLOR = '#ff0000'
+  RAINBOW_MODE = false,
+  COLOR = ''
 }) => {
-  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const hostRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     // The fluid compiles a dozen WebGL shaders when it starts, which blocks
@@ -73,8 +81,19 @@ export const SplashCursor: React.FC<SplashCursorProps> = ({
     };
 
     function startFluid() {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
+    // A fresh canvas per run, removed with its WebGL context on teardown, so
+    // remounts (hot reload in development) never leave old contexts behind.
+    const host = hostRef.current;
+    if (!host) return;
+    const canvas = document.createElement('canvas');
+    canvas.id = 'fluid';
+    canvas.className = 'w-screen h-screen block pointer-events-none';
+    host.appendChild(canvas);
+    const releaseCanvas = () => {
+      const ctx = canvas.getContext('webgl2') || canvas.getContext('webgl');
+      ctx?.getExtension('WEBGL_lose_context')?.loseContext();
+      canvas.remove();
+    };
 
     function PointerPrototype(this: any) {
       this.id = -1;
@@ -112,7 +131,10 @@ export const SplashCursor: React.FC<SplashCursorProps> = ({
     let pointers = [new (PointerPrototype as any)()];
 
     const { gl, ext } = getWebGLContext(canvas);
-    if (!gl || !ext) return;
+    if (!gl || !ext) {
+      canvas.remove();
+      return;
+    }
 
     if (!ext.supportLinearFiltering) {
       config.DYE_RESOLUTION = 256;
@@ -359,6 +381,7 @@ export const SplashCursor: React.FC<SplashCursorProps> = ({
       uniform sampler2D uDithering;
       uniform vec2 ditherScale;
       uniform vec2 texelSize;
+      uniform float uInk;
 
       vec3 linearToGamma (vec3 color) {
           color = max(color, vec3(0));
@@ -384,7 +407,7 @@ export const SplashCursor: React.FC<SplashCursorProps> = ({
           #endif
 
           float a = max(c.r, max(c.g, c.b));
-          gl_FragColor = vec4(c, a);
+          gl_FragColor = vec4(c * uInk, a);
       }
     `;
 
@@ -892,6 +915,7 @@ export const SplashCursor: React.FC<SplashCursorProps> = ({
       displayMaterial.bind();
       if (config.SHADING) gl.uniform2f(displayMaterial.uniforms.texelSize, 1.0 / width, 1.0 / height);
       gl.uniform1i(displayMaterial.uniforms.uTexture, dye.read.attach(0));
+      gl.uniform1f(displayMaterial.uniforms.uInk, isLightTheme() ? FLUID_INK_LIGHT : 1.0);
       blit(target);
     }
 
@@ -984,7 +1008,8 @@ export const SplashCursor: React.FC<SplashCursorProps> = ({
 
     function generateColor() {
       if (!config.RAINBOW_MODE) {
-        return hexToRGB(config.COLOR);
+        if (config.COLOR) return hexToRGB(config.COLOR);
+        return hexToRGB(FLUID_PALETTE[Math.floor(Math.random() * FLUID_PALETTE.length)]);
       }
       let c = HSVtoRGB(Math.random(), 1.0, 1.0);
       c.r *= 0.15;
@@ -1087,12 +1112,15 @@ export const SplashCursor: React.FC<SplashCursorProps> = ({
     };
 
     const handleMouseMove = (e: MouseEvent) => {
-      startAnimation();
       let pointer = pointers[0];
       let posX = scaleByPixelRatio(e.clientX);
       let posY = scaleByPixelRatio(e.clientY);
       let color = pointer.color;
       updatePointerMoveData(pointer, posX, posY, color);
+      // Chrome sends a mousemove after every scroll to refresh hover state,
+      // with the cursor where it was. Only real movement wakes the simulation,
+      // so scrolling never pays for three seconds of fluid frames.
+      if (pointer.moved) startAnimation();
     };
 
     const handleFirstTouchStart = (e: TouchEvent) => {
@@ -1162,6 +1190,7 @@ export const SplashCursor: React.FC<SplashCursorProps> = ({
       window.removeEventListener('touchmove', handleTouchMove);
       window.removeEventListener('touchend', handleTouchEnd);
       window.removeEventListener('resize', startAnimation);
+      releaseCanvas();
     };
     }
   }, [
@@ -1184,9 +1213,7 @@ export const SplashCursor: React.FC<SplashCursorProps> = ({
   ]);
 
   return (
-    <div className="fixed top-0 left-0 z-[1] pointer-events-none w-full h-full">
-      <canvas ref={canvasRef} id="fluid" className="w-screen h-screen block pointer-events-none" />
-    </div>
+    <div ref={hostRef} className="fixed top-0 left-0 z-[1] pointer-events-none w-full h-full" />
   );
 };
 

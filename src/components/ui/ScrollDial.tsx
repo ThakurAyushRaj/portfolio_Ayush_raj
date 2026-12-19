@@ -1,9 +1,11 @@
 import React, { useEffect, useRef } from 'react';
 import { appSignals } from '@/lib/appSignals';
+import { smoothScrollTo } from '@/lib/smoothScroll';
 import { BezelTicks, DIAL_CENTER, DIAL_RING_C, DIAL_RING_R } from '@/components/ui/DialBezel';
 
-// The splash screen's dial does not disappear: when the splash opens it flies
-// into the bottom-left corner and becomes this scroll gauge. The ring fills as
+// The splash screen's load gauge does not disappear: it already sits in the
+// bottom-left corner, drawn like this one, and when the splash opens this
+// gauge takes over in its place (or flies in from wherever it was drawn). The ring fills as
 // the page scrolls, the bezel turns with it, the label names the section being
 // read, and a click goes back to the top.
 
@@ -161,11 +163,32 @@ export const ScrollDial: React.FC = () => {
         return;
       }
 
-      // Fly from the splash dial's exact position and size into the corner,
-      // starting with the splash's full ring and thin strokes, and settle into
-      // the gauge: strokes thicken and the ring drains to the scroll position.
       const from = splashDial.getBoundingClientRect();
       const to = flight.getBoundingClientRect();
+      // The splash gauge is drawn in this one's place: take over the full
+      // ring there and drain it to the scroll position.
+      const inPlace =
+        Math.abs(from.left - to.left) < 3 && Math.abs(from.top - to.top) < 3 && Math.abs(from.width - to.width) < 3;
+      if (inPlace) {
+        // Stay above the splash while its ink is still opening.
+        root.classList.add('is-raised');
+        shown = 1;
+        render(1);
+        lambda = 3.2;
+        kick();
+        timers.push(
+          window.setTimeout(() => {
+            lambda = 14;
+            announce();
+          }, 700),
+          window.setTimeout(() => root.classList.remove('is-raised'), FLIGHT_MS + 200),
+        );
+        return;
+      }
+
+      // Otherwise fly from the splash dial's exact position and size into the
+      // corner, starting with the splash's full ring and thin strokes, and
+      // settle into the gauge: strokes thicken and the ring drains.
       const scale = from.width / to.width;
       const dx = from.left - to.left;
       const dy = from.top - to.top;
@@ -213,7 +236,7 @@ export const ScrollDial: React.FC = () => {
       aria-label="Back to top"
       title="Back to top"
       data-section="hero"
-      onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+      onClick={() => smoothScrollTo(0)}
     >
       <span ref={flightRef} className="scroll-dial__flight">
         <svg className="scroll-dial__svg dial-svg" viewBox="0 0 240 240" aria-hidden="true">
