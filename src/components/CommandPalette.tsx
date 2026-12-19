@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useId } from 'react';
-import { Search, ArrowRight, Github, Mail, FileText, Code2, User, Briefcase, Sparkles, X, ExternalLink } from 'lucide-react';
+import { Search, CornerDownLeft, Github, Mail, FileText, Code2, User, Briefcase, Sparkles, X, ExternalLink, SearchX } from 'lucide-react';
 import { smoothScrollTo } from '@/lib/smoothScroll';
 
 interface CommandItem {
@@ -7,9 +7,41 @@ interface CommandItem {
   title: string;
   category: 'Navigation' | 'Projects' | 'Links & Actions';
   icon: React.ReactNode;
+  kind: 'jump' | 'link' | 'download';
   action: () => void;
   keywords?: string;
 }
+
+type Scope = 'All' | CommandItem['category'];
+const SCOPES: Scope[] = ['All', 'Navigation', 'Projects', 'Links & Actions'];
+const SCOPE_LABEL: Record<Scope, string> = {
+  All: 'All',
+  Navigation: 'Sections',
+  Projects: 'Projects',
+  'Links & Actions': 'Links',
+};
+const KIND_LABEL: Record<CommandItem['kind'], string> = {
+  jump: 'Jump',
+  link: 'Open',
+  download: 'Download',
+};
+
+const escapeRe = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+/** Wraps the parts of `text` that match any search word in <mark>. */
+const highlight = (text: string, words: string[]) => {
+  if (words.length === 0) return text;
+  const re = new RegExp(`(${words.map(escapeRe).join('|')})`, 'ig');
+  return text.split(re).map((part, i) =>
+    i % 2 === 1 ? (
+      <mark key={i} className="cp-mark">
+        {part}
+      </mark>
+    ) : (
+      <React.Fragment key={i}>{part}</React.Fragment>
+    ),
+  );
+};
 
 interface CommandPaletteProps {
   isOpen: boolean;
@@ -21,6 +53,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ isOpen, onClose 
   const [selectedIndex, setSelectedIndex] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
+  const [scope, setScope] = useState<Scope>('All');
   const paletteId = useId();
 
   const handleScrollTo = (id: string) => {
@@ -48,51 +81,75 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ isOpen, onClose 
 
   const items: CommandItem[] = [
     // Navigation
-    { id: 'nav-hero', title: 'Go to top', category: 'Navigation', icon: <User className="w-4 h-4 text-blue-400" />, action: () => handleScrollTo('hero'), keywords: 'home top intro bio' },
-    { id: 'nav-experience', title: 'Go to Experience', category: 'Navigation', icon: <Briefcase className="w-4 h-4 text-emerald-400" />, action: () => handleScrollTo('experience'), keywords: 'work sde internship job timeline' },
-    { id: 'nav-projects', title: 'Go to Projects', category: 'Navigation', icon: <Code2 className="w-4 h-4 text-indigo-400" />, action: () => handleScrollTo('projects'), keywords: 'case studies work apps repository' },
-    { id: 'nav-skills', title: 'Go to Skills', category: 'Navigation', icon: <Sparkles className="w-4 h-4 text-amber-400" />, action: () => handleScrollTo('skills'), keywords: 'react node typescript mern stack tools' },
-    { id: 'nav-education', title: 'Go to Education', category: 'Navigation', icon: <FileText className="w-4 h-4 text-purple-400" />, action: () => handleScrollTo('education'), keywords: 'btech college iimt bseb cbse degree academic' },
-    { id: 'nav-contact', title: 'Go to Contact', category: 'Navigation', icon: <Mail className="w-4 h-4 text-cyan-400" />, action: () => handleScrollTo('contact'), keywords: 'email message hire touch connect' },
+    { id: 'nav-hero', title: 'Go to top', category: 'Navigation', icon: <User className="w-4 h-4" />, kind: 'jump', action: () => handleScrollTo('hero'), keywords: 'home top intro bio' },
+    { id: 'nav-experience', title: 'Go to Experience', category: 'Navigation', icon: <Briefcase className="w-4 h-4" />, kind: 'jump', action: () => handleScrollTo('experience'), keywords: 'work sde internship job timeline' },
+    { id: 'nav-projects', title: 'Go to Projects', category: 'Navigation', icon: <Code2 className="w-4 h-4" />, kind: 'jump', action: () => handleScrollTo('projects'), keywords: 'case studies work apps repository' },
+    { id: 'nav-skills', title: 'Go to Skills', category: 'Navigation', icon: <Sparkles className="w-4 h-4" />, kind: 'jump', action: () => handleScrollTo('skills'), keywords: 'react node typescript mern stack tools' },
+    { id: 'nav-education', title: 'Go to Education', category: 'Navigation', icon: <FileText className="w-4 h-4" />, kind: 'jump', action: () => handleScrollTo('education'), keywords: 'btech college iimt bseb cbse degree academic' },
+    { id: 'nav-contact', title: 'Go to Contact', category: 'Navigation', icon: <Mail className="w-4 h-4" />, kind: 'jump', action: () => handleScrollTo('contact'), keywords: 'email message hire touch connect' },
 
     // Projects
-    { id: 'proj-emr', title: 'EMR Healthcare (aNquest Media)', category: 'Projects', icon: <Code2 className="w-4 h-4 text-emerald-400" />, action: () => handleScrollTo('projects'), keywords: 'anquest emr healthcare hospital clinic patient appointment prescription billing inventory react typescript node supabase' },
-    { id: 'proj-hrms', title: 'HRMS (aNquest Media)', category: 'Projects', icon: <Code2 className="w-4 h-4 text-indigo-400" />, action: () => handleScrollTo('projects'), keywords: 'anquest hrms human resource management attendance biometric leave appraisal hiring onboarding react node express mongodb' },
-    { id: 'proj-ai-calling', title: 'AI Voice Calling Agent (OpenAI, Sarvam AI, LiveKit)', category: 'Projects', icon: <Code2 className="w-4 h-4 text-amber-400" />, action: () => handleScrollTo('projects'), keywords: 'ai voice calling agent openai llm sarvam stt tts speech livekit latency real-time' },
-    { id: 'proj-whatsapp', title: 'WhatsApp Automation (EMR & CRM)', category: 'Projects', icon: <Code2 className="w-4 h-4 text-purple-400" />, action: () => handleScrollTo('projects'), keywords: 'meta whatsapp business api automation leads' },
-    { id: 'proj-crm', title: 'CRM Real Estate (aNquest Media)', category: 'Projects', icon: <Code2 className="w-4 h-4 text-blue-400" />, action: () => handleScrollTo('projects'), keywords: 'anquest crm real estate lead react typescript node supabase postgresql rest api' },
-    { id: 'proj-slack', title: 'Slack Attendance Bot (GitHub Repo)', category: 'Projects', icon: <Github className="w-4 h-4 text-emerald-400" />, action: () => handleOpenLink('https://github.com/ThakurAyushRaj/SLACK-ATTENDANCE'), keywords: 'node express slack api sheets attendance bot github clone' },
-    { id: 'proj-vobiz', title: 'In-App & Bridge Calling (Vobiz API)', category: 'Projects', icon: <Code2 className="w-4 h-4 text-cyan-400" />, action: () => handleScrollTo('projects'), keywords: 'vobiz voice calling bridge masked telephony' },
-    { id: 'proj-calendar', title: 'Google Calendar To-Do App (GitHub Repo)', category: 'Projects', icon: <Github className="w-4 h-4 text-rose-400" />, action: () => handleOpenLink('https://github.com/ThakurAyushRaj/Google-Calender-Intregeted-To-Do-App-React-Native-'), keywords: 'react native google calendar to do app task manager expo github clone' },
-    { id: 'proj-blog', title: 'Blog Website (Live App)', category: 'Projects', icon: <ExternalLink className="w-4 h-4 text-amber-400" />, action: () => handleOpenLink('https://blog-website-murex-sigma.vercel.app/'), keywords: 'react tailwind framer motion blog live website' },
-    { id: 'proj-blog-gh', title: 'Blog Website (GitHub Repo)', category: 'Projects', icon: <Github className="w-4 h-4 text-zinc-300" />, action: () => handleOpenLink('https://github.com/ThakurAyushRaj/Blog-Website'), keywords: 'react blog website github repo code clone' },
-    { id: 'proj-attendance', title: 'Attendance Tracker App (GitHub Repo)', category: 'Projects', icon: <Github className="w-4 h-4 text-purple-400" />, action: () => handleOpenLink('https://github.com/ThakurAyushRaj/Google-Auth_FCM-Notification_Admin-Pannel_Attendence-Tracker_App-React-Native-'), keywords: 'react native firebase fcm notifications attendance tracker google auth admin panel github clone' },
-    { id: 'proj-erp', title: 'ERP Website System (Live App)', category: 'Projects', icon: <ExternalLink className="w-4 h-4 text-emerald-400" />, action: () => handleOpenLink('https://erp-website-gamma.vercel.app/'), keywords: 'mern typescript dashboard finance hr erp website live' },
-    { id: 'proj-erp-gh', title: 'ERP Website System (GitHub Repo)', category: 'Projects', icon: <Github className="w-4 h-4 text-zinc-300" />, action: () => handleOpenLink('https://github.com/ThakurAyushRaj/ERP-Website'), keywords: 'erp website github repo code clone' },
-    { id: 'proj-realestate', title: 'Real Estate Property App (React Native CLI)', category: 'Projects', icon: <Code2 className="w-4 h-4 text-emerald-400" />, action: () => handleScrollTo('projects'), keywords: 'real estate property listing mobile app react native cli rest api magicbricks' },
+    { id: 'proj-emr', title: 'EMR Healthcare (aNquest Media)', category: 'Projects', icon: <Code2 className="w-4 h-4" />, kind: 'jump', action: () => handleScrollTo('projects'), keywords: 'anquest emr healthcare hospital clinic patient appointment prescription billing inventory react typescript node supabase' },
+    { id: 'proj-hrms', title: 'HRMS (aNquest Media)', category: 'Projects', icon: <Code2 className="w-4 h-4" />, kind: 'jump', action: () => handleScrollTo('projects'), keywords: 'anquest hrms human resource management attendance biometric leave appraisal hiring onboarding react node express mongodb' },
+    { id: 'proj-ai-calling', title: 'AI Voice Calling Agent (OpenAI, Sarvam AI, LiveKit)', category: 'Projects', icon: <Code2 className="w-4 h-4" />, kind: 'jump', action: () => handleScrollTo('projects'), keywords: 'ai voice calling agent openai llm sarvam stt tts speech livekit latency real-time' },
+    { id: 'proj-whatsapp', title: 'WhatsApp Automation (EMR & CRM)', category: 'Projects', icon: <Code2 className="w-4 h-4" />, kind: 'jump', action: () => handleScrollTo('projects'), keywords: 'meta whatsapp business api automation leads' },
+    { id: 'proj-crm', title: 'CRM Real Estate (aNquest Media)', category: 'Projects', icon: <Code2 className="w-4 h-4" />, kind: 'jump', action: () => handleScrollTo('projects'), keywords: 'anquest crm real estate lead react typescript node supabase postgresql rest api' },
+    { id: 'proj-slack', title: 'Slack Attendance Bot (GitHub Repo)', category: 'Projects', icon: <Github className="w-4 h-4" />, kind: 'link', action: () => handleOpenLink('https://github.com/ThakurAyushRaj/SLACK-ATTENDANCE'), keywords: 'node express slack api sheets attendance bot github clone' },
+    { id: 'proj-vobiz', title: 'In-App & Bridge Calling (Vobiz API)', category: 'Projects', icon: <Code2 className="w-4 h-4" />, kind: 'jump', action: () => handleScrollTo('projects'), keywords: 'vobiz voice calling bridge masked telephony' },
+    { id: 'proj-calendar', title: 'Google Calendar To-Do App (GitHub Repo)', category: 'Projects', icon: <Github className="w-4 h-4" />, kind: 'link', action: () => handleOpenLink('https://github.com/ThakurAyushRaj/Google-Calender-Intregeted-To-Do-App-React-Native-'), keywords: 'react native google calendar to do app task manager expo github clone' },
+    { id: 'proj-blog', title: 'Blog Website (Live App)', category: 'Projects', icon: <ExternalLink className="w-4 h-4" />, kind: 'link', action: () => handleOpenLink('https://blog-website-murex-sigma.vercel.app/'), keywords: 'react tailwind framer motion blog live website' },
+    { id: 'proj-blog-gh', title: 'Blog Website (GitHub Repo)', category: 'Projects', icon: <Github className="w-4 h-4" />, kind: 'link', action: () => handleOpenLink('https://github.com/ThakurAyushRaj/Blog-Website'), keywords: 'react blog website github repo code clone' },
+    { id: 'proj-attendance', title: 'Attendance Tracker App (GitHub Repo)', category: 'Projects', icon: <Github className="w-4 h-4" />, kind: 'link', action: () => handleOpenLink('https://github.com/ThakurAyushRaj/Google-Auth_FCM-Notification_Admin-Pannel_Attendence-Tracker_App-React-Native-'), keywords: 'react native firebase fcm notifications attendance tracker google auth admin panel github clone' },
+    { id: 'proj-erp', title: 'ERP Website System (Live App)', category: 'Projects', icon: <ExternalLink className="w-4 h-4" />, kind: 'link', action: () => handleOpenLink('https://erp-website-gamma.vercel.app/'), keywords: 'mern typescript dashboard finance hr erp website live' },
+    { id: 'proj-erp-gh', title: 'ERP Website System (GitHub Repo)', category: 'Projects', icon: <Github className="w-4 h-4" />, kind: 'link', action: () => handleOpenLink('https://github.com/ThakurAyushRaj/ERP-Website'), keywords: 'erp website github repo code clone' },
+    { id: 'proj-realestate', title: 'Real Estate Property App (React Native CLI)', category: 'Projects', icon: <Code2 className="w-4 h-4" />, kind: 'jump', action: () => handleScrollTo('projects'), keywords: 'real estate property listing mobile app react native cli rest api magicbricks' },
 
     // Links & Actions
-    { id: 'link-github', title: 'GitHub Profile (ThakurAyushRaj)', category: 'Links & Actions', icon: <Github className="w-4 h-4 text-zinc-300" />, action: () => handleOpenLink('https://github.com/ThakurAyushRaj'), keywords: 'code repos thakurayushraj' },
-    { id: 'link-linkedin', title: 'LinkedIn Profile (Ayush Raj)', category: 'Links & Actions', icon: <User className="w-4 h-4 text-blue-400" />, action: () => handleOpenLink('https://www.linkedin.com/in/ayush-raj-8348a9260'), keywords: 'linkedin network profile' },
-    { id: 'link-email', title: 'Email (rajayush226@gmail.com)', category: 'Links & Actions', icon: <Mail className="w-4 h-4 text-cyan-400" />, action: () => handleOpenLink('mailto:rajayush226@gmail.com'), keywords: 'mail message contact rajayush226' },
-    { id: 'link-resume', title: 'Download resume / CV', category: 'Links & Actions', icon: <FileText className="w-4 h-4 text-emerald-400" />, action: handleDownloadResume, keywords: 'cv resume pdf download' },
+    { id: 'link-github', title: 'GitHub Profile (ThakurAyushRaj)', category: 'Links & Actions', icon: <Github className="w-4 h-4" />, kind: 'link', action: () => handleOpenLink('https://github.com/ThakurAyushRaj'), keywords: 'code repos thakurayushraj' },
+    { id: 'link-linkedin', title: 'LinkedIn Profile (Ayush Raj)', category: 'Links & Actions', icon: <User className="w-4 h-4" />, kind: 'link', action: () => handleOpenLink('https://www.linkedin.com/in/ayush-raj-8348a9260'), keywords: 'linkedin network profile' },
+    { id: 'link-email', title: 'Email (rajayush226@gmail.com)', category: 'Links & Actions', icon: <Mail className="w-4 h-4" />, kind: 'link', action: () => handleOpenLink('mailto:rajayush226@gmail.com'), keywords: 'mail message contact rajayush226' },
+    { id: 'link-resume', title: 'Download resume / CV', category: 'Links & Actions', icon: <FileText className="w-4 h-4" />, kind: 'download', action: handleDownloadResume, keywords: 'cv resume pdf download' },
   ];
 
-  const filteredItems = items.filter(item => {
-    const searchStr = `${item.title} ${item.category} ${item.keywords || ''}`.toLowerCase();
-    return searchStr.includes(query.toLowerCase());
+  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+
+  // Every word must match somewhere; titles that start with (or contain) the
+  // query rank above keyword-only matches. Category order stays fixed.
+  const filteredItems = SCOPES.slice(1).flatMap((category) => {
+    if (scope !== 'All' && scope !== category) return [];
+    return items
+      .filter((item) => item.category === category)
+      .map((item, order) => {
+        const title = item.title.toLowerCase();
+        const haystack = `${title} ${item.category.toLowerCase()} ${item.keywords || ''}`;
+        if (!words.every((w) => haystack.includes(w))) return null;
+        const q = words.join(' ');
+        const rank = !q ? 0 : title.startsWith(q) ? 0 : words.every((w) => title.includes(w)) ? 1 : 2;
+        return { item, rank, order };
+      })
+      .filter((x): x is { item: CommandItem; rank: number; order: number } => x !== null)
+      .sort((a, b) => a.rank - b.rank || a.order - b.order)
+      .map((x) => x.item);
   });
 
-  // Focus input when modal opens
+  const countFor = (sc: Scope) =>
+    items.filter((item) => {
+      if (sc !== 'All' && item.category !== sc) return false;
+      const haystack = `${item.title} ${item.category} ${item.keywords || ''}`.toLowerCase();
+      return words.every((w) => haystack.includes(w));
+    }).length;
+
+  // Focus input when the palette opens
   useEffect(() => {
     if (isOpen) {
       setQuery('');
+      setScope('All');
       setSelectedIndex(0);
       setTimeout(() => inputRef.current?.focus(), 50);
     }
   }, [isOpen]);
 
-  // Keyboard trap and navigation
+  // Keyboard: arrows move, Enter runs, Tab switches the filter, Esc closes
   useEffect(() => {
     if (!isOpen) return;
 
@@ -102,15 +159,19 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ isOpen, onClose 
         onClose();
       } else if (e.key === 'ArrowDown') {
         e.preventDefault();
-        setSelectedIndex(prev => (prev < filteredItems.length - 1 ? prev + 1 : 0));
+        setSelectedIndex((prev) => (prev < filteredItems.length - 1 ? prev + 1 : 0));
       } else if (e.key === 'ArrowUp') {
         e.preventDefault();
-        setSelectedIndex(prev => (prev > 0 ? prev - 1 : filteredItems.length - 1));
+        setSelectedIndex((prev) => (prev > 0 ? prev - 1 : filteredItems.length - 1));
       } else if (e.key === 'Enter') {
         e.preventDefault();
-        if (filteredItems[selectedIndex]) {
-          filteredItems[selectedIndex].action();
-        }
+        filteredItems[selectedIndex]?.action();
+      } else if (e.key === 'Tab') {
+        e.preventDefault();
+        const step = e.shiftKey ? -1 : 1;
+        setScope((prev) => SCOPES[(SCOPES.indexOf(prev) + step + SCOPES.length) % SCOPES.length]);
+        setSelectedIndex(0);
+        inputRef.current?.focus();
       }
     };
 
@@ -118,113 +179,128 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ isOpen, onClose 
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [isOpen, filteredItems, selectedIndex, onClose]);
 
-  // Keep scroll focused on selected item
+  // Keep the selected row in view
   useEffect(() => {
-    if (listRef.current) {
-      const selectedEl = listRef.current.children[selectedIndex] as HTMLElement;
-      if (selectedEl) {
-        selectedEl.scrollIntoView({ block: 'nearest' });
-      }
-    }
-  }, [selectedIndex]);
+    const el = listRef.current?.querySelector<HTMLElement>(`[data-index="${selectedIndex}"]`);
+    el?.scrollIntoView({ block: 'nearest' });
+  }, [selectedIndex, scope]);
 
   if (!isOpen) return null;
+
+  const optionId = (index: number) => `${paletteId}-opt-${index}`;
+  let lastCategory = '';
 
   return (
     <div
       role="dialog"
       aria-modal="true"
-      aria-labelledby={`${paletteId}-title`}
-      className="fixed inset-0 z-50 flex items-start justify-center pt-16 md:pt-24 px-4 bg-zinc-950/80 backdrop-blur-sm transition-opacity"
+      aria-label="Command menu"
+      className="cp-scrim fixed inset-0 z-50 flex items-start justify-center pt-14 md:pt-24 px-3 sm:px-4"
       onClick={onClose}
+      data-lenis-prevent
     >
-      <div
-        className="w-full max-w-xl bg-zinc-900 border border-zinc-800 rounded-xl shadow-2xl overflow-hidden flex flex-col max-h-[80vh] relative animate-in fade-in zoom-in-95 duration-150"
-        onClick={e => e.stopPropagation()}
-      >
-        {/* Header Search Input */}
-        <div className="flex items-center px-4 border-b border-zinc-800 bg-zinc-900/90">
-          <Search className="w-5 h-5 text-zinc-400 mr-3 flex-shrink-0" />
+      <div className="cp-panel w-full max-w-xl flex flex-col max-h-[78vh] relative" onClick={(e) => e.stopPropagation()}>
+        {/* Search field */}
+        <div className="cp-head flex items-center gap-3 px-4">
+          <Search className="cp-head__icon w-5 h-5 flex-shrink-0" aria-hidden="true" />
           <input
             ref={inputRef}
-            id={`${paletteId}-title`}
             type="text"
-            placeholder="Type a command or search section..."
+            role="combobox"
+            aria-expanded="true"
+            aria-controls={`${paletteId}-list`}
+            aria-activedescendant={filteredItems.length ? optionId(selectedIndex) : undefined}
+            aria-label="Search sections, projects and links"
+            placeholder="Search sections, projects, links..."
             value={query}
-            onChange={e => {
+            onChange={(e) => {
               setQuery(e.target.value);
               setSelectedIndex(0);
             }}
-            className="w-full py-4 bg-transparent text-zinc-100 placeholder-zinc-500 focus:outline-none text-base"
-            aria-label="Command search"
+            className="cp-input w-full py-4 bg-transparent focus:outline-none text-base"
+            autoComplete="off"
+            spellCheck={false}
           />
-          <button
-            onClick={onClose}
-            className="p-1 rounded-md text-zinc-400 hover:text-white hover:bg-zinc-800 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
-            aria-label="Close command palette"
-          >
-            <X className="w-5 h-5" />
+          <button type="button" onClick={onClose} className="cp-close" aria-label="Close command menu">
+            <X className="w-4 h-4" />
           </button>
         </div>
 
-        {/* Results List */}
-        <div ref={listRef} className="overflow-y-auto p-2 space-y-1 divide-y divide-zinc-800/40">
+        {/* Filter chips */}
+        <div className="cp-scopes flex items-center gap-1.5 px-3 py-2 overflow-x-auto" role="tablist" aria-label="Filter results">
+          {SCOPES.map((sc) => {
+            const count = countFor(sc);
+            return (
+              <button
+                key={sc}
+                type="button"
+                role="tab"
+                aria-selected={scope === sc}
+                onClick={() => {
+                  setScope(sc);
+                  setSelectedIndex(0);
+                  inputRef.current?.focus();
+                }}
+                className={`cp-scope ${scope === sc ? 'is-active' : ''}`}
+              >
+                {SCOPE_LABEL[sc]}
+                <span className="cp-scope__count">{count}</span>
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Results */}
+        <div ref={listRef} id={`${paletteId}-list`} role="listbox" className="cp-list overflow-y-auto overscroll-contain px-2 pb-2">
           {filteredItems.length === 0 ? (
-            <div className="py-12 text-center text-zinc-500 text-sm">
-              No matching commands or sections found for "{query}"
+            <div className="cp-empty">
+              <SearchX className="w-7 h-7" aria-hidden="true" />
+              <p>Nothing matches &ldquo;{query}&rdquo;</p>
+              <span>Try a project name, a tool like &ldquo;react&rdquo;, or &ldquo;cv&rdquo;.</span>
             </div>
           ) : (
             filteredItems.map((item, index) => {
               const isSelected = index === selectedIndex;
+              const showHeading = scope === 'All' && item.category !== lastCategory;
+              lastCategory = item.category;
               return (
-                <button
-                  key={item.id}
-                  onClick={() => item.action()}
-                  onMouseEnter={() => setSelectedIndex(index)}
-                  className={`w-full flex items-center justify-between px-3 py-3 rounded-lg text-left transition-colors text-sm min-h-[44px] ${
-                    isSelected
-                      ? 'bg-blue-600/20 text-white border border-blue-500/30'
-                      : 'text-zinc-300 hover:bg-zinc-800/50 hover:text-white border border-transparent'
-                  }`}
-                  aria-selected={isSelected}
-                >
-                  <div className="flex items-center gap-3">
-                    <div className="p-2 rounded-md bg-zinc-800/80 border border-zinc-700/50">
+                <React.Fragment key={item.id}>
+                  {showHeading && (
+                    <div className="cp-group" role="presentation">
+                      {SCOPE_LABEL[item.category]}
+                    </div>
+                  )}
+                  <button
+                    type="button"
+                    id={optionId(index)}
+                    data-index={index}
+                    role="option"
+                    aria-selected={isSelected}
+                    onClick={() => item.action()}
+                    onMouseMove={() => !isSelected && setSelectedIndex(index)}
+                    className={`cp-item ${isSelected ? 'is-selected' : ''}`}
+                  >
+                    <span className="cp-item__icon" aria-hidden="true">
                       {item.icon}
-                    </div>
-                    <div>
-                      <div className="font-medium text-zinc-100">{item.title}</div>
-                      <div className="text-xs text-zinc-500 font-mono">{item.category}</div>
-                    </div>
-                  </div>
-                  <div className="flex items-center text-xs text-zinc-500 gap-1 font-mono">
-                    <span>Select</span>
-                    <ArrowRight className="w-3.5 h-3.5" />
-                  </div>
-                </button>
+                    </span>
+                    <span className="cp-item__title">{highlight(item.title, words)}</span>
+                    <span className="cp-item__kind">
+                      {isSelected ? (
+                        <>
+                          {KIND_LABEL[item.kind]}
+                          <CornerDownLeft className="w-3.5 h-3.5" aria-hidden="true" />
+                        </>
+                      ) : (
+                        KIND_LABEL[item.kind]
+                      )}
+                    </span>
+                  </button>
+                </React.Fragment>
               );
             })
           )}
         </div>
 
-        {/* Footer shortcuts */}
-        <div className="px-4 py-2.5 bg-zinc-950/80 border-t border-zinc-800 flex items-center justify-between text-xs text-zinc-400 font-mono">
-          <div className="flex items-center gap-3">
-            <span className="flex items-center gap-1">
-              <kbd className="px-1.5 py-0.5 rounded bg-zinc-800 border border-zinc-700 text-zinc-300">↑</kbd>
-              <kbd className="px-1.5 py-0.5 rounded bg-zinc-800 border border-zinc-700 text-zinc-300">↓</kbd>
-              Navigate
-            </span>
-            <span className="flex items-center gap-1">
-              <kbd className="px-1.5 py-0.5 rounded bg-zinc-800 border border-zinc-700 text-zinc-300">↵</kbd>
-              Execute
-            </span>
-          </div>
-          <span className="flex items-center gap-1">
-            <kbd className="px-1.5 py-0.5 rounded bg-zinc-800 border border-zinc-700 text-zinc-300">ESC</kbd>
-            Close
-          </span>
-        </div>
       </div>
     </div>
   );

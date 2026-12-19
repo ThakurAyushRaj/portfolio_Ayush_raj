@@ -1,6 +1,7 @@
 import React from 'react';
 import { Github, Mail, ArrowUp, FileText } from 'lucide-react';
 import { SocialLinksGroup } from '@/components/ui/SocialButton';
+import { CreepyButton } from '@/components/ui/CreepyButton';
 import { smoothScrollTo } from '@/lib/smoothScroll';
 
 export const Footer: React.FC = () => {
@@ -97,14 +98,16 @@ export const Footer: React.FC = () => {
         <div className="pt-8 border-t border-zinc-900 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs font-mono text-zinc-400">
           <p>© {new Date().getFullYear()} Ayush Raj. Engineered with React, TypeScript & Tailwind CSS.</p>
 
-          <button
+          <CreepyButton
             onClick={scrollToTop}
-            className="flex items-center gap-2 px-4 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-700/80 text-zinc-300 hover:text-white transition-all shadow-md min-h-[38px]"
+            variant="ghost"
+            className="creepy-btn--sm text-xs font-mono"
+            coverClassName="px-4"
             aria-label="Scroll back to top"
           >
             <span>Back to top</span>
-            <ArrowUp className="w-3.5 h-3.5 text-blue-400" />
-          </button>
+            <ArrowUp className="w-3.5 h-3.5" />
+          </CreepyButton>
         </div>
       </div>
     </footer>

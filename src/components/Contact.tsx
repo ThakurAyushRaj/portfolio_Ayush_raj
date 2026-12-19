@@ -1,6 +1,7 @@
 import React, { useState, useId } from 'react';
 import { Mail, Send, Check, Copy, MapPin, Phone } from 'lucide-react';
 import { SocialButton, SocialLinksGroup } from '@/components/ui/SocialButton';
+import { CreepyButton } from '@/components/ui/CreepyButton';
 
 export const Contact: React.FC = () => {
   const [formData, setFormData] = useState({
@@ -96,8 +97,8 @@ export const Contact: React.FC = () => {
           {/* Left Column: Direct Contact Info Cards */}
           <div className="lg:col-span-5 space-y-6">
             <div className="p-6 sm:p-8 rounded-2xl glass-panel border border-zinc-700/60 space-y-6 shadow-2xl">
-              <div className="flex items-center justify-between gap-4">
-                <h3 className="text-2xl font-bold font-display text-white">Reach me directly</h3>
+              <div className="flex flex-wrap items-center justify-between gap-4">
+                <h3 className="text-2xl font-bold font-display text-white whitespace-nowrap">Reach me directly</h3>
                 {/* Rotating Gradient Social Buttons in Card Header */}
                 <SocialLinksGroup />
               </div>
@@ -117,14 +118,16 @@ export const Contact: React.FC = () => {
                       <div className="text-sm font-mono text-white truncate font-semibold">{directEmail}</div>
                     </div>
                   </div>
-                  <button
+                  <CreepyButton
                     onClick={handleCopyEmail}
-                    className="px-3.5 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-xs font-mono text-zinc-200 hover:text-white border border-zinc-700 transition-all flex items-center gap-1.5 flex-shrink-0 min-h-[40px]"
+                    variant="ghost"
+                    className="creepy-btn--sm flex-shrink-0 text-xs font-mono font-bold uppercase tracking-wider"
+                    coverClassName="px-4"
                     aria-label="Copy email address"
                   >
-                    {copiedEmail ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
-                    <span>{copiedEmail ? 'Copied' : 'Copy'}</span>
-                  </button>
+                    {copiedEmail ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                    <span aria-live="polite">{copiedEmail ? 'Copied' : 'Copy'}</span>
+                  </CreepyButton>
                 </div>
 
                 {/* Phone Item */}
@@ -143,14 +146,16 @@ export const Contact: React.FC = () => {
                       </a>
                     </div>
                   </div>
-                  <button
+                  <CreepyButton
                     onClick={handleCopyPhone}
-                    className="px-3.5 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-xs font-mono text-zinc-200 hover:text-white border border-zinc-700 transition-all flex items-center gap-1.5 flex-shrink-0 min-h-[40px]"
+                    variant="ghost"
+                    className="creepy-btn--sm flex-shrink-0 text-xs font-mono font-bold uppercase tracking-wider"
+                    coverClassName="px-4"
                     aria-label="Copy phone number"
                   >
-                    {copiedPhone ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
-                    <span>{copiedPhone ? 'Copied' : 'Copy'}</span>
-                  </button>
+                    {copiedPhone ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                    <span aria-live="polite">{copiedPhone ? 'Copied' : 'Copy'}</span>
+                  </CreepyButton>
                 </div>
 
                 {/* Location Item */}
@@ -362,16 +367,16 @@ export const Contact: React.FC = () => {
                       </div>
 
                       {/* Glitch Submit Button */}
-                      <button
+                      <CreepyButton
                         type="submit"
                         disabled={isSubmitting}
-                        className="glitch-submit-btn"
-                        data-text={isSubmitting ? "TRANSMITTING..." : "TRANSMIT MESSAGE"}
+                        variant="ghost"
+                        className="w-full text-sm font-bold font-mono uppercase tracking-[0.2em]"
+                        coverClassName="py-4"
                       >
-                        <span className="btn-text">
-                          {isSubmitting ? 'Sending...' : 'Send message'}
-                        </span>
-                      </button>
+                        <Send className="w-4 h-4" />
+                        <span>{isSubmitting ? 'Sending...' : 'Send message'}</span>
+                      </CreepyButton>
                     </form>
                   )}
                 </div>

@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ArrowRight, Code2, Download } from 'lucide-react';
 import { SocialLinksGroup } from '@/components/ui/SocialButton';
+import { CreepyButton } from '@/components/ui/CreepyButton';
 import { appSignals } from '@/lib/appSignals';
 import { smoothScrollTo } from '@/lib/smoothScroll';
 
@@ -84,7 +85,7 @@ export const Hero: React.FC = () => {
               initial={{ opacity: 0, y: 20 }}
               animate={shown}
               transition={{ duration: 0.6, delay: 0.35 }}
-              className="h-10 sm:h-12 overflow-hidden flex items-center"
+              className="min-h-[3.6rem] sm:min-h-[4.2rem] xl:min-h-12 overflow-hidden flex items-center"
             >
               <AnimatePresence mode="wait">
                 <motion.div
@@ -93,11 +94,11 @@ export const Hero: React.FC = () => {
                   animate={shown}
                   exit={{ opacity: 0, y: -20 }}
                   transition={{ duration: 0.4, ease: 'easeOut' }}
-                  className="text-lg sm:text-2xl font-mono text-cyan-300 font-bold tracking-tight flex items-center gap-2"
+                  className="text-lg sm:text-2xl leading-snug font-mono text-cyan-300 font-bold tracking-tight flex items-center gap-2"
                 >
                   <Code2 className="w-5 h-5 text-blue-400 shrink-0" />
                   <span>{ROLES[roleIndex]}</span>
-                  <span className="w-2 h-6 bg-cyan-400 animate-pulse ml-1 inline-block" />
+                  <span className="w-2 h-6 shrink-0 bg-cyan-400 animate-pulse ml-1 inline-block" />
                 </motion.div>
               </AnimatePresence>
             </motion.div>
@@ -146,23 +147,26 @@ export const Hero: React.FC = () => {
             transition={{ duration: 0.6, delay: 0.5 }}
             className="flex flex-wrap items-center gap-4 pt-2"
           >
-            <a
+            <CreepyButton
               href="#projects"
-              onClick={(e) => handleScrollTo(e, 'projects')}
-              className="inline-flex items-center gap-2.5 px-7 py-3.5 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white font-semibold text-sm transition-all shadow-lg shadow-blue-600/25 hover:shadow-blue-500/40 hover:-translate-y-0.5 group min-h-[46px]"
+              onClick={(e: React.MouseEvent<HTMLAnchorElement>) => handleScrollTo(e, 'projects')}
+              className="text-sm font-semibold"
+              coverClassName="px-7 py-3.5"
             >
               <span>See my projects</span>
-              <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
-            </a>
+              <ArrowRight className="w-4 h-4" />
+            </CreepyButton>
 
-            <a
+            <CreepyButton
               href="/Ayush_Raj_CV.pdf"
               download="Ayush_Raj_CV.pdf"
-              className="inline-flex items-center gap-2.5 px-6 py-3.5 rounded-xl border border-zinc-700/90 bg-zinc-900/70 hover:bg-zinc-800 text-zinc-100 font-semibold text-sm transition-all hover:-translate-y-0.5 hover:border-cyan-400/60 shadow-lg shadow-black/10 min-h-[46px]"
+              variant="ghost"
+              className="text-sm font-semibold"
+              coverClassName="px-6 py-3.5"
             >
-              <Download className="w-4 h-4 text-cyan-300" />
+              <Download className="w-4 h-4" />
               <span>Download CV</span>
-            </a>
+            </CreepyButton>
 
             {/* Social Buttons */}
             <div className="flex items-center">

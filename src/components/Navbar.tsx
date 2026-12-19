@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Command, Menu, X, FileText, Code2, Briefcase, Sparkles, Mail, Download, Search, GraduationCap } from 'lucide-react';
+import { ArrowUpRight, Code2, Briefcase, Sparkles, Mail, Download, Search, GraduationCap } from 'lucide-react';
 import { BB8Toggle } from '@/components/ui/BB8Toggle';
 import { smoothScrollTo } from '@/lib/smoothScroll';
 
@@ -86,6 +86,30 @@ export const Navbar: React.FC<NavbarProps> = ({
     { id: 'rd-5', section: 'contact' as const, name: 'Contact', href: '#contact', icon: <Mail className="w-4 h-4" /> },
   ];
 
+  const mobileLinks = [
+    { section: 'hero' as const, name: 'About', href: '#hero' },
+    ...navLinks.map(({ section, name, href }) => ({ section, name, href })),
+  ];
+
+  // Close the mobile menu on Escape, and when the screen grows past the
+  // breakpoint where the full navigation shows.
+  useEffect(() => {
+    if (!mobileMenuOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMobileMenuOpen(false);
+    };
+    const wide = window.matchMedia('(min-width: 1024px)');
+    const onWide = () => {
+      if (wide.matches) setMobileMenuOpen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    wide.addEventListener('change', onWide);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      wide.removeEventListener('change', onWide);
+    };
+  }, [mobileMenuOpen]);
+
   const handleNavClick = (section: 'hero' | 'experience' | 'projects' | 'skills' | 'education' | 'contact') => {
     setActiveSection(section);
     setMobileMenuOpen(false);
@@ -124,15 +148,15 @@ export const Navbar: React.FC<NavbarProps> = ({
             src="/image_77dcd00e-removebg-preview.png" 
             alt="AR Logo"
             data-brand-logo
-            className="w-[3.2rem] h-[3.2rem] object-contain group-hover:scale-105 transition-transform drop-shadow-[0_4px_10px_rgba(0,0,0,0.4)]"
+            className="w-[2.6rem] h-[2.6rem] min-[400px]:w-[3.2rem] min-[400px]:h-[3.2rem] object-contain group-hover:scale-105 transition-transform drop-shadow-[0_4px_10px_rgba(0,0,0,0.4)]"
           />
-          <span className="font-display font-extrabold text-[1.4rem] tracking-tight text-white group-hover:opacity-90 transition-opacity">
+          <span className="font-display font-extrabold text-[1.15rem] min-[400px]:text-[1.4rem] tracking-tight whitespace-nowrap text-white group-hover:opacity-90 transition-opacity">
             Ayush Raj
           </span>
         </a>
 
         {/* Desktop Sliding Nav - From Uiverse.io by ilkhoeri */}
-        <div className="hidden md:flex items-center">
+        <div className="hidden lg:flex items-center">
           <div className="wrap">
             {/* Radio 1: About */}
             <input
@@ -206,7 +230,7 @@ export const Navbar: React.FC<NavbarProps> = ({
         </div>
 
         {/* Right CTA Actions */}
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2 min-[400px]:gap-3">
           {/* Theme switch: BB-8 (Uiverse by Galahhad) */}
           <div className="flex items-center">
             <BB8Toggle
@@ -253,71 +277,90 @@ export const Navbar: React.FC<NavbarProps> = ({
 
           {/* Mobile Menu Button */}
           <button
+            type="button"
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            className="md:hidden p-2 rounded-lg bg-zinc-900 border border-zinc-800 text-zinc-300 hover:text-white min-h-[44px] min-w-[44px] flex items-center justify-center"
-            aria-label={mobileMenuOpen ? 'Close Navigation Menu' : 'Open Navigation Menu'}
+            className={`burger lg:hidden ${mobileMenuOpen ? 'is-open' : ''}`}
+            aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
             aria-expanded={mobileMenuOpen}
+            aria-controls="mobile-nav"
           >
-            {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+            {/* Burger lines adapted from Uiverse.io by tarantino421 */}
+            <span className="burger__lines" aria-hidden="true">
+              <span />
+              <span />
+              <span />
+            </span>
           </button>
         </div>
       </div>
 
-      {/* Mobile Drawer Menu */}
-      {mobileMenuOpen && (
-        <div className="md:hidden bg-zinc-950/95 border-b border-zinc-800 px-4 py-6 space-y-4 backdrop-blur-xl animate-in slide-in-from-top-5 duration-200">
-          <nav className="flex flex-col space-y-2">
-            {navLinks.map((link) => (
+      {/* Mobile menu */}
+      <div
+        className={`mnav-scrim lg:hidden ${mobileMenuOpen ? 'is-open' : ''}`}
+        onClick={() => setMobileMenuOpen(false)}
+        aria-hidden="true"
+      />
+      <div
+        id="mobile-nav"
+        className={`mnav lg:hidden ${mobileMenuOpen ? 'is-open' : ''}`}
+        data-lenis-prevent
+      >
+        <div className="mnav__inner">
+          <nav className="mnav__list" aria-label="Sections">
+            {mobileLinks.map((link, index) => (
               <a
-                key={link.name}
+                key={link.section}
                 href={link.href}
+                style={{ '--i': index } as React.CSSProperties}
                 onClick={(e) => {
                   e.preventDefault();
                   handleNavClick(link.section);
                 }}
-                className={`flex items-center gap-3 px-4 py-3 rounded-xl border text-base font-medium min-h-[44px] transition-colors ${
-                  activeSection === link.section
-                    ? 'bg-zinc-900 text-cyan-400 border-cyan-500/30 font-semibold'
-                    : 'text-zinc-300 hover:text-white hover:bg-zinc-900 border-transparent'
-                }`}
+                className={`mnav__link ${activeSection === link.section ? 'is-active' : ''}`}
+                aria-current={activeSection === link.section ? 'true' : undefined}
               >
-                <div className="p-1.5 rounded-md bg-zinc-900 text-cyan-400">
-                  {link.icon}
-                </div>
-                {link.name}
+                <span className="mnav__num">{String(index + 1).padStart(2, '0')}</span>
+                <span className="mnav__name">{link.name}</span>
+                <span className="mnav__arrow" aria-hidden="true">
+                  <ArrowUpRight className="w-4 h-4" />
+                </span>
               </a>
             ))}
           </nav>
-          <div className="pt-4 border-t border-zinc-900 flex flex-col gap-3">
-            <div className="flex items-center justify-between px-3 py-2 rounded-lg bg-zinc-900/60 border border-zinc-800">
-              <span className="text-sm font-medium text-zinc-300">Dark mode</span>
+
+          <div className="mnav__foot" style={{ '--i': mobileLinks.length } as React.CSSProperties}>
+            <div className="mnav__theme">
+              <span>{isDark ? 'Dark mode' : 'Light mode'}</span>
               <BB8Toggle
                 isDark={isDark}
                 onToggle={onToggleTheme || (() => {})}
                 size="5px"
               />
             </div>
-            <button
-              onClick={() => {
-                setMobileMenuOpen(false);
-                onOpenCommandPalette();
-              }}
-              className="w-full flex items-center justify-center gap-2 px-4 py-3 rounded-lg bg-zinc-900 border border-zinc-800 text-zinc-300 text-sm font-medium min-h-[44px]"
-            >
-              <Command className="w-4 h-4 text-cyan-400" />
-              Open Command Menu (⌘K)
-            </button>
-            <a
-              href="/Ayush_Raj_CV.pdf"
-              download="Ayush_Raj_CV.pdf"
-              className="w-full flex items-center justify-center gap-2 px-4 py-3 rounded-lg bg-cyan-500 hover:bg-cyan-400 text-zinc-950 text-sm font-bold min-h-[44px]"
-            >
-              <FileText className="w-4 h-4" />
-              Download Resume
-            </a>
+            <div className="mnav__actions">
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  onOpenCommandPalette();
+                }}
+                className="mnav__btn"
+              >
+                <Search className="w-4 h-4" />
+                Search
+              </button>
+              <a
+                href="/Ayush_Raj_CV.pdf"
+                download="Ayush_Raj_CV.pdf"
+                className="mnav__btn mnav__btn--primary"
+              >
+                <Download className="w-4 h-4" />
+                Download CV
+              </a>
+            </div>
           </div>
         </div>
-      )}
+      </div>
     </header>
   );
 };

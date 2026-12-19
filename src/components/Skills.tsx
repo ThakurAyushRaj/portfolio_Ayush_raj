@@ -24,42 +24,49 @@ export const Skills: React.FC = () => {
       icon: <LayoutGrid className="w-6 h-6 text-white" />,
       color: 'slate',
       label: 'All',
+      active: selectedCategory === 'All',
       onClick: () => setSelectedCategory('All')
     },
     {
       icon: <Terminal className="w-6 h-6 text-white" />,
       color: 'blue',
       label: 'Languages',
+      active: selectedCategory === 'Languages',
       onClick: () => setSelectedCategory('Languages')
     },
     {
       icon: <Smartphone className="w-6 h-6 text-white" />,
       color: 'purple',
       label: 'Frontend & Mobile',
+      active: selectedCategory === 'Frontend & Mobile',
       onClick: () => setSelectedCategory('Frontend & Mobile')
     },
     {
       icon: <Server className="w-6 h-6 text-white" />,
       color: 'green',
       label: 'Backend',
+      active: selectedCategory === 'Backend',
       onClick: () => setSelectedCategory('Backend')
     },
     {
       icon: <Database className="w-6 h-6 text-white" />,
       color: 'orange',
       label: 'Databases',
+      active: selectedCategory === 'Database',
       onClick: () => setSelectedCategory('Database')
     },
     {
       icon: <AudioLines className="w-6 h-6 text-white" />,
       color: 'red',
       label: 'AI & Voice',
+      active: selectedCategory === 'AI & Voice',
       onClick: () => setSelectedCategory('AI & Voice')
     },
     {
       icon: <Cloud className="w-6 h-6 text-white" />,
       color: 'indigo',
       label: 'Cloud & Tools',
+      active: selectedCategory === 'Cloud & Tools',
       onClick: () => setSelectedCategory('Cloud & Tools')
     }
   ];
@@ -276,7 +283,7 @@ export const Skills: React.FC = () => {
                             </div>
 
                             {/* DETAILED TECH STACK LIST - EXACT SAME STYLE FOR ALL ITEMS */}
-                            <div className="skill-scroll space-y-1.5 overflow-y-auto overscroll-contain max-h-[160px] pr-1 pb-1" data-lenis-prevent>
+                            <div className="skill-scroll space-y-1.5 overflow-y-auto max-h-[160px] pr-1 pb-1">
                               {cat.skills.map((skill, i) => (
                                 <div 
                                   key={i}

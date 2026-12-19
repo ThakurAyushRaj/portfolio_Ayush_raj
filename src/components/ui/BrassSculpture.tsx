@@ -533,8 +533,10 @@ const startSculpture = (host: HTMLElement) => {
   themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
 
   // ---------------------------------------------------------- layout
+  let rootRem = 16;
   const layout = () => {
     vw = document.documentElement.clientWidth;
+    rootRem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
     vh = window.innerHeight;
     compact = compactQuery.matches;
     size = Math.round(compact ? Math.min(vw * 0.95, vh * 0.55) : Math.min(vh * 0.84, vw * 0.46));
@@ -546,7 +548,13 @@ const startSculpture = (host: HTMLElement) => {
     measureAnchors();
     if (introMix > 0) measureIntro();
   };
-  const restX = () => (compact ? (vw - size) / 2 : vw - size - vw * 0.015);
+  // On wide screens the page content is capped (max-w-7xl), so the figure
+  // rests by the content's right edge instead of the far edge of the screen.
+  const restX = () => {
+    if (compact) return (vw - size) / 2;
+    const contentRight = vw / 2 + Math.min(vw, 80 * rootRem) / 2;
+    return Math.min(vw - size - vw * 0.015, contentRight - size * 0.82);
+  };
 
   // Where the splash stage is, and the scale that fits the rings to it.
   const intro = { cx: 0, cy: 0, scale: 0.6 };

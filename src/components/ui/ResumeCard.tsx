@@ -1,4 +1,5 @@
 import React from 'react';
+import { CreepyButton } from '@/components/ui/CreepyButton';
 
 interface ResumeCardProps {
   nameMonogram?: string;
@@ -8,7 +9,7 @@ interface ResumeCardProps {
 }
 
 export const ResumeCard: React.FC<ResumeCardProps> = ({
-  nameMonogram = 'AR',
+  nameMonogram = 'Ayush',
   role = 'Full Stack Developer & SDE',
   className = '',
   resumeUrl = '/Ayush_Raj_CV.pdf'
@@ -28,29 +29,21 @@ export const ResumeCard: React.FC<ResumeCardProps> = ({
         </div>
 
         {/* Download Action Button */}
-        <a
+        <CreepyButton
           href={resumeUrl}
           download="Ayush_Raj_CV.pdf"
-          className="resume-3d-btn"
           title="Download Ayush Raj's Resume / CV"
+          className="resume-creepy text-[0.85rem] font-bold"
+          coverClassName="px-4 py-2.5"
         >
           <span>Download CV</span>
-          <svg
-            y="0"
-            xmlns="http://www.w3.org/2000/svg"
-            x="0"
-            width="100"
-            viewBox="0 0 100 100"
-            preserveAspectRatio="xMidYMid meet"
-            height="100"
-            className="w-5 h-5 fill-current"
-          >
+          <svg viewBox="0 0 100 100" className="w-5 h-5 fill-current" aria-hidden="true">
             <path
               fillRule="evenodd"
               d="M22.1,77.9a4,4,0,0,1,4-4H73.9a4,4,0,0,1,0,8H26.1A4,4,0,0,1,22.1,77.9ZM35.2,47.2a4,4,0,0,1,5.7,0L46,52.3V22.1a4,4,0,1,1,8,0V52.3l5.1-5.1a4,4,0,0,1,5.7,0,4,4,0,0,1,0,5.6l-12,12a3.9,3.9,0,0,1-5.6,0l-12-12A4,4,0,0,1,35.2,47.2Z"
             />
           </svg>
-        </a>
+        </CreepyButton>
 
         {/* Decorative Vector Avatar Silhouette 1 */}
         <svg

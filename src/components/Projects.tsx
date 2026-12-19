@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Github, Check, ArrowUpRight, AlertTriangle, ShieldCheck, Cpu, Copy, Layers, X, BookOpen, ExternalLink, Smartphone, LayoutGrid, Building2, Bot, Code2 } from 'lucide-react';
 import { GlassIcons, GlassIconsItem } from '@/components/ui/glass-icons';
+import { CreepyButton } from '@/components/ui/CreepyButton';
 
 interface ProjectCaseStudy {
   id: string;
@@ -160,21 +161,6 @@ const receiptStyles = `
   overflow: hidden;
 }
 
-.card-info .challengeButton {
-  text-decoration: none;
-  background-color: rgba(255,255,255,0.1);
-  color: white;
-  padding: 6px 18px;
-  border-radius: 10px;
-  box-sizing: border-box;
-  transition: all 0.5s ease;
-  border: 1px solid rgba(255,255,255,0.2);
-  cursor: pointer;
-  font-weight: bold;
-  font-size: 12px;
-  text-transform: uppercase;
-}
-
 .card:hover {
   box-shadow: 10px 10px 15px 0px rgba(0,0,0,0.5);
 }
@@ -189,10 +175,6 @@ const receiptStyles = `
 
 .card:hover .dartboard {
   transform: scale(1) rotate(0deg) translate(0, 0);
-}
-
-.challengeButton:hover {
-  background-color: rgba(255,255,255,0.25);
 }
 
 .card:hover::before {
@@ -228,28 +210,42 @@ const ProjectCard: React.FC<ProjectCardProps> = ({ project, onOpenModal }) => {
           <span className="card-title">{project.title}</span>
           <p>{project.subtitle}</p>
           <div className="flex items-center gap-2 mt-1">
-            <button onClick={() => onOpenModal(project)} className="challengeButton">More Info</button>
+            <CreepyButton
+              onClick={() => onOpenModal(project)}
+              className="creepy-btn--sm text-[0.7rem] font-bold uppercase tracking-wider"
+              coverClassName="px-4"
+            >
+              More Info
+            </CreepyButton>
             {project.liveUrl && (
               <a
                 href={project.liveUrl}
                 target="_blank"
                 rel="noreferrer"
-                className="p-2 rounded-xl bg-white/10 hover:bg-emerald-500/30 text-white hover:text-emerald-300 border border-white/20 hover:border-emerald-500/40 transition-colors inline-flex items-center justify-center"
-                title="Live Demo"
+                className="Btn Btn--card"
+                aria-label="Live demo"
+                title="Live demo"
                 onClick={(e) => e.stopPropagation()}
               >
-                <ExternalLink className="w-3.5 h-3.5" />
+                <div className="BG bg-download" />
+                <div className="svgContainer">
+                  <ExternalLink className="w-4 h-4 text-white" />
+                </div>
               </a>
             )}
             <a
               href={project.github}
               target="_blank"
               rel="noreferrer"
-              className="p-2 rounded-xl bg-white/10 hover:bg-white/20 text-white border border-white/20 transition-colors inline-flex items-center justify-center"
-              title="GitHub Repository"
+              className="Btn Btn--card"
+              aria-label="GitHub repository"
+              title="GitHub repository"
               onClick={(e) => e.stopPropagation()}
             >
-              <Github className="w-3.5 h-3.5" />
+              <div className="BG bg-github" />
+              <div className="svgContainer">
+                <Github className="w-4 h-4 text-white" />
+              </div>
             </a>
           </div>
         </div>
@@ -417,47 +413,43 @@ const ProjectDetailModal: React.FC<{
           {/* Modal Footer Actions */}
           <div className="pm-foot p-6 flex flex-col sm:flex-row items-center justify-between gap-3">
             <div className="flex items-center gap-3 w-full sm:w-auto">
-              <a
+              <CreepyButton
                 href={project.github}
                 target="_blank"
                 rel="noreferrer"
-                className="pm-primary flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl text-xs font-bold font-mono transition-colors"
+                className="flex-1 sm:flex-none text-xs font-bold font-mono"
+                coverClassName="px-5 py-3"
               >
                 <Github className="w-4 h-4" />
                 <span>View on GitHub</span>
                 <ArrowUpRight className="w-3.5 h-3.5" />
-              </a>
+              </CreepyButton>
 
               {project.liveUrl && (
-                <a
+                <CreepyButton
                   href={project.liveUrl}
                   target="_blank"
                   rel="noreferrer"
-                  className="pm-secondary flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl text-xs font-bold font-mono transition-colors"
+                  variant="ghost"
+                  className="flex-1 sm:flex-none text-xs font-bold font-mono"
+                  coverClassName="px-5 py-3"
                 >
                   <ExternalLink className="w-4 h-4" />
                   <span>Live Demo</span>
-                </a>
+                </CreepyButton>
               )}
             </div>
 
-            <button
-              type="button"
+            <CreepyButton
               onClick={handleCopyClone}
-              className="pm-secondary w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs font-mono transition-colors"
+              variant="ghost"
+              className="w-full sm:w-auto text-xs font-bold font-mono"
+              coverClassName="px-5 py-3"
+              aria-label="Copy git clone command"
             >
-              {copied ? (
-                <>
-                  <Check className="pm-accent w-4 h-4" />
-                  <span className="pm-accent">Copied!</span>
-                </>
-              ) : (
-                <>
-                  <Copy className="w-4 h-4" />
-                  <span>Copy git clone</span>
-                </>
-              )}
-            </button>
+              {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
+              <span aria-live="polite">{copied ? 'Copied!' : 'Copy git clone'}</span>
+            </CreepyButton>
             </div>
           </motion.div>
         </div>
@@ -829,36 +821,42 @@ export const Projects: React.FC = () => {
       icon: <LayoutGrid className="w-6 h-6 text-white" />,
       color: 'slate',
       label: 'All',
+      active: activeFilter === 'All',
       onClick: () => setActiveFilter('All')
     },
     {
       icon: <Building2 className="w-6 h-6 text-white" />,
       color: 'blue',
       label: 'aNquest',
+      active: activeFilter === 'aNquest Media',
       onClick: () => setActiveFilter('aNquest Media')
     },
     {
       icon: <Layers className="w-6 h-6 text-white" />,
       color: 'purple',
       label: 'Full Stack',
+      active: activeFilter === 'Full Stack',
       onClick: () => setActiveFilter('Full Stack')
     },
     {
       icon: <Bot className="w-6 h-6 text-white" />,
       color: 'green',
       label: 'Automation',
+      active: activeFilter === 'Automation',
       onClick: () => setActiveFilter('Automation')
     },
     {
       icon: <Smartphone className="w-6 h-6 text-white" />,
       color: 'indigo',
       label: 'Mobile',
+      active: activeFilter === 'Mobile App',
       onClick: () => setActiveFilter('Mobile App')
     },
     {
       icon: <Code2 className="w-6 h-6 text-white" />,
       color: 'orange',
       label: 'Frontend',
+      active: activeFilter === 'Frontend',
       onClick: () => setActiveFilter('Frontend')
     }
   ];
@@ -885,16 +883,18 @@ export const Projects: React.FC = () => {
             </p>
           </div>
 
-          <a
+          <CreepyButton
             href="https://github.com/ThakurAyushRaj"
             target="_blank"
             rel="noreferrer"
-            className="inline-flex items-center gap-2.5 px-5 py-3 rounded-xl bg-white dark:bg-zinc-900 hover:bg-zinc-50 dark:hover:bg-zinc-800 border border-zinc-200 dark:border-zinc-700/80 text-xs font-mono text-zinc-700 dark:text-zinc-200 hover:text-zinc-900 dark:hover:text-white transition-all shadow-md hover:-translate-y-0.5 w-max min-h-[44px]"
+            variant="ghost"
+            className="w-max text-xs font-mono"
+            coverClassName="px-5 py-3"
           >
-            <Github className="w-4 h-4 text-cyan-600 dark:text-cyan-400" />
+            <Github className="w-4 h-4" />
             <span>View All GitHub Repos</span>
             <ArrowUpRight className="w-3.5 h-3.5" />
-          </a>
+          </CreepyButton>
         </div>
 
         {/* GlassIcons Interactive Filter Bar replaces old text pills */}

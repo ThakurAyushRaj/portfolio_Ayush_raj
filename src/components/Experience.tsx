@@ -393,7 +393,7 @@ export const Experience: React.FC = () => {
           {/* 3D Perspective Resume Download Card from Uiverse by Javierrocadev */}
           <div className="flex justify-center lg:justify-end py-4 lg:py-0">
             <ResumeCard
-              nameMonogram="AR"
+              nameMonogram="Ayush"
               role="Software Development Engineer"
               resumeUrl="/Ayush_Raj_CV.pdf"
             />

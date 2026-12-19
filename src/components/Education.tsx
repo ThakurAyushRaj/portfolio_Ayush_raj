@@ -61,7 +61,7 @@ export const Education: React.FC = () => {
         </div>
 
         {/* 3 Education Cards in 1 Row */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           {educationList.map((edu, idx) => (
             <motion.div
               key={idx}
