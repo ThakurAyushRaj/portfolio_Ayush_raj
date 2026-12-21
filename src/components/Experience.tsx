@@ -1,4 +1,5 @@
 import React from 'react';
+import { Words } from '@/components/ui/Words';
 import { motion, useMotionValue, useSpring, useTransform } from 'framer-motion';
 import { Briefcase, Calendar, CheckCircle2, Building2, Code, Cpu, Server, MapPin } from 'lucide-react';
 import { ResumeCard } from '@/components/ui/ResumeCard';
@@ -221,8 +222,8 @@ const ExperienceCard: React.FC<{ exp: ExperienceItem; idx: number }> = ({ exp, i
       className="relative group perspective-[1200px]"
     >
       {/* Timeline Marker Dot */}
-      <div className="absolute -left-[31px] md:-left-[47px] top-1.5 w-5 h-5 rounded-full bg-zinc-950 border-2 border-blue-500 flex items-center justify-center shadow-md shadow-blue-500/20 group-hover:scale-110 transition-transform z-10">
-        <div className="w-2 h-2 rounded-full bg-blue-400" />
+      <div className="absolute -left-[31px] md:-left-[47px] top-1.5 w-5 h-5 rounded-full bg-fam-surface-2 border-2 border-fam-accent flex items-center justify-center shadow-md shadow-fam-accent/20 group-hover:scale-110 transition-transform z-10">
+        <div className="w-2 h-2 rounded-full bg-fam-accent" />
       </div>
 
       {/* Injecting the Uiverse browser styles */}
@@ -241,12 +242,12 @@ const ExperienceCard: React.FC<{ exp: ExperienceItem; idx: number }> = ({ exp, i
       >
         <div className="browser glass-panel">
           {/* Top Tabs Bar */}
-          <div className="tabs-head border-b border-black/10 dark:border-zinc-800/50">
-            <div className="tab-open bg-white/70 dark:bg-zinc-800/80 border-t border-x border-black/10 dark:border-zinc-700/50 text-black dark:text-white">
-              <span className="text-black dark:text-white">{exp.company}.com</span>
-              <button className="close-tab text-black/60 hover:text-black dark:text-zinc-600 dark:hover:text-white">x</button>
-              <div className="rounded-l bg-white/70 dark:bg-zinc-800/80"><div className="mask-round bg-black/5 dark:bg-zinc-900/40"></div></div>
-              <div className="rounded-r bg-white/70 dark:bg-zinc-800/80"><div className="mask-round bg-black/5 dark:bg-zinc-900/40"></div></div>
+          <div className="tabs-head border-b border-fam-line">
+            <div className="tab-open bg-fam-surface-2 border-t border-x border-fam-line text-fam-text">
+              <span className="text-fam-text">{exp.company}.com</span>
+              <button className="close-tab text-fam-muted/70 hover:text-fam-text dark:text-fam-muted">x</button>
+              <div className="rounded-l bg-fam-surface-2"><div className="mask-round bg-fam-surface-2"></div></div>
+              <div className="rounded-r bg-fam-surface-2"><div className="mask-round bg-fam-surface-2"></div></div>
             </div>
             <div className="window-opt">
               <button className="window-minimize">-</button>
@@ -256,65 +257,65 @@ const ExperienceCard: React.FC<{ exp: ExperienceItem; idx: number }> = ({ exp, i
           </div>
 
           {/* Browser Navigation Bar */}
-          <div className="head-browser bg-white/70 dark:bg-zinc-800/80 border-b border-black/10 dark:border-zinc-700/50">
-            <button className="text-black/60 hover:text-black dark:text-zinc-600 dark:hover:text-white">←</button>
-            <button className="text-black/60 hover:text-black dark:text-zinc-600 dark:hover:text-white">→</button>
-            <button className="text-black/60 hover:text-black dark:text-zinc-600 dark:hover:text-white">↻</button>
+          <div className="head-browser bg-fam-surface-2 border-b border-fam-line">
+            <button className="text-fam-muted/70 hover:text-fam-text dark:text-fam-muted">←</button>
+            <button className="text-fam-muted/70 hover:text-fam-text dark:text-fam-muted">→</button>
+            <button className="text-fam-muted/70 hover:text-fam-text dark:text-fam-muted">↻</button>
             <input 
               type="text" 
               readOnly 
               value={browserUrl} 
-              className="bg-white/50 dark:bg-black/30 border border-black/10 dark:border-white/10 text-black dark:text-white focus:border-black/30"
+              className="bg-fam-surface-2 border border-fam-line text-fam-text focus:border-fam-line-strong"
             />
-            <div className="star text-black/40 dark:text-zinc-400">☆</div>
+            <div className="star text-fam-muted/70 dark:text-fam-muted">☆</div>
           </div>
 
           {/* Browser Content Area (The actual experience data) */}
           <div className="browser-content space-y-5">
             {/* Header info */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-zinc-700/60 pb-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-fam-line pb-4">
               <div>
                 <div className="flex items-center gap-3">
                   <span className={`px-2.5 py-0.5 rounded text-[11px] font-mono font-semibold uppercase tracking-wider ${
                     exp.type === 'SDE Role' 
-                      ? 'bg-blue-500/10 text-blue-400 border border-blue-500/20'
-                      : 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20'
+                      ? 'bg-fam-accent/10 text-fam-accent border border-fam-accent/20'
+                      : 'bg-fam-accent/10 text-fam-accent border border-fam-accent/20'
                   }`}>
                     {exp.type}
                   </span>
                 </div>
-                <h3 className="text-xl font-bold text-black dark:text-white mt-2 font-display">{exp.role}</h3>
-                <div className="flex flex-wrap items-center gap-3 text-black/80 dark:text-zinc-400 text-sm mt-1">
-                  <div className="flex items-center gap-1.5 font-semibold text-black dark:text-zinc-300">
-                    <Building2 className="w-4 h-4 text-black/70 dark:text-blue-400" />
+                <h3 className="text-xl font-bold text-fam-text mt-2 font-display">{exp.role}</h3>
+                <div className="flex flex-wrap items-center gap-3 text-fam-muted text-sm mt-1">
+                  <div className="flex items-center gap-1.5 font-semibold text-fam-text dark:text-fam-muted">
+                    <Building2 className="w-4 h-4 text-fam-muted dark:text-fam-accent" />
                     <span>{exp.company}</span>
                   </div>
                   <span>•</span>
-                  <div className="flex items-center gap-1.5 text-black/70 dark:text-zinc-400 text-xs font-mono">
-                    <MapPin className="w-3.5 h-3.5 text-black/50 dark:text-zinc-500" />
+                  <div className="flex items-center gap-1.5 text-fam-muted text-xs font-mono">
+                    <MapPin className="w-3.5 h-3.5 text-fam-muted/70 dark:text-fam-muted" />
                     <span>{exp.location}</span>
                   </div>
                 </div>
               </div>
 
-              <div className="flex items-center gap-2 text-xs font-mono text-black dark:text-zinc-400 bg-black/5 dark:bg-zinc-900 px-3 py-1.5 rounded-lg border border-black/10 dark:border-zinc-700 w-max">
-                <Calendar className="w-3.5 h-3.5 text-black/70 dark:text-blue-400" />
+              <div className="flex items-center gap-2 text-xs font-mono text-fam-text dark:text-fam-muted bg-fam-surface-2 px-3 py-1.5 rounded-lg border border-fam-line w-max">
+                <Calendar className="w-3.5 h-3.5 text-fam-muted dark:text-fam-accent" />
                 <span>{exp.period}</span>
               </div>
             </div>
 
             {/* Role Description */}
-            <p className="text-black/80 dark:text-zinc-300 text-sm leading-relaxed font-medium">
+            <p className="text-fam-muted text-sm leading-relaxed font-medium">
               {exp.description}
             </p>
 
             {/* Key Achievements Bullet points */}
             <div className="space-y-3">
-              <h4 className="text-xs font-mono font-semibold text-black/60 dark:text-zinc-400 uppercase tracking-wider">Key Achievements</h4>
+              <h4 className="text-xs font-mono font-semibold text-fam-muted/70 dark:text-fam-muted uppercase tracking-wider">Key Achievements</h4>
               <ul className="grid grid-cols-1 gap-2.5">
                 {exp.achievements.map((item, itemIdx) => (
-                  <li key={itemIdx} className="flex items-start gap-3 text-sm text-black/80 dark:text-zinc-300 font-medium">
-                    <CheckCircle2 className="w-4 h-4 text-black/50 dark:text-blue-400 flex-shrink-0 mt-0.5" />
+                  <li key={itemIdx} className="flex items-start gap-3 text-sm text-fam-muted font-medium">
+                    <CheckCircle2 className="w-4 h-4 text-fam-muted/70 dark:text-fam-accent flex-shrink-0 mt-0.5" />
                     <span className="leading-snug">{item}</span>
                   </li>
                 ))}
@@ -326,7 +327,7 @@ const ExperienceCard: React.FC<{ exp: ExperienceItem; idx: number }> = ({ exp, i
               {exp.skills.map((skill) => (
                 <span
                   key={skill}
-                  className="px-2.5 py-1 text-xs font-mono rounded-md bg-black/5 dark:bg-zinc-800 text-black dark:text-zinc-200 border border-black/10 dark:border-zinc-700"
+                  className="px-2.5 py-1 text-xs font-mono rounded-md bg-fam-surface-2 text-fam-text border border-fam-line"
                 >
                   {skill}
                 </span>
@@ -373,20 +374,21 @@ export const Experience: React.FC = () => {
   ];
 
   return (
-    <section id="experience" className="py-20 border-t border-zinc-900">
+    <section id="experience" className="py-20 md:py-28 border-t border-fam-line">
       <div className="space-y-16">
         {/* Section Header with 3D Resume Card */}
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-8 pt-4 pb-2">
           <div className="space-y-4 max-w-xl">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-500/10 border border-blue-500/20 text-xs font-mono text-blue-400">
+            <div data-reveal="up" className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-fam-accent/10 border border-fam-accent/20 text-xs font-mono text-fam-accent">
               <Briefcase className="w-3.5 h-3.5" />
               <span>Work history</span>
             </div>
-            <h2 className="text-3xl sm:text-4xl font-display font-bold text-white tracking-tight">
-              Professional <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-indigo-400">Experience</span>
+            <h2 data-reveal="words" className="text-4xl sm:text-5xl font-display font-extrabold text-fam-text tracking-tight">
+              <Words text="Professional" />{' '}
+              <Words text="Experience" start={1} className="text-transparent bg-clip-text bg-gradient-to-r from-fam-accent-hi to-fam-accent" />
             </h2>
-            <p className="text-zinc-400 text-base leading-relaxed">
-              Software Development Engineer at <strong className="text-zinc-200 font-semibold">aNquest Media</strong> building production CRM, EMR, and HRMS products alongside communication API integrations.
+            <p data-reveal="up" style={{ '--rd': '0.3s' } as React.CSSProperties} className="text-fam-muted text-base leading-relaxed">
+              Software Development Engineer at <strong className="text-fam-text font-semibold">aNquest Media</strong> building production CRM, EMR, and HRMS products alongside communication API integrations.
             </p>
           </div>
 
@@ -418,30 +420,30 @@ export const Experience: React.FC = () => {
                 <div className="Btn cursor-default flex-shrink-0" style={{ transform: 'scale(0.85)', transformOrigin: 'left center' }}>
                   <div className="BG bg-blue" />
                   <div className="svgContainer">
-                    <Server className="w-5 h-5 text-zinc-800 dark:text-white" />
+                    <Server className="w-5 h-5 text-fam-text" />
                   </div>
                 </div>
-                <span className="text-[9px] font-mono font-bold tracking-widest text-blue-400 bg-blue-500/10 px-2 py-0.5 rounded-full border border-blue-500/20">
+                <span className="text-[9px] font-mono font-bold tracking-widest text-fam-accent bg-fam-accent/10 px-2 py-0.5 rounded-full border border-fam-accent/20">
                   01 · Work products
                 </span>
               </div>
               <div>
-                <h3 className="text-base font-bold font-display text-white tracking-tight">CRM, EMR & HRMS Systems</h3>
-                <p className="text-[11px] text-zinc-300 leading-relaxed mt-1">
+                <h3 className="text-base font-bold font-display text-fam-text tracking-tight">CRM, EMR & HRMS Systems</h3>
+                <p className="text-[11px] text-fam-muted leading-relaxed mt-1">
                   Building full-stack products for lead, patient, and HR workflows at aNquest Media.
                 </p>
               </div>
               <div className="flex flex-wrap gap-1 pt-1">
                 {['CRM', 'EMR', 'HRMS', 'REST APIs'].map((tag) => (
-                  <span key={tag} className="text-[9px] font-mono px-2 py-0.5 rounded bg-zinc-900/80 border border-white/10 text-zinc-300">
+                  <span key={tag} className="text-[9px] font-mono px-2 py-0.5 rounded bg-fam-surface-2 border border-fam-line text-fam-muted">
                     {tag}
                   </span>
                 ))}
               </div>
             </div>
             <div className="glass-footer">
-              <span className="text-blue-400">aNquest Media</span>
-              <span className="text-xs text-blue-400 transition-transform group-hover:translate-x-1">→</span>
+              <span className="text-fam-accent">aNquest Media</span>
+              <span className="text-xs text-fam-accent transition-transform group-hover:translate-x-1">→</span>
             </div>
           </div>
 
@@ -461,30 +463,30 @@ export const Experience: React.FC = () => {
                 <div className="Btn cursor-default flex-shrink-0" style={{ transform: 'scale(0.85)', transformOrigin: 'left center' }}>
                   <div className="BG bg-emerald" />
                   <div className="svgContainer">
-                    <Cpu className="w-5 h-5 text-zinc-800 dark:text-white" />
+                    <Cpu className="w-5 h-5 text-fam-text" />
                   </div>
                 </div>
-                <span className="text-[9px] font-mono font-bold tracking-widest text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-full border border-emerald-500/20">
+                <span className="text-[9px] font-mono font-bold tracking-widest text-fam-accent bg-fam-accent/10 px-2 py-0.5 rounded-full border border-fam-accent/20">
                   02 · Full stack
                 </span>
               </div>
               <div>
-                <h3 className="text-base font-bold font-display text-white tracking-tight">Full-Stack React & Node</h3>
-                <p className="text-[11px] text-zinc-300 leading-relaxed mt-1">
+                <h3 className="text-base font-bold font-display text-fam-text tracking-tight">Full-Stack React & Node</h3>
+                <p className="text-[11px] text-fam-muted leading-relaxed mt-1">
                   Full-stack features with React.js, TypeScript and Node.js, on Supabase (PostgreSQL) and MongoDB.
                 </p>
               </div>
               <div className="flex flex-wrap gap-1 pt-1">
                 {['React.js', 'TypeScript', 'Node.js', 'Supabase'].map((tag) => (
-                  <span key={tag} className="text-[9px] font-mono px-2 py-0.5 rounded bg-zinc-900/80 border border-white/10 text-zinc-300">
+                  <span key={tag} className="text-[9px] font-mono px-2 py-0.5 rounded bg-fam-surface-2 border border-fam-line text-fam-muted">
                     {tag}
                   </span>
                 ))}
               </div>
             </div>
             <div className="glass-footer">
-              <span className="text-emerald-400">Web apps & APIs</span>
-              <span className="text-xs text-emerald-400 transition-transform group-hover:translate-x-1">→</span>
+              <span className="text-fam-accent">Web apps & APIs</span>
+              <span className="text-xs text-fam-accent transition-transform group-hover:translate-x-1">→</span>
             </div>
           </div>
 
@@ -504,30 +506,30 @@ export const Experience: React.FC = () => {
                 <div className="Btn cursor-default flex-shrink-0" style={{ transform: 'scale(0.85)', transformOrigin: 'left center' }}>
                   <div className="BG bg-purple" />
                   <div className="svgContainer">
-                    <Code className="w-5 h-5 text-zinc-800 dark:text-white" />
+                    <Code className="w-5 h-5 text-fam-text" />
                   </div>
                 </div>
-                <span className="text-[9px] font-mono font-bold tracking-widest text-purple-400 bg-purple-500/10 px-2 py-0.5 rounded-full border border-purple-500/20">
+                <span className="text-[9px] font-mono font-bold tracking-widest text-fam-accent bg-fam-accent/10 px-2 py-0.5 rounded-full border border-fam-accent/20">
                   03 · AI & voice
                 </span>
               </div>
               <div>
-                <h3 className="text-base font-bold font-display text-white tracking-tight">AI Voice & Communication</h3>
-                <p className="text-[11px] text-zinc-300 leading-relaxed mt-1">
+                <h3 className="text-base font-bold font-display text-fam-text tracking-tight">AI Voice & Communication</h3>
+                <p className="text-[11px] text-fam-muted leading-relaxed mt-1">
                   AI voice calling with OpenAI, Sarvam AI and LiveKit, plus Vobiz calling and WhatsApp automation.
                 </p>
               </div>
               <div className="flex flex-wrap gap-1 pt-1">
                 {['OpenAI', 'Sarvam AI', 'LiveKit', 'WhatsApp API'].map((tag) => (
-                  <span key={tag} className="text-[9px] font-mono px-2 py-0.5 rounded bg-zinc-900/80 border border-white/10 text-zinc-300">
+                  <span key={tag} className="text-[9px] font-mono px-2 py-0.5 rounded bg-fam-surface-2 border border-fam-line text-fam-muted">
                     {tag}
                   </span>
                 ))}
               </div>
             </div>
             <div className="glass-footer">
-              <span className="text-purple-400">Voice & messaging</span>
-              <span className="text-xs text-purple-400 transition-transform group-hover:translate-x-1">→</span>
+              <span className="text-fam-accent">Voice & messaging</span>
+              <span className="text-xs text-fam-accent transition-transform group-hover:translate-x-1">→</span>
             </div>
           </div>
         </div>
@@ -535,11 +537,11 @@ export const Experience: React.FC = () => {
         {/* Editorial Timeline */}
         <div className="space-y-8">
           <div className="flex items-center gap-3">
-            <Briefcase className="w-5 h-5 text-blue-400" />
-            <h3 className="text-2xl font-bold font-display text-white">Work Experience</h3>
+            <Briefcase className="w-5 h-5 text-fam-accent" />
+            <h3 className="text-2xl font-bold font-display text-fam-text">Work Experience</h3>
           </div>
 
-          <div className="relative border-l-2 border-zinc-800/80 ml-3 md:ml-6 space-y-12 pl-6 md:pl-10">
+          <div className="relative border-l-2 border-fam-line ml-3 md:ml-6 space-y-12 pl-6 md:pl-10">
             {experiences.map((exp, idx) => (
               <ExperienceCard key={idx} exp={exp} idx={idx} />
             ))}

@@ -19,11 +19,11 @@ export const ResumeCard: React.FC<ResumeCardProps> = ({
       {/* From Uiverse.io by Javierrocadev */}
       <div className="resume-3d-card group">
         {/* Monogram & Title */}
-        <div className="text-gray-50 relative z-20">
-          <span className="font-display font-extrabold text-5xl tracking-tight leading-none text-white block">
+        <div className="text-fam-text relative z-20">
+          <span className="font-display font-extrabold text-5xl tracking-tight leading-none text-fam-text block">
             {nameMonogram}
           </span>
-          <p className="text-xs font-mono font-medium text-sky-200 mt-1 tracking-wide">
+          <p className="text-xs font-mono font-medium text-fam-accent-hi mt-1 tracking-wide">
             {role}
           </p>
         </div>
@@ -49,7 +49,7 @@ export const ResumeCard: React.FC<ResumeCardProps> = ({
         <svg
           viewBox="0 0 64 64"
           xmlns="http://www.w3.org/2000/svg"
-          className="resume-avatar-svg fill-gray-50 stroke-sky-950"
+          className="resume-avatar-svg fill-gray-50 stroke-fam-bg"
         >
           <path
             strokeWidth="5"
@@ -63,7 +63,7 @@ export const ResumeCard: React.FC<ResumeCardProps> = ({
         <svg
           viewBox="0 0 64 64"
           xmlns="http://www.w3.org/2000/svg"
-          className="resume-avatar-svg fill-gray-50 stroke-sky-700"
+          className="resume-avatar-svg fill-gray-50 stroke-fam-accent"
         >
           <path
             strokeWidth="2"

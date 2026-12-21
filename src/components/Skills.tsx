@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
+import { Words } from '@/components/ui/Words';
 import { motion, AnimatePresence } from 'framer-motion';
+import { gridStagger, riseItem, reflow } from '@/lib/motionVariants';
 import { Code2, Server, Database, Smartphone, Cloud, AudioLines, Sparkles, CheckCircle2, Terminal, RotateCw, LayoutGrid } from 'lucide-react';
 import { GlassIcons, GlassIconsItem } from '@/components/ui/glass-icons';
 
@@ -21,49 +23,49 @@ export const Skills: React.FC = () => {
 
   const glassItems: GlassIconsItem[] = [
     {
-      icon: <LayoutGrid className="w-6 h-6 text-white" />,
+      icon: <LayoutGrid className="w-6 h-6 text-fam-text" />,
       color: 'slate',
       label: 'All',
       active: selectedCategory === 'All',
       onClick: () => setSelectedCategory('All')
     },
     {
-      icon: <Terminal className="w-6 h-6 text-white" />,
+      icon: <Terminal className="w-6 h-6 text-fam-text" />,
       color: 'blue',
       label: 'Languages',
       active: selectedCategory === 'Languages',
       onClick: () => setSelectedCategory('Languages')
     },
     {
-      icon: <Smartphone className="w-6 h-6 text-white" />,
+      icon: <Smartphone className="w-6 h-6 text-fam-text" />,
       color: 'purple',
       label: 'Frontend & Mobile',
       active: selectedCategory === 'Frontend & Mobile',
       onClick: () => setSelectedCategory('Frontend & Mobile')
     },
     {
-      icon: <Server className="w-6 h-6 text-white" />,
+      icon: <Server className="w-6 h-6 text-fam-text" />,
       color: 'green',
       label: 'Backend',
       active: selectedCategory === 'Backend',
       onClick: () => setSelectedCategory('Backend')
     },
     {
-      icon: <Database className="w-6 h-6 text-white" />,
+      icon: <Database className="w-6 h-6 text-fam-text" />,
       color: 'orange',
       label: 'Databases',
       active: selectedCategory === 'Database',
       onClick: () => setSelectedCategory('Database')
     },
     {
-      icon: <AudioLines className="w-6 h-6 text-white" />,
+      icon: <AudioLines className="w-6 h-6 text-fam-text" />,
       color: 'red',
       label: 'AI & Voice',
       active: selectedCategory === 'AI & Voice',
       onClick: () => setSelectedCategory('AI & Voice')
     },
     {
-      icon: <Cloud className="w-6 h-6 text-white" />,
+      icon: <Cloud className="w-6 h-6 text-fam-text" />,
       color: 'indigo',
       label: 'Cloud & Tools',
       active: selectedCategory === 'Cloud & Tools',
@@ -75,9 +77,9 @@ export const Skills: React.FC = () => {
     {
       title: 'Languages',
       category: 'Languages',
-      icon: <Code2 className="w-5 h-5 text-zinc-800 dark:text-white" />,
-      topBorderClass: 'border-t-2 border-t-blue-500',
-      badgeBg: 'bg-blue-500/10 text-blue-400 border-blue-500/20',
+      icon: <Code2 className="w-5 h-5 text-fam-text" />,
+      topBorderClass: 'border-t-2 border-t-fam-accent',
+      badgeBg: 'bg-fam-accent/10 text-fam-accent border-fam-accent/20',
       bgClass: 'bg-blue',
       description: 'The languages behind my web, mobile and backend work.',
       skills: [
@@ -90,9 +92,9 @@ export const Skills: React.FC = () => {
     {
       title: 'Frontend & Mobile',
       category: 'Frontend & Mobile',
-      icon: <Smartphone className="w-5 h-5 text-zinc-800 dark:text-white" />,
-      topBorderClass: 'border-t-2 border-t-purple-500',
-      badgeBg: 'bg-purple-500/10 text-purple-400 border-purple-500/20',
+      icon: <Smartphone className="w-5 h-5 text-fam-text" />,
+      topBorderClass: 'border-t-2 border-t-fam-accent',
+      badgeBg: 'bg-fam-accent/10 text-fam-accent border-fam-accent/20',
       bgClass: 'bg-purple',
       description: 'Responsive web apps and cross-platform mobile apps.',
       skills: [
@@ -109,9 +111,9 @@ export const Skills: React.FC = () => {
     {
       title: 'Backend',
       category: 'Backend',
-      icon: <Server className="w-5 h-5 text-zinc-800 dark:text-white" />,
-      topBorderClass: 'border-t-2 border-t-emerald-500',
-      badgeBg: 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20',
+      icon: <Server className="w-5 h-5 text-fam-text" />,
+      topBorderClass: 'border-t-2 border-t-fam-accent',
+      badgeBg: 'bg-fam-accent/10 text-fam-accent border-fam-accent/20',
       bgClass: 'bg-emerald',
       description: 'Node.js services, REST APIs and webhooks.',
       skills: [
@@ -125,9 +127,9 @@ export const Skills: React.FC = () => {
     {
       title: 'Databases',
       category: 'Database',
-      icon: <Database className="w-5 h-5 text-zinc-800 dark:text-white" />,
-      topBorderClass: 'border-t-2 border-t-amber-500',
-      badgeBg: 'bg-amber-500/10 text-amber-400 border-amber-500/20',
+      icon: <Database className="w-5 h-5 text-fam-text" />,
+      topBorderClass: 'border-t-2 border-t-fam-accent',
+      badgeBg: 'bg-fam-accent/10 text-fam-accent border-fam-accent/20',
       bgClass: 'bg-amber',
       description: 'Relational and NoSQL schema design for the products I build.',
       skills: [
@@ -141,9 +143,9 @@ export const Skills: React.FC = () => {
     {
       title: 'AI & Voice',
       category: 'AI & Voice',
-      icon: <AudioLines className="w-5 h-5 text-zinc-800 dark:text-white" />,
-      topBorderClass: 'border-t-2 border-t-rose-500',
-      badgeBg: 'bg-rose-500/10 text-rose-400 border-rose-500/20',
+      icon: <AudioLines className="w-5 h-5 text-fam-text" />,
+      topBorderClass: 'border-t-2 border-t-fam-accent',
+      badgeBg: 'bg-fam-accent/10 text-fam-accent border-fam-accent/20',
       bgClass: 'bg-rose',
       description: 'AI voice calling, telephony and WhatsApp messaging.',
       skills: [
@@ -157,9 +159,9 @@ export const Skills: React.FC = () => {
     {
       title: 'Cloud & Tools',
       category: 'Cloud & Tools',
-      icon: <Cloud className="w-5 h-5 text-zinc-800 dark:text-white" />,
-      topBorderClass: 'border-t-2 border-t-cyan-500',
-      badgeBg: 'bg-cyan-500/10 text-cyan-400 border-cyan-500/20',
+      icon: <Cloud className="w-5 h-5 text-fam-text" />,
+      topBorderClass: 'border-t-2 border-t-fam-accent',
+      badgeBg: 'bg-fam-accent/10 text-fam-accent border-fam-accent/20',
       bgClass: 'bg-cyan',
       description: 'Cloud, version control, deployment, and agile teamwork.',
       skills: [
@@ -182,21 +184,22 @@ export const Skills: React.FC = () => {
   };
 
   return (
-    <section id="skills" className="py-24 border-t border-zinc-200 dark:border-zinc-900/80 relative">
+    <section id="skills" className="py-20 md:py-28 border-t border-fam-line relative">
       {/* Background radial highlight */}
       <div className="absolute top-1/3 left-0 w-[400px] h-[250px] glow-orb glow-emerald rounded-full pointer-events-none -z-10" />
 
       <div className="space-y-12">
         {/* Header */}
         <div className="space-y-4">
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-amber-500/10 border border-amber-500/20 text-xs font-mono text-amber-600 dark:text-amber-400">
-            <Sparkles className="w-4 h-4 text-amber-600 dark:text-amber-400" />
+          <div data-reveal="up" className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-fam-accent/10 border border-fam-accent/20 text-xs font-mono text-fam-accent">
+            <Sparkles className="w-4 h-4 text-fam-accent" />
             <span>6 skill groups</span>
           </div>
-          <h2 className="text-4xl sm:text-5xl font-display font-extrabold text-zinc-900 dark:text-white tracking-tight">
-            Tech <span className="text-gradient-emerald">Stack</span>
+          <h2 data-reveal="words" className="text-4xl sm:text-5xl font-display font-extrabold text-fam-text tracking-tight">
+            <Words text="Tech" />{' '}
+              <Words text="Stack" start={1} className="text-gradient-emerald" />
           </h2>
-          <p className="text-zinc-600 dark:text-zinc-300 max-w-2xl text-base leading-relaxed">
+          <p data-reveal="up" style={{ '--rd': '0.3s' } as React.CSSProperties} className="text-fam-muted max-w-2xl text-base leading-relaxed">
             Pick a group below to filter. Hover or tap a card to see the tools in it.
           </p>
         </div>
@@ -207,18 +210,24 @@ export const Skills: React.FC = () => {
         </div>
 
         {/* Uiverse.io Flip Cards Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-          <AnimatePresence mode="sync">
-            {filteredCategories.map((cat, idx) => {
+        <motion.div
+          className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8"
+          variants={gridStagger}
+          initial="hidden"
+          whileInView="show"
+          viewport={{ once: true, amount: 0.12 }}
+        >
+          <AnimatePresence mode="popLayout">
+            {filteredCategories.map((cat) => {
               const isFlipped = flippedCardTitle === cat.title;
 
               return (
                 <motion.div
                   key={cat.title}
-                  initial={{ opacity: 0, y: 18 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -10 }}
-                  transition={{ duration: 0.35, delay: idx * 0.05, ease: [0.25, 1, 0.5, 1] }}
+                  layout="position"
+                  variants={riseItem}
+                  exit="exit"
+                  transition={reflow}
                 >
                   <div
                     className={`flip-card ${isFlipped ? 'flipped' : ''}`}
@@ -241,23 +250,23 @@ export const Skills: React.FC = () => {
                           </div>
 
                           {/* HEADING */}
-                          <h3 className="title text-left text-zinc-900 dark:text-white font-display pt-2 text-xl font-bold tracking-tight">
+                          <h3 className="title text-left text-fam-text font-display pt-2 text-xl font-bold tracking-tight">
                             {cat.title}
                           </h3>
 
                           {/* SUB-HEADING / DESCRIPTION */}
-                          <p className="text-xs text-zinc-600 dark:text-zinc-300 leading-relaxed pt-1">
+                          <p className="text-xs text-fam-muted leading-relaxed pt-1">
                             {cat.description}
                           </p>
                         </div>
 
                         {/* CARD FRONT FOOTER HINT */}
-                        <div className="pt-4 border-t border-zinc-200 dark:border-zinc-800/80 flex items-center justify-between text-xs font-mono text-zinc-500 dark:text-zinc-400">
-                          <span className="flex items-center gap-1.5 text-blue-600 dark:text-blue-400 font-medium">
-                            <RotateCw className="w-3.5 h-3.5 animate-spin-slow text-blue-600 dark:text-blue-400" />
+                        <div className="pt-4 border-t border-fam-line flex items-center justify-between text-xs font-mono text-fam-muted">
+                          <span className="flex items-center gap-1.5 text-fam-accent font-medium">
+                            <RotateCw className="w-3.5 h-3.5 animate-spin-slow text-fam-accent" />
                             Hover to see tools
                           </span>
-                          <span className="text-[10px] text-zinc-500 font-mono">Flip ➔</span>
+                          <span className="text-[10px] text-fam-muted font-mono">Flip ➔</span>
                         </div>
                       </div>
 
@@ -265,7 +274,7 @@ export const Skills: React.FC = () => {
                       <div className={`flip-card-back ${cat.topBorderClass}`}>
                         <div className="space-y-3 flex-1 flex flex-col justify-between overflow-hidden">
                           <div>
-                            <div className="flex items-center justify-between mb-3 border-b border-zinc-200 dark:border-zinc-800/80 pb-2.5">
+                            <div className="flex items-center justify-between mb-3 border-b border-fam-line pb-2.5">
                               <div className="flex items-center gap-2.5">
                                 <div className="Btn cursor-default flex-shrink-0" style={{ transform: 'scale(0.75)', transformOrigin: 'left center' }}>
                                   <div className={`BG ${cat.bgClass}`} />
@@ -273,7 +282,7 @@ export const Skills: React.FC = () => {
                                     {cat.icon}
                                   </div>
                                 </div>
-                                <h3 className="text-sm font-bold text-zinc-900 dark:text-white font-display">
+                                <h3 className="text-sm font-bold text-fam-text font-display">
                                   {cat.title}
                                 </h3>
                               </div>
@@ -289,16 +298,16 @@ export const Skills: React.FC = () => {
                                   key={i}
                                   className={`flex items-center justify-between p-2 rounded-lg text-xs font-mono transition-colors ${
                                     skill.highlight 
-                                      ? 'bg-zinc-100 dark:bg-zinc-800/80 text-zinc-900 dark:text-zinc-100 border border-zinc-200 dark:border-zinc-700/50' 
-                                      : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-300'
+                                      ? 'bg-fam-surface-2 text-fam-text border border-fam-line' 
+                                      : 'text-fam-muted hover:text-fam-text dark:hover:text-fam-muted'
                                   }`}
                                 >
                                   <div className="flex items-center gap-2">
-                                    <CheckCircle2 className="w-3.5 h-3.5 text-blue-500 dark:text-blue-400 shrink-0" />
+                                    <CheckCircle2 className="w-3.5 h-3.5 text-fam-accent shrink-0" />
                                     <span>{skill.name}</span>
                                   </div>
                                   {skill.level && (
-                                    <span className="text-[9px] text-zinc-600 dark:text-zinc-300 bg-white dark:bg-zinc-900 px-2.5 py-0.5 rounded-md border border-zinc-200 dark:border-zinc-700 font-sans font-medium">
+                                    <span className="text-[9px] text-fam-muted bg-fam-surface-2 px-2.5 py-0.5 rounded-md border border-fam-line font-sans font-medium">
                                       {skill.level}
                                     </span>
                                   )}
@@ -308,12 +317,12 @@ export const Skills: React.FC = () => {
                           </div>
 
                           {/* CARD BACK FOOTER */}
-                          <div className="pt-2 border-t border-zinc-200 dark:border-zinc-800/80 flex items-center justify-between text-xs font-mono text-zinc-500 dark:text-zinc-400">
-                            <span className="flex items-center gap-1.5 text-emerald-600 dark:text-emerald-400 font-medium">
-                              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+                          <div className="pt-2 border-t border-fam-line flex items-center justify-between text-xs font-mono text-fam-muted">
+                            <span className="flex items-center gap-1.5 text-fam-accent font-medium">
+                              <CheckCircle2 className="w-3.5 h-3.5 text-fam-accent" />
                               Tools
                             </span>
-                            <span className="text-[10px] text-zinc-500 font-mono">Back ↩</span>
+                            <span className="text-[10px] text-fam-muted font-mono">Back ↩</span>
                           </div>
                         </div>
                       </div>
@@ -323,7 +332,7 @@ export const Skills: React.FC = () => {
               );
             })}
           </AnimatePresence>
-        </div>
+        </motion.div>
       </div>
     </section>
   );

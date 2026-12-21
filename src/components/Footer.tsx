@@ -10,12 +10,12 @@ export const Footer: React.FC = () => {
   };
 
   return (
-    <footer className="site-footer border-t border-zinc-900 bg-zinc-950/90 pt-16 pb-12 relative overflow-hidden">
+    <footer className="site-footer border-t border-fam-line bg-fam-surface-2 pt-16 pb-12 relative overflow-hidden">
       {/* Top Gradient Divider Line */}
-      <div className="absolute top-0 left-0 right-0 h-[1px] bg-gradient-to-r from-transparent via-[rgba(197,164,118,0.45)] to-transparent" />
+      <div className="absolute top-0 left-0 right-0 h-[1px] bg-gradient-to-r from-transparent via-fam-accent/45 to-transparent" />
 
       {/* Visual background ambient glow */}
-      <div className="absolute bottom-0 left-1/2 -translate-x-1/2 w-[600px] h-[180px] glow-orb glow-blue pointer-events-none -z-10" />
+      <div className="absolute bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[600px] h-[180px] glow-orb glow-blue pointer-events-none -z-10" />
 
       <div className="max-w-6xl mx-auto px-4 md:px-6 space-y-12">
         {/* Top Grid */}
@@ -28,35 +28,35 @@ export const Footer: React.FC = () => {
                 alt="AR Logo" 
                 className="w-[3.2rem] h-[3.2rem] object-contain drop-shadow-[0_4px_10px_rgba(0,0,0,0.4)]"
               />
-              <span className="font-display font-extrabold text-[1.4rem] tracking-tight text-white">
+              <span className="font-display font-extrabold text-[1.4rem] tracking-tight text-fam-text">
                 Ayush Raj
               </span>
             </div>
-            <p className="text-zinc-300 text-sm max-w-sm leading-relaxed">
+            <p className="text-fam-muted text-sm max-w-sm leading-relaxed">
               Software Development Engineer and full-stack developer building MERN platforms, React Native solutions, and CRM, EMR, and HRMS products.
             </p>
-            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-zinc-900/90 border border-zinc-800 text-xs font-mono text-zinc-300 shadow-sm">
-              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-fam-surface-2 border border-fam-line text-xs font-mono text-fam-muted shadow-sm">
+              <span className="w-2 h-2 rounded-full bg-fam-accent animate-pulse" />
               <span>Greater Noida, UP, India • Open to remote work</span>
             </div>
           </div>
 
           {/* Quick Navigation Links */}
           <div className="md:col-span-3 space-y-3">
-            <div className="text-xs font-mono font-semibold text-zinc-400 uppercase tracking-wider">Navigation</div>
-            <ul className="space-y-2 text-sm text-zinc-300 font-medium">
-              <li><a href="#hero" className="hover:text-blue-400 transition-colors">Home</a></li>
-              <li><a href="#experience" className="hover:text-blue-400 transition-colors">Experience</a></li>
-              <li><a href="#projects" className="hover:text-blue-400 transition-colors">Projects</a></li>
-              <li><a href="#skills" className="hover:text-blue-400 transition-colors">Skills</a></li>
-              <li><a href="#education" className="hover:text-blue-400 transition-colors">Education</a></li>
-              <li><a href="#contact" className="hover:text-blue-400 transition-colors">Contact</a></li>
+            <div className="text-xs font-mono font-semibold text-fam-muted uppercase tracking-wider">Navigation</div>
+            <ul className="space-y-2 text-sm text-fam-muted font-medium">
+              <li><a href="#hero" className="hover:text-fam-accent transition-colors">Home</a></li>
+              <li><a href="#experience" className="hover:text-fam-accent transition-colors">Experience</a></li>
+              <li><a href="#projects" className="hover:text-fam-accent transition-colors">Projects</a></li>
+              <li><a href="#skills" className="hover:text-fam-accent transition-colors">Skills</a></li>
+              <li><a href="#education" className="hover:text-fam-accent transition-colors">Education</a></li>
+              <li><a href="#contact" className="hover:text-fam-accent transition-colors">Contact</a></li>
             </ul>
           </div>
 
           {/* Social & Connect */}
           <div className="md:col-span-4 space-y-4">
-            <div className="text-xs font-mono font-semibold text-zinc-400 uppercase tracking-wider">Connect</div>
+            <div className="text-xs font-mono font-semibold text-fam-muted uppercase tracking-wider">Connect</div>
             
             {/* Uiverse Rotating Gradient Social Buttons */}
             <div className="pt-1 pb-2">
@@ -68,26 +68,26 @@ export const Footer: React.FC = () => {
                 href="https://github.com/ThakurAyushRaj"
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex items-center gap-3 p-3 rounded-xl bg-zinc-900/60 hover:bg-zinc-900 border border-zinc-800/80 text-xs font-mono text-zinc-300 hover:text-white transition-all w-max min-h-[42px]"
+                className="inline-flex items-center gap-3 p-3 rounded-xl bg-fam-surface-2 hover:bg-fam-surface-2 border border-fam-line text-xs font-mono text-fam-muted hover:text-fam-text transition-colors w-max min-h-[42px]"
               >
-                <Github className="w-4 h-4 text-purple-400" />
+                <Github className="w-4 h-4 text-fam-accent" />
                 <span>github.com/ThakurAyushRaj</span>
               </a>
 
               <a
                 href="mailto:rajayush226@gmail.com"
-                className="inline-flex items-center gap-3 p-3 rounded-xl bg-zinc-900/60 hover:bg-zinc-900 border border-zinc-800/80 text-xs font-mono text-zinc-300 hover:text-white transition-all w-max min-h-[42px]"
+                className="inline-flex items-center gap-3 p-3 rounded-xl bg-fam-surface-2 hover:bg-fam-surface-2 border border-fam-line text-xs font-mono text-fam-muted hover:text-fam-text transition-colors w-max min-h-[42px]"
               >
-                <Mail className="w-4 h-4 text-cyan-400" />
+                <Mail className="w-4 h-4 text-fam-accent" />
                 <span>rajayush226@gmail.com</span>
               </a>
 
               <a
                 href="/Ayush_Raj_CV.pdf"
                 download="Ayush_Raj_CV.pdf"
-                className="inline-flex items-center gap-3 p-3 rounded-xl bg-zinc-900/60 hover:bg-zinc-900 border border-zinc-800/80 text-xs font-mono text-zinc-300 hover:text-white transition-all w-max min-h-[42px]"
+                className="inline-flex items-center gap-3 p-3 rounded-xl bg-fam-surface-2 hover:bg-fam-surface-2 border border-fam-line text-xs font-mono text-fam-muted hover:text-fam-text transition-colors w-max min-h-[42px]"
               >
-                <FileText className="w-4 h-4 text-emerald-400" />
+                <FileText className="w-4 h-4 text-fam-accent" />
                 <span>Download resume</span>
               </a>
             </div>
@@ -95,7 +95,7 @@ export const Footer: React.FC = () => {
         </div>
 
         {/* Bottom Bar */}
-        <div className="pt-8 border-t border-zinc-900 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs font-mono text-zinc-400">
+        <div className="pt-8 border-t border-fam-line flex flex-col sm:flex-row items-center justify-between gap-4 text-xs font-mono text-fam-muted">
           <p>© {new Date().getFullYear()} Ayush Raj. Engineered with React, TypeScript & Tailwind CSS.</p>
 
           <CreepyButton

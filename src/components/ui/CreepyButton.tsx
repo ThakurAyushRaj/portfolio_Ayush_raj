@@ -28,6 +28,7 @@ export type CreepyButtonProps = LinkProps | ButtonProps;
 // wide button (like a full-width submit) far over the content around it.
 const LIFT_PX = 30;
 const MAX_TILT_DEG = 12;
+const MAGNET_PX = 5;
 
 export function CreepyButton(props: CreepyButtonProps) {
   const { children, className = '', coverClassName = '', variant = 'solid', ...rest } = props;
@@ -46,6 +47,12 @@ export function CreepyButton(props: CreepyButtonProps) {
     const root = rootRef.current;
     const eyes = eyesRef.current;
     if (!root || !eyes) return;
+    // Magnetic pull: the button leans a few px toward the cursor.
+    const box = root.getBoundingClientRect();
+    const mx = ((clientX - (box.left + box.width / 2)) / box.width) * MAGNET_PX * 2;
+    const my = ((clientY - (box.top + box.height / 2)) / box.height) * MAGNET_PX * 2;
+    root.style.setProperty('--cb-mx', `${mx.toFixed(1)}px`);
+    root.style.setProperty('--cb-my', `${my.toFixed(1)}px`);
     const rect = eyes.getBoundingClientRect();
     const dx = clientX - (rect.left + rect.width / 2);
     const dy = clientY - (rect.top + rect.height / 2);
@@ -58,8 +65,12 @@ export function CreepyButton(props: CreepyButtonProps) {
   };
 
   const resetEyes = () => {
-    rootRef.current?.style.setProperty('--cb-px', '0');
-    rootRef.current?.style.setProperty('--cb-py', '0');
+    const style = rootRef.current?.style;
+    if (!style) return;
+    style.setProperty('--cb-px', '0');
+    style.setProperty('--cb-py', '0');
+    style.setProperty('--cb-mx', '0px');
+    style.setProperty('--cb-my', '0px');
   };
 
   const handlers = {

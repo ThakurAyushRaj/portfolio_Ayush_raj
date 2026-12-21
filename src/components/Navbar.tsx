@@ -127,9 +127,9 @@ export const Navbar: React.FC<NavbarProps> = ({
 
   return (
     <header
-      className={`fixed top-0 left-0 right-0 z-40 transition-all duration-300 ${
+      className={`fixed top-0 left-0 right-0 z-40 transition-[padding,background-color,border-color,box-shadow] duration-300 ${
         isScrolled
-          ? 'bg-zinc-950/85 backdrop-blur-md border-b border-zinc-800/80 shadow-lg py-2.5'
+          ? 'bg-fam-bg/90 backdrop-blur-md border-b border-fam-line shadow-lg py-2.5'
           : 'bg-transparent py-4 border-b border-transparent'
       }`}
     >
@@ -141,7 +141,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             e.preventDefault();
             smoothScrollTo(0);
           }}
-          className="flex items-center gap-3 group text-zinc-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500 rounded-lg p-1"
+          className="flex items-center gap-3 group text-fam-text focus:outline-none focus-visible:ring-2 focus-visible:ring-fam-accent rounded-lg p-1"
           aria-label="Ayush Raj Portfolio Home"
         >
           <img 
@@ -150,7 +150,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             data-brand-logo
             className="w-[2.6rem] h-[2.6rem] min-[400px]:w-[3.2rem] min-[400px]:h-[3.2rem] object-contain group-hover:scale-105 transition-transform drop-shadow-[0_4px_10px_rgba(0,0,0,0.4)]"
           />
-          <span className="font-display font-extrabold text-[1.15rem] min-[400px]:text-[1.4rem] tracking-tight whitespace-nowrap text-white group-hover:opacity-90 transition-opacity">
+          <span className="font-display font-extrabold text-[1.15rem] min-[400px]:text-[1.4rem] tracking-tight whitespace-nowrap text-fam-text group-hover:opacity-90 transition-opacity">
             Ayush Raj
           </span>
         </a>
@@ -248,7 +248,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               aria-label="Open search palette"
               title="Click or press ⌘K to Search"
             >
-              <Search className="w-4 h-4 text-white" />
+              <Search className="w-4 h-4 text-fam-text" />
             </button>
             <input
               placeholder="Search... ⌘K"
@@ -271,7 +271,7 @@ export const Navbar: React.FC<NavbarProps> = ({
           >
             <div className="BG bg-download" />
             <div className="svgContainer">
-              <Download className="w-4 h-4 text-white" />
+              <Download className="w-4 h-4 text-fam-text" />
             </div>
           </a>
 

@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from 'react';
+import { Words } from '@/components/ui/Words';
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
+import { gridStagger, riseItem, reflow } from '@/lib/motionVariants';
 import { Github, Check, ArrowUpRight, AlertTriangle, ShieldCheck, Cpu, Copy, Layers, X, BookOpen, ExternalLink, Smartphone, LayoutGrid, Building2, Bot, Code2 } from 'lucide-react';
 import { GlassIcons, GlassIconsItem } from '@/components/ui/glass-icons';
 import { CreepyButton } from '@/components/ui/CreepyButton';
@@ -151,7 +153,7 @@ const receiptStyles = `
 }
 
 .card-info p {
-  color: #cbd5e1;
+  color: #d8d0c2;
   font-weight: 500;
   font-size: 13px;
   margin: 0;
@@ -229,7 +231,7 @@ const ProjectCard: React.FC<ProjectCardProps> = ({ project, onOpenModal }) => {
               >
                 <div className="BG bg-download" />
                 <div className="svgContainer">
-                  <ExternalLink className="w-4 h-4 text-white" />
+                  <ExternalLink className="w-4 h-4 text-fam-text" />
                 </div>
               </a>
             )}
@@ -244,7 +246,7 @@ const ProjectCard: React.FC<ProjectCardProps> = ({ project, onOpenModal }) => {
             >
               <div className="BG bg-github" />
               <div className="svgContainer">
-                <Github className="w-4 h-4 text-white" />
+                <Github className="w-4 h-4 text-fam-text" />
               </div>
             </a>
           </div>
@@ -818,42 +820,42 @@ export const Projects: React.FC = () => {
 
   const glassItems: GlassIconsItem[] = [
     {
-      icon: <LayoutGrid className="w-6 h-6 text-white" />,
+      icon: <LayoutGrid className="w-6 h-6 text-fam-text" />,
       color: 'slate',
       label: 'All',
       active: activeFilter === 'All',
       onClick: () => setActiveFilter('All')
     },
     {
-      icon: <Building2 className="w-6 h-6 text-white" />,
+      icon: <Building2 className="w-6 h-6 text-fam-text" />,
       color: 'blue',
       label: 'aNquest',
       active: activeFilter === 'aNquest Media',
       onClick: () => setActiveFilter('aNquest Media')
     },
     {
-      icon: <Layers className="w-6 h-6 text-white" />,
+      icon: <Layers className="w-6 h-6 text-fam-text" />,
       color: 'purple',
       label: 'Full Stack',
       active: activeFilter === 'Full Stack',
       onClick: () => setActiveFilter('Full Stack')
     },
     {
-      icon: <Bot className="w-6 h-6 text-white" />,
+      icon: <Bot className="w-6 h-6 text-fam-text" />,
       color: 'green',
       label: 'Automation',
       active: activeFilter === 'Automation',
       onClick: () => setActiveFilter('Automation')
     },
     {
-      icon: <Smartphone className="w-6 h-6 text-white" />,
+      icon: <Smartphone className="w-6 h-6 text-fam-text" />,
       color: 'indigo',
       label: 'Mobile',
       active: activeFilter === 'Mobile App',
       onClick: () => setActiveFilter('Mobile App')
     },
     {
-      icon: <Code2 className="w-6 h-6 text-white" />,
+      icon: <Code2 className="w-6 h-6 text-fam-text" />,
       color: 'orange',
       label: 'Frontend',
       active: activeFilter === 'Frontend',
@@ -862,7 +864,7 @@ export const Projects: React.FC = () => {
   ];
 
   return (
-    <section id="projects" className="py-24 border-t border-zinc-200 dark:border-zinc-900/80 relative">
+    <section id="projects" className="py-20 md:py-28 border-t border-fam-line relative">
       {/* Background ambient radial light */}
       <div className="absolute top-1/2 right-0 w-[500px] h-[350px] glow-orb glow-blue rounded-full pointer-events-none -z-10" />
       <div className="absolute bottom-10 left-10 w-[400px] h-[300px] glow-orb glow-cyan rounded-full pointer-events-none -z-10" />
@@ -871,15 +873,16 @@ export const Projects: React.FC = () => {
         {/* Section Header */}
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
           <div className="space-y-4">
-            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-cyan-500/10 border border-cyan-500/20 text-xs font-mono text-cyan-600 dark:text-cyan-400">
-              <BookOpen className="w-4 h-4 text-cyan-600 dark:text-cyan-400" />
+            <div data-reveal="up" className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-fam-accent/10 border border-fam-accent/20 text-xs font-mono text-fam-accent">
+              <BookOpen className="w-4 h-4 text-fam-accent" />
               <span>12 projects · work and personal</span>
             </div>
-            <h2 className="text-4xl sm:text-5xl font-display font-extrabold text-zinc-900 dark:text-white tracking-tight">
-              Things I've <span className="text-gradient-multi">Built</span>
+            <h2 data-reveal="words" className="text-4xl sm:text-5xl font-display font-extrabold text-fam-text tracking-tight">
+              <Words text="Things I've" />{' '}
+              <Words text="Built" start={2} className="text-gradient-multi" />
             </h2>
-            <p className="text-zinc-600 dark:text-zinc-300 max-w-2xl text-base leading-relaxed">
-              Products I work on at <strong className="text-zinc-900 dark:text-zinc-200 font-semibold">aNquest Media</strong>, plus my own projects: web apps, mobile apps, calling and WhatsApp integrations, and bots.
+            <p data-reveal="up" style={{ '--rd': '0.3s' } as React.CSSProperties} className="text-fam-muted max-w-2xl text-base leading-relaxed">
+              Products I work on at <strong className="text-fam-text font-semibold">aNquest Media</strong>, plus my own projects: web apps, mobile apps, calling and WhatsApp integrations, and bots.
             </p>
           </div>
 
@@ -903,15 +906,21 @@ export const Projects: React.FC = () => {
         </div>
 
         {/* Uiverse 3D Interactive Landscape Book Cards Grid - 3 Per Row */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 justify-items-center pt-4">
-          <AnimatePresence mode="sync">
-            {filteredProjects.map((project, index) => (
+        <motion.div
+          className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 justify-items-center pt-4"
+          variants={gridStagger}
+          initial="hidden"
+          whileInView="show"
+          viewport={{ once: true, amount: 0.12 }}
+        >
+          <AnimatePresence mode="popLayout">
+            {filteredProjects.map((project) => (
               <motion.div
                 key={project.id}
-                initial={{ opacity: 0, y: 18 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -10 }}
-                transition={{ duration: 0.35, delay: index * 0.05, ease: [0.25, 1, 0.5, 1] }}
+                layout="position"
+                variants={riseItem}
+                exit="exit"
+                transition={reflow}
                 className="w-full flex justify-center perspective-[1200px]"
               >
                 <ProjectCard
@@ -923,7 +932,7 @@ export const Projects: React.FC = () => {
               </motion.div>
             ))}
           </AnimatePresence>
-        </div>
+        </motion.div>
       </div>
 
       {/* Detailed Blueprint & Engineering Popup Modal */}

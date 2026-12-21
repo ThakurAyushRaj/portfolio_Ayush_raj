@@ -1,5 +1,6 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, lazy, Suspense } from 'react';
 import { flushSync } from 'react-dom';
+import { MotionConfig } from 'framer-motion';
 import { Navbar } from '@/components/Navbar';
 import { Hero } from '@/components/Hero';
 import { Experience } from '@/components/Experience';
@@ -8,15 +9,40 @@ import { Skills } from '@/components/Skills';
 import { Education } from '@/components/Education';
 import { Contact } from '@/components/Contact';
 import { Footer } from '@/components/Footer';
-import { CommandPalette } from '@/components/CommandPalette';
 import { SplashCursor } from '@/components/ui/SplashCursor';
-import { BrassSculpture } from '@/components/ui/BrassSculpture';
 import { SplashScreen } from '@/components/SplashScreen';
 import { ScrollDial } from '@/components/ui/ScrollDial';
 import { PageGrid } from '@/components/ui/PageGrid';
 import { startSmoothScroll } from '@/lib/smoothScroll';
+import { startMotion } from '@/lib/motion';
+import { TechMarquee } from '@/components/ui/TechMarquee';
 import { startOffscreenSections } from '@/lib/offscreenSections';
 import { runThemeTransition } from '@/lib/themeTransition';
+
+// three.js is the largest library on the page. Loading the sculpture
+// separately lets the splash paint first; the splash already waits for the
+// scene ('scene-settled') before it opens, so nothing is skipped.
+const BrassSculpture = lazy(() =>
+  import('@/components/ui/BrassSculpture').then((m) => ({ default: m.BrassSculpture })),
+);
+
+// Loaded the first time it is opened (Ctrl/Cmd+K or the search button).
+const CommandPalette = lazy(() =>
+  import('@/components/CommandPalette').then((m) => ({ default: m.CommandPalette })),
+);
+
+// The fluid cursor is pure decoration: skip it for reduced motion and on
+// touch-only screens, where there is no cursor to follow.
+const showFluidCursor =
+  typeof window !== 'undefined' &&
+  !window.matchMedia('(prefers-reduced-motion: reduce)').matches &&
+  window.matchMedia('(any-pointer: fine)').matches;
+
+const THEME_KEY = 'portfolio-theme';
+const systemDark = () => !window.matchMedia('(prefers-color-scheme: light)').matches;
+const savedTheme = () => {
+  try { return localStorage.getItem(THEME_KEY); } catch { return null; }
+};
 
 const applyThemeClass = (dark: boolean) => {
   const root = document.documentElement;
@@ -27,20 +53,37 @@ const applyThemeClass = (dark: boolean) => {
 function App() {
   const [appLoaded, setAppLoaded] = useState(false);
   const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
+  // Keep the palette mounted after its first open so reopening is instant.
+  const [paletteMounted, setPaletteMounted] = useState(false);
+  useEffect(() => {
+    if (commandPaletteOpen) setPaletteMounted(true);
+  }, [commandPaletteOpen]);
+  // A saved choice wins; on a first visit the page follows the system theme.
   const [isDark, setIsDark] = useState<boolean>(() => {
-    const saved = localStorage.getItem('portfolio-theme');
-    return saved !== null ? saved === 'dark' : true;
+    const saved = savedTheme();
+    return saved !== null ? saved === 'dark' : systemDark();
   });
 
   // Sync theme class on <html> element
   useEffect(() => {
     applyThemeClass(isDark);
-    localStorage.setItem('portfolio-theme', isDark ? 'dark' : 'light');
   }, [isDark]);
+
+  // Until the visitor picks a theme, follow the system when it changes.
+  useEffect(() => {
+    const mq = window.matchMedia('(prefers-color-scheme: light)');
+    const onChange = () => {
+      if (savedTheme() === null) setIsDark(!mq.matches);
+    };
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
 
   // The theme changes under the curtain in one go: the class is applied
   // directly and React renders synchronously, so no half-switched frame shows.
   const changeTheme = (dark: boolean) => {
+    // Only an explicit choice is remembered.
+    try { localStorage.setItem(THEME_KEY, dark ? 'dark' : 'light'); } catch { /* private mode */ }
     setSwitchDark(dark);
     runThemeTransition(() => {
       applyThemeClass(dark);
@@ -60,6 +103,10 @@ function App() {
   // they come near, so each scroll frame stays cheap.
   useEffect(() => (appLoaded ? startOffscreenSections() : undefined), [appLoaded]);
 
+  // Scroll reveals and the card spotlight start once the splash has gone,
+  // so headings animate when they are reached, not behind the splash.
+  useEffect(() => (appLoaded ? startMotion() : undefined), [appLoaded]);
+
   // Keyboard shortcut listener for Cmd+K / Ctrl+K
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -74,9 +121,16 @@ function App() {
   }, []);
 
   return (
-    <div className={`min-h-screen font-sans selection:bg-[#c5a476]/30 relative overflow-x-hidden transition-colors duration-500 ${
-      isDark ? 'bg-black text-zinc-100' : 'bg-[#f8fafc] text-slate-900 light'
+    // reducedMotion="user": framer-motion drops transform animations for
+    // visitors who ask the system for less motion.
+    <MotionConfig reducedMotion="user">
+    <div className={`min-h-screen font-sans selection:bg-fam-accent/30 relative overflow-x-hidden transition-colors duration-500 bg-fam-bg text-fam-text ${
+      isDark ? '' : 'light'
     }`}>
+      <a href="#main" className="skip-link" onClick={() => document.getElementById('main')?.focus({ preventScroll: true })}>
+        Skip to content
+      </a>
+
       {/* The splash tracks real loading and plays its own exit, then removes itself. */}
       {!appLoaded && <SplashScreen isDark={isDark} onFinish={() => setAppLoaded(true)} />}
 
@@ -84,16 +138,20 @@ function App() {
       <PageGrid />
 
       {/* Brass particle sculpture that changes shape with each section */}
-      <BrassSculpture />
+      <Suspense fallback={null}>
+        <BrassSculpture />
+      </Suspense>
 
       {/* React Bits: Optimized Hardware-Accelerated Fluid Splash Cursor */}
-      <SplashCursor
-        SIM_RESOLUTION={64}
-        DYE_RESOLUTION={512}
-        PRESSURE_ITERATIONS={10}
-        DENSITY_DISSIPATION={3.5}
-        VELOCITY_DISSIPATION={2}
-      />
+      {showFluidCursor && (
+        <SplashCursor
+          SIM_RESOLUTION={64}
+          DYE_RESOLUTION={512}
+          PRESSURE_ITERATIONS={10}
+          DENSITY_DISSIPATION={3.5}
+          VELOCITY_DISSIPATION={2}
+        />
+      )}
 
       {/* Global Navbar with BB-8 Theme Switcher */}
       <Navbar
@@ -103,8 +161,9 @@ function App() {
       />
 
       {/* Main Page Layout Container */}
-      <main className="max-w-7xl mx-auto px-4 md:px-6 relative z-10 space-y-10 md:space-y-14">
+      <main id="main" tabIndex={-1} className="max-w-7xl mx-auto px-4 md:px-6 relative z-10 space-y-10 md:space-y-14 focus:outline-none">
         <Hero />
+        <TechMarquee />
         <Experience />
         <Projects />
         <Skills />
@@ -119,11 +178,16 @@ function App() {
       <ScrollDial />
 
       {/* Global Command Palette Modal */}
-      <CommandPalette
-        isOpen={commandPaletteOpen}
-        onClose={() => setCommandPaletteOpen(false)}
-      />
+      {paletteMounted && (
+        <Suspense fallback={null}>
+        <CommandPalette
+          isOpen={commandPaletteOpen}
+          onClose={() => setCommandPaletteOpen(false)}
+        />
+        </Suspense>
+      )}
     </div>
+    </MotionConfig>
   );
 }
 

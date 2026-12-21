@@ -1,4 +1,5 @@
 import React from 'react';
+import { Words } from '@/components/ui/Words';
 import { motion } from 'framer-motion';
 import { GraduationCap, MapPin, CheckCircle2 } from 'lucide-react';
 
@@ -41,21 +42,22 @@ export const Education: React.FC = () => {
   ];
 
   return (
-    <section id="education" className="py-20 border-t border-zinc-900/80 relative">
+    <section id="education" className="py-20 md:py-28 border-t border-fam-line relative">
       {/* Background ambient glow */}
       <div className="absolute top-1/2 left-1/4 w-[450px] h-[250px] glow-orb glow-indigo rounded-full pointer-events-none -z-10" />
 
       <div className="space-y-12">
         {/* Section Header */}
         <div className="space-y-4">
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-indigo-500/10 border border-indigo-500/20 text-xs font-mono text-indigo-400">
-            <GraduationCap className="w-4 h-4 text-indigo-400" />
+          <div data-reveal="up" className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-fam-accent/10 border border-fam-accent/20 text-xs font-mono text-fam-accent">
+            <GraduationCap className="w-4 h-4 text-fam-accent" />
             <span>B.Tech, Computer Science</span>
           </div>
-          <h2 className="text-4xl sm:text-5xl font-display font-extrabold text-white tracking-tight">
-            Where I <span className="text-gradient-purple">Studied</span>
+          <h2 data-reveal="words" className="text-4xl sm:text-5xl font-display font-extrabold text-fam-text tracking-tight">
+            <Words text="Where I" />{' '}
+              <Words text="Studied" start={2} className="text-gradient-purple" />
           </h2>
-          <p className="text-zinc-300 max-w-2xl text-base leading-relaxed">
+          <p data-reveal="up" style={{ '--rd': '0.3s' } as React.CSSProperties} className="text-fam-muted max-w-2xl text-base leading-relaxed">
             My engineering degree, and the school years before it.
           </p>
         </div>
@@ -69,8 +71,8 @@ export const Education: React.FC = () => {
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
               transition={{ duration: 0.5, delay: idx * 0.1 }}
-              className={`edu-card relative overflow-hidden rounded-2xl bg-zinc-900/50 border h-64 sm:h-[280px] transition-all group shadow-lg ${
-                edu.highlight ? 'border-indigo-500/35 bg-indigo-950/15' : 'border-zinc-800/80'
+              className={`edu-card relative overflow-hidden rounded-2xl bg-fam-surface-2 border h-64 sm:h-[280px] transition-all group shadow-lg ${
+                edu.highlight ? 'border-fam-accent/35 bg-fam-accent/[0.06]' : 'border-fam-line'
               }`}
             >
               {/* Main Card Content */}
@@ -79,42 +81,42 @@ export const Education: React.FC = () => {
                   <div className="Btn cursor-default flex-shrink-0" style={{ transform: 'scale(0.85)', transformOrigin: 'left center' }}>
                     <div className="BG bg-indigo" />
                     <div className="svgContainer">
-                      <GraduationCap className="w-5 h-5 text-zinc-800 dark:text-white" />
+                      <GraduationCap className="w-5 h-5 text-fam-text" />
                     </div>
                   </div>
-                  <span className="text-xs font-mono text-zinc-300 bg-zinc-950/90 px-3 py-1 rounded-lg border border-zinc-800 font-semibold shadow-inner">
+                  <span className="text-xs font-mono text-fam-muted bg-fam-surface-2 px-3 py-1 rounded-lg border border-fam-line font-semibold shadow-inner">
                     {edu.period}
                   </span>
                 </div>
 
                 <div className="space-y-1">
-                  <h3 className="text-base sm:text-lg font-bold text-white font-display leading-snug">
+                  <h3 className="text-base sm:text-lg font-bold text-fam-text font-display leading-snug">
                     {edu.degree}
                   </h3>
-                  <p className="text-sm text-indigo-300 font-medium font-sans">
+                  <p className="text-sm text-fam-accent font-medium font-sans">
                     {edu.institution}
                   </p>
-                  <p className="text-xs text-zinc-400 flex items-center gap-1.5 pt-1 font-mono">
-                    <MapPin className="w-3.5 h-3.5 text-zinc-500 flex-shrink-0" />
+                  <p className="text-xs text-fam-muted flex items-center gap-1.5 pt-1 font-mono">
+                    <MapPin className="w-3.5 h-3.5 text-fam-muted flex-shrink-0" />
                     <span>{edu.location}</span>
                   </p>
                 </div>
               </div>
 
               {/* Uiverse Slide-up Details Overlay */}
-              <div className="edu-slide absolute bottom-0 left-0 w-full bg-black/80 shadow-[0_3px_10px_rgba(0,0,0,0.2)] text-white overflow-hidden h-[3.2em] group-hover:h-[12em] sm:group-hover:h-[10em] transition-[height] duration-500 ease-in-out p-[0.8em] px-5 flex flex-col justify-start border-t border-white/10">
-                <div className="flex items-center justify-between font-bold text-sm text-emerald-400">
+              <div className="edu-slide absolute bottom-0 left-0 w-full bg-fam-surface-2 shadow-[0_3px_10px_rgba(0,0,0,0.2)] text-fam-text overflow-hidden h-[3.2em] group-hover:h-[12em] sm:group-hover:h-[10em] transition-[height] duration-500 ease-in-out p-[0.8em] px-5 flex flex-col justify-start border-t border-fam-line">
+                <div className="flex items-center justify-between font-bold text-sm text-fam-accent">
                   <span className="flex items-center gap-1.5">
                     <CheckCircle2 className="w-4 h-4" />
                     Completed & Verified
                   </span>
-                  <span className="text-[10px] font-mono text-zinc-400 uppercase tracking-widest font-bold">
+                  <span className="text-[10px] font-mono text-fam-muted uppercase tracking-widest font-bold">
                     {idx === 0 ? 'DEGREE' : 'SECONDARY'}
                   </span>
                 </div>
                 
                 {edu.details && (
-                  <p className="text-[0.8em] text-zinc-300 leading-relaxed mt-[1.2em] font-sans opacity-0 group-hover:opacity-100 transition-opacity duration-500 delay-100">
+                  <p className="text-[0.8em] text-fam-muted leading-relaxed mt-[1.2em] font-sans opacity-0 group-hover:opacity-100 transition-opacity duration-500 delay-100">
                     {edu.details}
                   </p>
                 )}

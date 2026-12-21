@@ -94,9 +94,31 @@ export const ScrollDial: React.FC = () => {
       if (!frame) frame = requestAnimationFrame(step);
     };
 
+    // On short screens the dial can sit on top of a main control (the hero
+    // buttons at 1280x800, say). Anything marked data-dial-avoid makes the
+    // dial fade out while they overlap. Opacity only, so its box never moves.
+    let tucked = false;
+    const checkTuck = () => {
+      if (!visible || flying) return;
+      const r = root.getBoundingClientRect();
+      let hit = false;
+      for (const el of document.querySelectorAll('[data-dial-avoid]')) {
+        const a = el.getBoundingClientRect();
+        if (a.width && a.left < r.right && a.right > r.left && a.top < r.bottom && a.bottom > r.top) {
+          hit = true;
+          break;
+        }
+      }
+      if (hit !== tucked) {
+        tucked = hit;
+        root.classList.toggle('is-tucked', hit);
+      }
+    };
+
     const onScroll = () => {
       target = Math.min(1, Math.max(0, window.scrollY / maxScroll));
       if (visible) kick();
+      checkTuck();
     };
 
     // Section name swaps in with the same glyph decode the splash uses.
@@ -148,6 +170,7 @@ export const ScrollDial: React.FC = () => {
     const resizeObserver = new ResizeObserver(() => {
       measure();
       if (visible) kick();
+      checkTuck();
     });
     resizeObserver.observe(document.body);
     window.addEventListener('scroll', onScroll, { passive: true });
@@ -180,6 +203,7 @@ export const ScrollDial: React.FC = () => {
           window.setTimeout(() => {
             lambda = 14;
             announce();
+            checkTuck();
           }, 700),
           window.setTimeout(() => root.classList.remove('is-raised'), FLIGHT_MS + 200),
         );
@@ -211,6 +235,7 @@ export const ScrollDial: React.FC = () => {
           lambda = 14;
           root.classList.remove('is-flying');
           announce();
+          checkTuck();
         }, FLIGHT_MS),
       );
     };

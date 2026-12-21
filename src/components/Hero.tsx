@@ -50,11 +50,11 @@ export const Hero: React.FC = () => {
             initial={{ opacity: 0, y: -10 }}
             animate={shown}
             transition={{ duration: 0.5 }}
-            className="inline-flex items-center gap-2.5 px-4 py-1.5 rounded-full bg-blue-500/10 border border-blue-500/25 text-xs font-mono text-blue-400 shadow-sm"
+            className="inline-flex items-center gap-2.5 px-4 py-1.5 rounded-full bg-fam-accent/10 border border-fam-accent/25 text-xs font-mono text-fam-accent shadow-sm"
           >
             <span className="relative flex h-2 w-2">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
-              <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-400" />
+              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-fam-accent opacity-75" />
+              <span className="relative inline-flex rounded-full h-2 w-2 bg-fam-accent" />
             </span>
             <span className="font-semibold tracking-wide">Software Development Engineer @ aNquest Media</span>
           </motion.div>
@@ -63,7 +63,7 @@ export const Hero: React.FC = () => {
               "Ayush Raj" flies into this exact spot and hands over to it, so
               it must already sit at its final position (see SplashScreen). */}
           <div className="space-y-3">
-            <h1 className="text-4xl sm:text-6xl font-display font-extrabold tracking-tight text-white leading-[1.1]">
+            <h1 className="text-4xl sm:text-6xl font-display font-extrabold tracking-tight text-fam-text leading-[1.1]">
               <motion.span
                 className="inline-block"
                 initial={{ opacity: 0, x: -14 }}
@@ -74,7 +74,7 @@ export const Hero: React.FC = () => {
               </motion.span>{' '}
               <span
                 data-hero-name
-                className="inline-block whitespace-nowrap text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 via-blue-400 to-indigo-400"
+                className="inline-block whitespace-nowrap text-transparent bg-clip-text bg-gradient-to-r from-fam-accent-hi via-fam-accent-hi to-fam-accent"
               >
                 Ayush Raj
               </span>
@@ -94,11 +94,11 @@ export const Hero: React.FC = () => {
                   animate={shown}
                   exit={{ opacity: 0, y: -20 }}
                   transition={{ duration: 0.4, ease: 'easeOut' }}
-                  className="text-lg sm:text-2xl leading-snug font-mono text-cyan-300 font-bold tracking-tight flex items-center gap-2"
+                  className="text-lg sm:text-2xl leading-snug font-mono text-fam-accent font-bold tracking-tight flex items-center gap-2"
                 >
-                  <Code2 className="w-5 h-5 text-blue-400 shrink-0" />
+                  <Code2 className="w-5 h-5 text-fam-accent shrink-0" />
                   <span>{ROLES[roleIndex]}</span>
-                  <span className="w-2 h-6 shrink-0 bg-cyan-400 animate-pulse ml-1 inline-block" />
+                  <span className="w-2 h-6 shrink-0 bg-fam-accent animate-pulse ml-1 inline-block" />
                 </motion.div>
               </AnimatePresence>
             </motion.div>
@@ -109,9 +109,9 @@ export const Hero: React.FC = () => {
             initial={{ opacity: 0, y: 20 }}
             animate={shown}
             transition={{ duration: 0.6, delay: 0.3 }}
-            className="text-zinc-300 text-base sm:text-lg leading-relaxed max-w-xl font-sans"
+            className="text-fam-muted text-base sm:text-lg leading-relaxed max-w-xl font-sans"
           >
-            Full-stack developer experienced in building and shipping production features across the MERN and MEAN stacks, React Native, and Flutter. Currently at <span className="text-white font-semibold">aNquest Media</span>, developing CRM, EMR, and HRMS products for real estate, healthcare, and HR workflows. Strong foundation in REST API design and relational and NoSQL databases, with an expanding focus on AWS and system design.
+            Full-stack developer experienced in building and shipping production features across the MERN and MEAN stacks, React Native, and Flutter. Currently at <span className="text-fam-text font-semibold">aNquest Media</span>, developing CRM, EMR, and HRMS products for real estate, healthcare, and HR workflows. Strong foundation in REST API design and relational and NoSQL databases, with an expanding focus on AWS and system design.
           </motion.p>
 
           {/* Core Tech Stack Chips from CV */}
@@ -122,20 +122,20 @@ export const Hero: React.FC = () => {
             className="flex flex-wrap gap-2 pt-1"
           >
             {[
-              { name: 'React.js', cls: 'border-cyan-500/30 text-cyan-300 bg-cyan-950/40' },
-              { name: 'Node.js & Express', cls: 'border-emerald-500/30 text-emerald-300 bg-emerald-950/40' },
-              { name: 'TypeScript', cls: 'border-purple-500/30 text-purple-300 bg-purple-950/40' },
-              { name: 'MongoDB & MySQL', cls: 'border-amber-500/30 text-amber-300 bg-amber-950/40' },
-              { name: 'CRM, EMR & HRMS', cls: 'border-indigo-500/30 text-indigo-300 bg-indigo-950/40' },
-              { name: 'React Native & Flutter', cls: 'border-pink-500/30 text-pink-300 bg-pink-950/40' },
-              { name: 'Voice & WhatsApp APIs', cls: 'border-blue-500/30 text-blue-300 bg-blue-950/40' },
-              { name: 'AWS & Cloud', cls: 'border-teal-500/30 text-teal-300 bg-teal-950/40' },
-            ].map((skill) => (
+              'React.js',
+              'Node.js & Express',
+              'TypeScript',
+              'MongoDB & MySQL',
+              'CRM, EMR & HRMS',
+              'React Native & Flutter',
+              'Voice & WhatsApp APIs',
+              'AWS & Cloud',
+            ].map((name) => (
               <span
-                key={skill.name}
-                className={`px-3 py-1 rounded-lg text-xs font-mono border ${skill.cls} transition-all hover:scale-105 shadow-sm font-semibold`}
+                key={name}
+                className="px-3 py-1 rounded-lg text-xs font-mono font-semibold border border-fam-accent/30 text-fam-accent bg-fam-accent/[0.06] shadow-sm transition-colors hover:border-fam-accent/60 hover:bg-fam-accent/10"
               >
-                {skill.name}
+                {name}
               </span>
             ))}
           </motion.div>
@@ -145,6 +145,7 @@ export const Hero: React.FC = () => {
             initial={{ opacity: 0, y: 20 }}
             animate={shown}
             transition={{ duration: 0.6, delay: 0.5 }}
+            data-dial-avoid
             className="flex flex-wrap items-center gap-4 pt-2"
           >
             <CreepyButton
@@ -179,19 +180,19 @@ export const Hero: React.FC = () => {
             initial={{ opacity: 0, y: 20 }}
             animate={shown}
             transition={{ duration: 0.6, delay: 0.6 }}
-            className="grid grid-cols-2 sm:grid-cols-3 gap-4 pt-6 border-t border-zinc-800/80"
+            className="grid grid-cols-2 sm:grid-cols-3 gap-4 pt-6 border-t border-fam-line"
           >
-            <div className="p-4 rounded-xl glass-panel space-y-1 hover:border-cyan-500/30 transition-colors">
-              <div className="text-xl sm:text-2xl font-bold font-display text-white">SDE @ aNquest</div>
-              <div className="text-xs text-zinc-400 font-mono">CRM & EMR Products</div>
+            <div className="p-4 rounded-xl glass-panel space-y-1 hover:border-fam-accent/30 transition-colors">
+              <div className="text-xl sm:text-2xl font-bold font-display text-fam-text">SDE @ aNquest</div>
+              <div className="text-xs text-fam-muted font-mono">CRM & EMR Products</div>
             </div>
-            <div className="p-4 rounded-xl glass-panel space-y-1 hover:border-blue-500/30 transition-colors">
-              <div className="text-xl sm:text-2xl font-bold font-display text-blue-400">MERN & MEAN</div>
-              <div className="text-xs text-zinc-400 font-mono">Full Stack Engineering</div>
+            <div className="p-4 rounded-xl glass-panel space-y-1 hover:border-fam-accent/30 transition-colors">
+              <div className="text-xl sm:text-2xl font-bold font-display text-fam-accent">MERN & MEAN</div>
+              <div className="text-xs text-fam-muted font-mono">Full Stack Engineering</div>
             </div>
-            <div className="p-4 rounded-xl glass-panel space-y-1 col-span-2 sm:col-span-1 hover:border-emerald-500/30 transition-colors">
-              <div className="text-xl sm:text-2xl font-bold font-display text-emerald-400">Mobile & APIs</div>
-              <div className="text-xs text-zinc-400 font-mono">React Native, Flutter, APIs</div>
+            <div className="p-4 rounded-xl glass-panel space-y-1 col-span-2 sm:col-span-1 hover:border-fam-accent/30 transition-colors">
+              <div className="text-xl sm:text-2xl font-bold font-display text-fam-accent">Mobile & APIs</div>
+              <div className="text-xs text-fam-muted font-mono">React Native, Flutter, APIs</div>
             </div>
           </motion.div>
         </div>
