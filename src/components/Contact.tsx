@@ -20,6 +20,7 @@ import { SpotlightCard } from '@/components/ui/SpotlightCard';
 import { LocalTime } from '@/components/ui/LocalTime';
 import { EASE_OUT } from '@/lib/motionVariants';
 import { sendContactEmail } from '@/lib/sendEmail';
+import { BrandMark } from '@/components/ui/BrandMark';
 
 // Contact, set as a messenger: a profile card (animated cover, avatar with a
 // turning ring and online dot, quick facts, channels) beside a chat. The chat
@@ -31,7 +32,6 @@ import { sendContactEmail } from '@/lib/sendEmail';
 
 const EMAIL = 'rajayush226@gmail.com';
 const PHONE = '+91 91358 31645';
-const LOGO = '/image_77dcd00e-removebg-preview.png';
 const MESSAGE_MAX = 1000;
 const MESSAGE_MIN = 10;
 const TOPICS = ['Job opportunity', 'Freelance project', 'Collaboration', 'Just saying hi'];
@@ -146,7 +146,7 @@ const Avatar: React.FC<{ size?: 'lg' | 'sm' }> = ({ size = 'lg' }) => {
         aria-hidden="true"
       />
       <span className="ct-avatar__face">
-        <img src={LOGO} alt="" data-brand-logo className="w-[70%] h-[70%] object-contain" />
+        <BrandMark className="w-[62%] h-[62%]" />
       </span>
       <span className="ct-avatar__status" aria-hidden="true">
         <span className="motion-safe:animate-ping absolute inset-0 rounded-full bg-fam-success opacity-60" />
@@ -163,6 +163,7 @@ interface Msg {
   from: 'bot' | 'me';
   text: string;
   kind?: Kind;
+  react?: string; // Ayush's reaction badge on a reply
   time: string;
 }
 
@@ -174,8 +175,8 @@ const PLACEHOLDER: Record<Step, string> = {
   intro: 'Say hello…',
   name: 'Type your name…',
   email: 'you@company.com',
-  subject: 'Pick a topic above or type your own…',
-  message: 'Write your message… (Shift+Enter for a new line)',
+  subject: 'Pick a topic or type one…',
+  message: 'Write your message…',
   review: 'Choose an option above',
   sending: 'Sending…',
   done: 'Message sent',
@@ -205,6 +206,70 @@ const TypingDots: React.FC = () => (
   </span>
 );
 
+// A ring of sparks thrown off the "Message sent" check.
+const SentBurst: React.FC = () => (
+  <span className="ct-burst" aria-hidden="true">
+    {Array.from({ length: 10 }, (_, i) => {
+      const a = (i / 10) * Math.PI * 2;
+      const r = 22 + (i % 3) * 6;
+      return (
+        <motion.span
+          key={i}
+          initial={{ x: 0, y: 0, scale: 1, opacity: 1 }}
+          animate={{ x: Math.cos(a) * r, y: Math.sin(a) * r, scale: 0, opacity: 0 }}
+          transition={{ duration: 0.75, delay: 0.25, ease: EASE_OUT }}
+        />
+      );
+    })}
+  </span>
+);
+
+const STEP_LABELS = ['Name', 'Email', 'Topic', 'Message'];
+
+// The start of the conversation, as messengers show it: who you are
+// writing to. Fills the top of an empty thread; scrolls away as it grows.
+const ThreadIntro: React.FC = () => {
+  const reduce = useReducedMotion();
+  const item: Variants = {
+    hidden: { opacity: 0, y: reduce ? 0 : 12 },
+    show: { opacity: 1, y: 0, transition: { duration: 0.5, ease: EASE_OUT } },
+  };
+  return (
+    <motion.div
+      className="ct-intro"
+      initial="hidden"
+      whileInView="show"
+      viewport={{ once: true, amount: 0.4 }}
+      variants={{ hidden: {}, show: { transition: { staggerChildren: 0.08 } } }}
+    >
+      <motion.div variants={item} className="ct-intro__avatar">
+        <span className="ct-intro__halo" aria-hidden="true" />
+        <Avatar size="lg" />
+      </motion.div>
+      <motion.p variants={item} className="font-display text-[1.6rem] leading-tight text-fam-text mt-3">
+        Ayush <em className="italic text-fam-accent">Raj</em>
+      </motion.p>
+      <motion.p variants={item} className="text-sm text-fam-muted mt-1">
+        Software Development Engineer · aNquest Media
+      </motion.p>
+      <motion.div variants={item} className="flex flex-wrap justify-center gap-2 mt-4">
+        <span className="ct-intro__chip"><span className="ct-intro__dot" />Online</span>
+        <span className="ct-intro__chip">Replies &lt; 24 hours</span>
+        <span className="ct-intro__chip"><LocalTime /></span>
+      </motion.div>
+      <motion.p variants={item} className="ct-intro__note">
+        Four quick questions and your message lands in my inbox.
+      </motion.p>
+    </motion.div>
+  );
+};
+
+const BotFace: React.FC<{ show: boolean }> = ({ show }) => (
+  <span className={`ct-face ${show ? '' : 'is-hidden'}`} aria-hidden="true">
+    <BrandMark className="w-[68%] h-[68%]" />
+  </span>
+);
+
 const ChatCard: React.FC = () => {
   const reduce = useReducedMotion();
   const cardRef = useRef<HTMLDivElement>(null);
@@ -220,6 +285,7 @@ const ChatCard: React.FC = () => {
   const [draft, setDraft] = useState('');
   const [hint, setHint] = useState('');
   const [data, setData] = useState({ name: '', email: '', subject: '', message: '' });
+  const [sent, setSent] = useState(0); // bumps on every reply, to fly the paper plane
 
   const nextId = useRef(0);
   const timers = useRef<number[]>([]);
@@ -228,8 +294,14 @@ const ChatCard: React.FC = () => {
     timers.current.push(window.setTimeout(fn, ms));
   };
 
-  const push = (from: Msg['from'], text: string, kind?: Kind) =>
-    setMsgs((m) => [...m, { id: nextId.current++, from, text, kind, time: clock() }]);
+  const push = (from: Msg['from'], text: string, kind?: Kind) => {
+    const id = nextId.current++;
+    setMsgs((m) => [...m, { id, from, text, kind, time: clock() }]);
+    return id;
+  };
+  // Ayush "reacts" to a good answer with a small badge, as he starts typing.
+  const react = (id: number, emoji: string) =>
+    later(reduce ? 0 : 550, () => setMsgs((m) => m.map((x) => (x.id === id ? { ...x, react: emoji } : x))));
 
   // The bot "types" each line before it appears, then hands over the step.
   const say = (lines: { text: string; kind?: Kind }[], next: Step) => {
@@ -281,7 +353,8 @@ const ChatCard: React.FC = () => {
       case 'name': {
         if (!v) return shake('Full name is required');
         setData((d) => ({ ...d, name: v }));
-        push('me', v);
+        react(push('me', v), '👋');
+        setSent((n) => n + 1);
         setDraft('');
         say([{ text: `Nice to meet you, ${firstName(v)}! What's the best email to reach you?` }], 'email');
         return;
@@ -289,6 +362,7 @@ const ChatCard: React.FC = () => {
       case 'email': {
         if (!v) return shake('Email address is required');
         push('me', v, EMAIL_RE.test(v) ? undefined : 'bad');
+        setSent((n) => n + 1);
         setDraft('');
         if (!EMAIL_RE.test(v)) {
           say([{ text: "Hmm, that doesn't look like a valid email address. Could you check it?", kind: 'error' }], 'email');
@@ -301,14 +375,17 @@ const ChatCard: React.FC = () => {
       case 'subject': {
         if (!v) return shake('Subject is required');
         setData((d) => ({ ...d, subject: v }));
-        push('me', v);
+        react(push('me', v), '👍');
+        setSent((n) => n + 1);
         setDraft('');
         say([{ text: 'Great. Tell me a little about it.' }], 'message');
         return;
       }
       case 'message': {
         if (!v) return shake('Message content is required');
-        push('me', v, v.length >= MESSAGE_MIN ? undefined : 'bad');
+        const msgId = push('me', v, v.length >= MESSAGE_MIN ? undefined : 'bad');
+        if (v.length >= MESSAGE_MIN) react(msgId, '❤️');
+        setSent((n) => n + 1);
         setDraft('');
         if (v.length < MESSAGE_MIN) {
           say([{ text: `Could you say a bit more? At least ${MESSAGE_MIN} characters, please.`, kind: 'error' }], 'message');
@@ -371,6 +448,8 @@ const ChatCard: React.FC = () => {
   const answered = ['name', 'email', 'subject', 'message'].filter((k) => data[k as keyof typeof data]).length;
   const inputOpen = ['name', 'email', 'subject', 'message'].includes(step);
   const lastBot = msgs.reduce((acc, m, i) => (m.from === 'bot' ? i : acc), -1);
+  const stepNo = Math.min(4, answered + (step === 'done' ? 0 : 1));
+  const canRestart = !busy && answered > 0 && step !== 'done' && step !== 'failed';
 
   // Quick replies under the newest bubble, depending on the step.
   const replies: { label: string; onClick: () => void; primary?: boolean; icon?: LucideIcon }[] =
@@ -396,11 +475,11 @@ const ChatCard: React.FC = () => {
   return (
     <div ref={cardRef} className="flex flex-col h-full">
       {/* Chat header */}
-      <div className="relative flex items-center gap-3 px-4 sm:px-6 py-3.5 border-b border-fam-line">
+      <div className="ct-head relative flex items-center gap-3 px-4 sm:px-6 py-3.5 border-b border-fam-line">
         <Avatar size="sm" />
         <div className="min-w-0 flex-1">
-          <p className="font-display text-lg leading-tight text-fam-text">Ayush Raj</p>
-          <p className="h-4 font-mono text-[11px] text-fam-muted" aria-live="polite">
+          <p className="font-display text-lg leading-tight text-fam-text whitespace-nowrap">Ayush Raj</p>
+          <p className="h-4 font-mono text-[11px] text-fam-muted truncate" aria-live="polite">
             <AnimatePresence mode="wait" initial={false}>
               <motion.span
                 key={typing ? 'typing' : 'online'}
@@ -410,14 +489,60 @@ const ChatCard: React.FC = () => {
                 transition={{ duration: 0.18 }}
                 className={`inline-block ${typing ? 'text-fam-accent' : ''}`}
               >
-                {typing ? 'typing…' : 'Online · replies within 24 hours'}
+                {typing ? 'typing…' : (
+                  <>
+                    Online now
+                  </>
+                )}
               </motion.span>
             </AnimatePresence>
           </p>
         </div>
-        <span className="hidden sm:inline-flex font-mono text-[11px] uppercase tracking-[0.14em] text-fam-muted tabular-nums">
-          Step {Math.min(4, answered + (step === 'done' ? 0 : 1))}/4
-        </span>
+        {/* Four steps: name, email, topic, message */}
+        <ol className="ct-steps" aria-label={`Step ${stepNo} of 4`}>
+          {STEP_LABELS.map((label, i) => {
+            const done = i < answered || step === 'done';
+            const now = !done && i === answered;
+            return (
+              <li key={label} className={`ct-steps__item ${done ? 'is-done' : ''} ${now ? 'is-now' : ''}`}>
+                <span className="ct-steps__num">
+                  <AnimatePresence mode="wait" initial={false}>
+                    <motion.span
+                      key={done ? 'done' : 'num'}
+                      className="grid place-items-center"
+                      initial={{ scale: 0.4, opacity: 0, rotate: done ? -90 : 0 }}
+                      animate={{ scale: 1, opacity: 1, rotate: 0 }}
+                      exit={{ scale: 0.4, opacity: 0 }}
+                      transition={{ type: 'spring', stiffness: 420, damping: 22 }}
+                    >
+                      {done ? <Check className="w-3 h-3" strokeWidth={3} /> : i + 1}
+                    </motion.span>
+                  </AnimatePresence>
+                </span>
+                <span className="ct-steps__label">{label}</span>
+              </li>
+            );
+          })}
+        </ol>
+        <AnimatePresence>
+          {canRestart && (
+            <motion.button
+              type="button"
+              className="ct-head__btn"
+              onClick={() => restart('Start over')}
+              initial={{ opacity: 0, scale: 0.6, rotate: 90 }}
+              animate={{ opacity: 1, scale: 1, rotate: 0 }}
+              exit={{ opacity: 0, scale: 0.6 }}
+              whileHover={reduce ? undefined : { rotate: -180 }}
+              whileTap={{ scale: 0.88 }}
+              transition={{ type: 'spring', stiffness: 320, damping: 20 }}
+              aria-label="Start over"
+              title="Start over"
+            >
+              <RotateCcw className="w-3.5 h-3.5" />
+            </motion.button>
+          )}
+        </AnimatePresence>
         <motion.span
           className="cf-progress"
           initial={false}
@@ -427,77 +552,119 @@ const ChatCard: React.FC = () => {
         />
       </div>
 
-      {/* Thread: an absolutely placed scroller, so new bubbles never grow the card */}
-      <div className="relative flex-1 min-h-[24rem]">
+      {/* Thread: an absolutely placed scroller, so new bubbles never grow the
+          card. Wheel and touch scroll it while it can move, then hand over to
+          the page (Lenis allowNestedScroll; no overscroll lock). */}
+      <div className="ct-stage relative flex-1 min-h-[min(24rem,58svh)] sm:min-h-[24rem]">
         <div
           ref={threadRef}
-          data-lenis-prevent
           role="log"
           aria-live="polite"
           aria-label="Conversation with Ayush"
-          className="ct-thread absolute inset-0 overflow-y-auto px-4 sm:px-6 py-5 space-y-3"
+          tabIndex={0}
+          className="ct-thread absolute inset-0 overflow-y-auto px-3 sm:px-5 py-5 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-fam-accent"
         >
+          <div className="min-h-full flex flex-col">
+          <ThreadIntro />
+          <div className="mt-auto pt-6">
           <p className="ct-day"><span>Today</span></p>
           <AnimatePresence initial={false}>
             {msgs.map((m, i) => {
               const mine = m.from === 'me';
+              const prev = msgs[i - 1];
+              const next = msgs[i + 1];
+              const first = !prev || prev.from !== m.from; // opens a run: name + time line
+              const continued = !mine && typing && i === msgs.length - 1;
+              const last = (!next || next.from !== m.from) && !continued;
+              const lastMine = mine && i === msgs.map((x) => x.from).lastIndexOf('me');
               const read = mine && i < lastBot;
               return (
                 <motion.div
                   key={m.id}
                   layout={reduce ? false : 'position'}
-                  initial={{ opacity: 0, y: 12, scale: 0.92, x: mine ? 16 : -16 }}
+                  initial={mine ? { opacity: 0, y: 46, x: 24, scale: 0.55 } : { opacity: 0, y: 10, x: -8, scale: 0.6 }}
                   animate={{ opacity: 1, y: 0, scale: 1, x: 0 }}
-                  transition={{ type: 'spring', stiffness: 420, damping: 30 }}
-                  className={`flex ${mine ? 'justify-end' : 'justify-start'}`}
+                  transition={mine ? { type: 'spring', stiffness: 380, damping: 26, mass: 0.8 } : { type: 'spring', stiffness: 460, damping: 24 }}
+                  className={`ct-row ${mine ? 'is-me' : 'is-bot'} ${first ? 'is-first' : ''} ${last ? 'has-tail' : ''}`}
                   style={{ transformOrigin: mine ? 'bottom right' : 'bottom left' }}
                 >
-                  {m.kind === 'review' ? (
-                    <div className="ct-msg ct-msg--bot ct-review">
-                      <dl>
-                        <div><dt>From</dt><dd>{data.name}</dd></div>
-                        <div><dt>Email</dt><dd>{data.email}</dd></div>
-                        <div><dt>Re</dt><dd>{data.subject}</dd></div>
-                      </dl>
-                      <p className="ct-review__body">{data.message}</p>
-                      <span className="ct-msg__meta">{m.time}</span>
-                    </div>
-                  ) : m.kind === 'done' ? (
-                    <div className="ct-msg ct-msg--bot ct-msg--done">
-                      <span className="ct-done-icon">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.6} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                          <motion.path
-                            d="M5 12.5l4.5 4.5L19 7.5"
-                            initial={{ pathLength: reduce ? 1 : 0 }}
-                            animate={{ pathLength: 1 }}
-                            transition={{ duration: 0.5, delay: 0.15, ease: EASE_OUT }}
-                          />
-                        </svg>
-                      </span>
-                      {m.text}
-                    </div>
-                  ) : (
-                    <div
-                      className={`ct-msg ${mine ? 'ct-msg--me' : 'ct-msg--bot'}${m.kind === 'error' ? ' ct-msg--error' : ''}${m.kind === 'bad' ? ' ct-msg--bad' : ''}`}
-                    >
-                      <span className="whitespace-pre-wrap [overflow-wrap:anywhere]">{m.text}</span>
-                      <span className="ct-msg__meta">
-                        {m.time}
-                        {mine && (
-                          <span className={read ? 'text-fam-accent' : ''}>
-                            {read ? <CheckCheck className="w-3.5 h-3.5" /> : <Check className="w-3.5 h-3.5" />}
-                          </span>
-                        )}
-                      </span>
-                    </div>
-                  )}
+                  {!mine && <span className="ct-row__face">{first && <BotFace show />}</span>}
+                  <div className={`ct-row__body ${mine ? 'items-end' : 'items-start'}`}>
+                    {first && (
+                      <p className="ct-row__who">
+                        <span className="ct-row__name">{mine ? 'You' : 'Ayush'}</span>
+                        <span>{m.time}</span>
+                      </p>
+                    )}
+                    {m.kind === 'review' ? (
+                      <div className="ct-msg ct-msg--bot ct-review">
+                        <p className="ct-review__title"><Mail className="w-3.5 h-3.5" /> Message preview</p>
+                        <dl>
+                          <div><dt>From</dt><dd>{data.name}</dd></div>
+                          <div><dt>Email</dt><dd>{data.email}</dd></div>
+                          <div><dt>Re</dt><dd>{data.subject}</dd></div>
+                        </dl>
+                        <p className="ct-review__body">{data.message}</p>
+                      </div>
+                    ) : m.kind === 'done' ? (
+                      <div className="ct-msg ct-msg--bot ct-msg--done">
+                        <span className="ct-done-icon">
+                          {!reduce && <SentBurst />}
+                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.6} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                            <motion.path
+                              d="M5 12.5l4.5 4.5L19 7.5"
+                              initial={{ pathLength: reduce ? 1 : 0 }}
+                              animate={{ pathLength: 1 }}
+                              transition={{ duration: 0.5, delay: 0.15, ease: EASE_OUT }}
+                            />
+                          </svg>
+                        </span>
+                        {m.text}
+                      </div>
+                    ) : (
+                      <div
+                        className={`ct-msg ${mine ? 'ct-msg--me' : 'ct-msg--bot'}${m.kind === 'error' ? ' ct-msg--error' : ''}${m.kind === 'bad' ? ' ct-msg--bad' : ''}`}
+                      >
+                        <span className="whitespace-pre-wrap [overflow-wrap:anywhere]">{m.text}</span>
+                      </div>
+                    )}
+                    <AnimatePresence>
+                      {m.react && (
+                        <motion.span
+                          className="ct-react"
+                          initial={{ scale: 0, rotate: -40, opacity: 0 }}
+                          animate={{ scale: 1, rotate: 0, opacity: 1 }}
+                          transition={{ type: 'spring', stiffness: 520, damping: 14 }}
+                          aria-label={`Ayush reacted ${m.react}`}
+                          role="img"
+                        >
+                          {m.react}
+                        </motion.span>
+                      )}
+                    </AnimatePresence>
+                    {lastMine && (
+                      <AnimatePresence mode="wait" initial={false}>
+                        <motion.span
+                          key={read ? 'read' : 'sent'}
+                          className={`ct-receipt ${m.kind === 'bad' ? 'is-bad' : read ? 'is-read' : ''}`}
+                          initial={{ opacity: 0, y: -3 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          exit={{ opacity: 0 }}
+                          transition={{ duration: 0.2 }}
+                        >
+                          {m.kind === 'bad' ? null : read ? <CheckCheck className="w-3.5 h-3.5" /> : <Check className="w-3.5 h-3.5" />}
+                          {m.kind === 'bad' ? 'Needs a fix' : read ? `Read ${msgs[i + 1]?.time ?? ''}` : 'Delivered'}
+                        </motion.span>
+                      </AnimatePresence>
+                    )}
+                  </div>
                 </motion.div>
               );
             })}
             {step === 'sending' && (
               <motion.p
                 key="sending"
-                className="ct-sending"
+                className="ct-sending mt-2"
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
@@ -509,105 +676,124 @@ const ChatCard: React.FC = () => {
             {typing && (
               <motion.div
                 key="typing"
-                className="flex justify-start"
+                className={`ct-row is-bot has-tail ${msgs[msgs.length - 1]?.from === 'bot' ? '' : 'is-first'}`}
                 initial={{ opacity: 0, y: 8, scale: 0.9 }}
                 animate={{ opacity: 1, y: 0, scale: 1 }}
                 exit={{ opacity: 0, scale: 0.9 }}
                 transition={{ type: 'spring', stiffness: 420, damping: 28 }}
               >
-                <div className="ct-msg ct-msg--bot ct-msg--typing">
-                  <TypingDots />
+                <span className="ct-row__face">{msgs[msgs.length - 1]?.from !== 'bot' && <BotFace show />}</span>
+                <div className="ct-row__body items-start">
+                  <div className="ct-msg ct-msg--bot ct-msg--typing">
+                    <TypingDots />
+                  </div>
                 </div>
               </motion.div>
             )}
           </AnimatePresence>
-
-          {/* Quick replies */}
-          <AnimatePresence mode="wait">
-            {replies.length > 0 && (
-              <motion.div
-                key={step}
-                className="flex flex-wrap justify-end gap-2 pt-1"
-                variants={replyStagger}
-                initial="hidden"
-                animate="show"
-                exit={{ opacity: 0, transition: { duration: 0.15 } }}
-              >
-                {replies.map(({ label, onClick, primary, icon: Icon }) => (
-                  <motion.button
-                    key={label}
-                    type="button"
-                    variants={reply}
-                    whileHover={{ y: -2 }}
-                    whileTap={{ scale: 0.94 }}
-                    onClick={onClick}
-                    className={`cf-topic ${primary ? 'is-on' : ''}`}
-                  >
-                    {primary && <span className="cf-topic__pill" />}
-                    <span className="relative inline-flex items-center gap-1.5">
-                      {Icon && <Icon className="w-3.5 h-3.5" />}
-                      {label}
-                    </span>
-                  </motion.button>
-                ))}
-              </motion.div>
-            )}
-          </AnimatePresence>
+          </div>
+          </div>
         </div>
       </div>
 
-      {/* Input bar */}
+      {/* Footer: quick replies sit just above the compose bar; when the next
+          step is a choice, they replace it. */}
       <form
-        className="border-t border-fam-line px-3 sm:px-5 py-3"
+        className="ct-foot border-t border-fam-line px-3 sm:px-5 py-3"
         onSubmit={(e) => {
           e.preventDefault();
           answer(draft);
         }}
       >
-        <div ref={barScope} className={`ct-compose ${inputOpen && !busy ? '' : 'is-off'}`}>
-          <label htmlFor="ct-compose-input" className="sr-only">{INPUT_LABEL[step]}</label>
-          <textarea
-            id="ct-compose-input"
-            ref={inputRef}
-            rows={1}
-            value={draft}
-            maxLength={step === 'message' ? MESSAGE_MAX : 200}
-            disabled={!inputOpen}
-            placeholder={busy && inputOpen ? 'Ayush is typing…' : PLACEHOLDER[step]}
-            aria-invalid={hint ? true : undefined}
-            aria-describedby={hint ? 'ct-compose-hint' : undefined}
-            autoComplete={step === 'email' ? 'email' : step === 'name' ? 'name' : 'off'}
-            onChange={(e) => {
-              setDraft(e.target.value);
-              if (hint) setHint('');
-              const el = e.currentTarget;
-              el.style.height = 'auto';
-              el.style.height = `${Math.min(el.scrollHeight, 128)}px`;
-            }}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' && !e.shiftKey) {
-                e.preventDefault();
-                answer(draft);
-                e.currentTarget.style.height = 'auto';
-              }
-            }}
-            className="ct-compose__input"
-          />
-          {step === 'message' && (
-            <span className="ct-compose__count" aria-hidden="true">
-              {draft.length}/{MESSAGE_MAX}
-            </span>
+        <AnimatePresence mode="wait" initial={false}>
+          {replies.length > 0 && (
+            <motion.div
+              key={step}
+              className="ct-chips"
+              variants={replyStagger}
+              initial="hidden"
+              animate="show"
+              exit={{ opacity: 0, y: 6, transition: { duration: 0.15 } }}
+            >
+              {replies.map(({ label, onClick, primary, icon: Icon }) => (
+                <motion.button
+                  key={label}
+                  type="button"
+                  variants={reply}
+                  whileHover={{ y: -2 }}
+                  whileTap={{ scale: 0.94 }}
+                  onClick={onClick}
+                  className={`cf-topic ${primary ? 'is-on' : ''}`}
+                >
+                  {primary && <span className="cf-topic__pill" />}
+                  <span className="relative inline-flex items-center gap-1.5 whitespace-nowrap">
+                    {Icon && <Icon className="w-3.5 h-3.5" />}
+                    {label}
+                  </span>
+                </motion.button>
+              ))}
+            </motion.div>
           )}
-          <motion.button
-            type="submit"
-            className="ct-compose__send"
-            disabled={!inputOpen || busy || !draft.trim()}
-            whileTap={{ scale: 0.88 }}
-            aria-label="Send reply"
-          >
-            <Send className="w-4 h-4" />
-          </motion.button>
-        </div>
+        </AnimatePresence>
+        {(inputOpen || replies.length === 0) && (
+          <div ref={barScope} className={`ct-compose ${inputOpen && !busy ? '' : 'is-off'}`}>
+            <label htmlFor="ct-compose-input" className="sr-only">{INPUT_LABEL[step]}</label>
+            <textarea
+              id="ct-compose-input"
+              ref={inputRef}
+              rows={1}
+              enterKeyHint={step === 'message' ? 'enter' : 'send'}
+              value={draft}
+              maxLength={step === 'message' ? MESSAGE_MAX : 200}
+              disabled={!inputOpen}
+              placeholder={busy && inputOpen ? 'Ayush is typing…' : PLACEHOLDER[step]}
+              aria-invalid={hint ? true : undefined}
+              aria-describedby={hint ? 'ct-compose-hint' : undefined}
+              autoComplete={step === 'email' ? 'email' : step === 'name' ? 'name' : 'off'}
+              onChange={(e) => {
+                setDraft(e.target.value);
+                if (hint) setHint('');
+                const el = e.currentTarget;
+                el.style.height = 'auto';
+                el.style.height = `${Math.min(el.scrollHeight, 128)}px`;
+              }}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && !e.shiftKey) {
+                  e.preventDefault();
+                  answer(draft);
+                  e.currentTarget.style.height = 'auto';
+                }
+              }}
+              className="ct-compose__input"
+            />
+            {step === 'message' && (
+              <span className="ct-compose__count" aria-hidden="true">
+                <span className="hidden sm:inline">Shift+Enter for a new line · </span>
+                {draft.length}/{MESSAGE_MAX}
+              </span>
+            )}
+            <motion.button
+              type="submit"
+              className="ct-compose__send"
+              disabled={!inputOpen || busy || !draft.trim()}
+              whileTap={{ scale: 0.88 }}
+              aria-label="Send reply"
+            >
+              <AnimatePresence mode="popLayout" initial={false}>
+                <motion.span
+                  key={sent}
+                  className="grid place-items-center"
+                  initial={reduce ? false : { x: -14, y: 14, opacity: 0 }}
+                  animate={{ x: 0, y: 0, opacity: 1 }}
+                  exit={reduce ? undefined : { x: 18, y: -18, opacity: 0, transition: { duration: 0.22, ease: 'easeIn' } }}
+                  transition={{ type: 'spring', stiffness: 380, damping: 22, delay: 0.12 }}
+                >
+                  <Send className="w-4 h-4" />
+                </motion.span>
+              </AnimatePresence>
+            </motion.button>
+          </div>
+        )}
         <AnimatePresence>
           {hint && (
             <motion.p

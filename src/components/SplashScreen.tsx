@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { appSignals } from '@/lib/appSignals';
+import { ARMark } from '@/components/ui/BrandMark';
 import { BezelTicks, DIAL_CENTER, DIAL_RING_C, DIAL_RING_R } from '@/components/ui/DialBezel';
 
 // The splash is where the brass is cast. In the middle, brass dust gathers
@@ -27,7 +28,8 @@ const NAME = [
   { text: 'Ayush', accent: false },
   { text: 'Raj', accent: true },
 ];
-const LOGO_SRC = '/image_77dcd00e-removebg-preview.png';
+// The monogram as a file, for the glint's mask (BrandMark.tsx draws it inline).
+const LOGO_SRC = '/ar-mark.svg';
 // The CV headline, in two parts so it can wrap between them on phones.
 const ROLE = ['Full Stack Developer', 'AI Voice & CRM Systems'];
 
@@ -106,7 +108,7 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({ isDark, onFinish }) 
     let shownStatus = '';
     let litTicks = 0;
     let frame = 0;
-    let flyer: HTMLImageElement | null = null;
+    let flyer: HTMLDivElement | null = null;
     let brand: HTMLElement | null = null;
     const timers: number[] = [];
     const start = performance.now();
@@ -189,10 +191,14 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({ isDark, onFinish }) 
       const dx = box.left + box.width / 2 - (from.left + from.width / 2);
       const dy = box.top + box.height / 2 - (from.top + from.height / 2);
 
-      flyer = document.createElement('img');
-      flyer.src = LOGO_SRC;
-      flyer.alt = '';
+      // The flying copy is the splash's own drawing, already drawn in.
+      flyer = document.createElement('div');
       flyer.className = 'splash-flyer';
+      const drawing = mark.querySelector('svg')?.cloneNode(true) as SVGElement | undefined;
+      if (drawing) {
+        drawing.classList.add('is-still');
+        flyer.appendChild(drawing);
+      }
       Object.assign(flyer.style, {
         left: `${from.left}px`,
         top: `${from.top}px`,
@@ -206,19 +212,18 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({ isDark, onFinish }) 
 
       const animation = flyer.animate(
         [
-          // Brass on the splash, its own colour by the time it lands.
           {
             transform: 'translate(0, 0) scale(1)',
-            filter: 'sepia(0.6) saturate(1.6) brightness(1.08) drop-shadow(0 6px 14px rgb(0 0 0 / 0.45))',
+            filter: 'drop-shadow(0 6px 14px rgb(0 0 0 / 0.45))',
           },
           {
             offset: 0.3,
             transform: `translate(${dx * 0.08}px, ${dy * 0.08 - 14}px) scale(1.08)`,
-            filter: 'sepia(0.45) saturate(1.4) brightness(1.3) drop-shadow(0 18px 26px rgb(0 0 0 / 0.5))',
+            filter: 'brightness(1.25) drop-shadow(0 18px 26px rgb(0 0 0 / 0.5))',
           },
           {
             transform: `translate(${dx}px, ${dy}px) scale(${scale})`,
-            filter: 'sepia(0) saturate(1) brightness(1) drop-shadow(0 4px 10px rgb(0 0 0 / 0.4))',
+            filter: 'brightness(1) drop-shadow(0 4px 10px rgb(0 0 0 / 0.4))',
           },
         ],
         { duration: LOGO_FLIGHT_MS, easing: FLIGHT_EASING, fill: 'forwards' },
@@ -382,7 +387,7 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({ isDark, onFinish }) 
             </g>
           </svg>
           <div ref={markRef} className="splash__mark">
-            <img src={LOGO_SRC} alt="" draggable={false} />
+            <ARMark />
             <span
               className="splash__glint"
               aria-hidden="true"

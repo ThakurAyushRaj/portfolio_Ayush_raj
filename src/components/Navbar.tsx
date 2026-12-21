@@ -1,7 +1,58 @@
 import React, { useState, useEffect } from 'react';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { ArrowUpRight, Code2, Briefcase, Sparkles, Mail, Download, Search, GraduationCap } from 'lucide-react';
 import { BB8Toggle } from '@/components/ui/BB8Toggle';
 import { smoothScrollTo } from '@/lib/smoothScroll';
+import { BrandMark, BrandTile } from '@/components/ui/BrandMark';
+
+// Lines that take turns under the name in the navbar brand.
+const ROLES = ['SDE · aNquest Media', 'Full-stack · MERN', 'Open to SDE roles'];
+
+// Letters that roll up to a fresh copy of themselves when the brand is
+// hovered (after 21st "Hover Brand Logo"). `from` offsets the stagger.
+const RollText: React.FC<{ text: string; from?: number }> = ({ text, from = 0 }) => (
+  <>
+    {[...text].map((c, i) => (
+      <span key={i} className="roll" style={{ '--i': from + i } as React.CSSProperties} aria-hidden="true">
+        <span>{c === ' ' ? '\u00a0' : c}</span>
+        <span>{c === ' ' ? '\u00a0' : c}</span>
+      </span>
+    ))}
+  </>
+);
+
+// Cycles ROLES with a short vertical slide; holds the first line for
+// visitors who prefer less motion.
+const RotatingRole: React.FC = () => {
+  const reduce = useReducedMotion();
+  const [i, setI] = useState(0);
+  useEffect(() => {
+    if (reduce) return;
+    const t = window.setInterval(() => {
+      if (!document.hidden) setI((n) => (n + 1) % ROLES.length);
+    }, 2800);
+    return () => window.clearInterval(t);
+  }, [reduce]);
+  return (
+    <span className="brand-role" aria-hidden="true">
+      <span className="brand-role__dot" />
+      <span className="relative inline-block h-[1.2em] overflow-hidden align-bottom">
+        <AnimatePresence mode="wait" initial={false}>
+          <motion.span
+            key={ROLES[i]}
+            className="block whitespace-nowrap"
+            initial={{ y: '100%', opacity: 0 }}
+            animate={{ y: '0%', opacity: 1 }}
+            exit={{ y: '-100%', opacity: 0 }}
+            transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
+          >
+            {ROLES[i]}
+          </motion.span>
+        </AnimatePresence>
+      </span>
+    </span>
+  );
+};
 
 interface NavbarProps {
   onOpenCommandPalette: () => void;
@@ -141,17 +192,18 @@ export const Navbar: React.FC<NavbarProps> = ({
             e.preventDefault();
             smoothScrollTo(0);
           }}
-          className="flex items-center gap-3 group text-fam-text focus:outline-none focus-visible:ring-2 focus-visible:ring-fam-accent rounded-lg p-1"
+          className="brand flex items-center gap-2.5 min-[400px]:gap-3 group text-fam-text focus:outline-none focus-visible:ring-2 focus-visible:ring-fam-accent rounded-lg p-1"
           aria-label="Ayush Raj Portfolio Home"
         >
-          <img 
-            src="/image_77dcd00e-removebg-preview.png" 
-            alt="AR Logo"
-            data-brand-logo
-            className="w-[2.6rem] h-[2.6rem] min-[400px]:w-[3.2rem] min-[400px]:h-[3.2rem] object-contain group-hover:scale-105 transition-transform drop-shadow-[0_4px_10px_rgba(0,0,0,0.4)]"
-          />
-          <span className="font-display font-normal text-[1.15rem] min-[400px]:text-[1.4rem] tracking-tight whitespace-nowrap text-fam-text group-hover:opacity-90 transition-opacity">
-            Ayush Raj
+          <BrandTile>
+            <BrandMark anchor label="AR logo" className="w-[2.05rem] h-[2.05rem] min-[400px]:w-[2.4rem] min-[400px]:h-[2.4rem]" />
+          </BrandTile>
+          <span className="flex flex-col gap-1 leading-none">
+            <span className="font-display font-normal text-[1.2rem] min-[400px]:text-[1.4rem] tracking-[-0.02em] whitespace-nowrap text-fam-text">
+              <RollText text="Ayush " />
+              <em className="italic text-fam-accent"><RollText text="Raj" from={6} /></em>
+            </span>
+            <RotatingRole />
           </span>
         </a>
 

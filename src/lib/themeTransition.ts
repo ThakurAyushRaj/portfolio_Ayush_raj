@@ -15,15 +15,16 @@
 // falls back to a hard-edged circle. With reduced motion the theme simply
 // changes. Styles: index.css, "Theme switch waves".
 
-const IN_MS = 620;
-const OUT_MS = 720;
+const IN_MS = 520;
+const OUT_MS = 680;
 const IN_EASING = 'cubic-bezier(0.6, 0, 0.3, 1)';
 const OUT_EASING = 'cubic-bezier(0.22, 0.7, 0.25, 1)';
 // Width of the wave's soft edge, in px.
 const FEATHER = 110;
 const SPARKS = 18;
-// --fam-bg of each theme (index.css, "One family").
-const BACKGROUND = { dark: '#131210', light: '#edf2f5' };
+// --fam-bg of each theme (index.css, "Ink & Signal"). The curtain must be
+// exactly the page colour it lands on, or the page jumps when it opens.
+const BACKGROUND = { dark: '#03131b', light: '#f5f4f0' };
 
 const SUN_SVG =
   '<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">' +
@@ -104,8 +105,12 @@ export const runThemeTransition = (apply: () => void, dark: boolean) => {
   const full = reach + FEATHER;
 
   // ---------------------------------------------------------------- curtain
-  const curtain = el('theme-curtain');
-  curtain.style.background = dark ? BACKGROUND.dark : BACKGROUND.light;
+  // The curtain is the new theme's colour with a texture of its own: stars
+  // twinkling on the way to dark, sun rays from the press on the way to light.
+  const curtain = el(`theme-curtain ${dark ? 'to-dark' : 'to-light'}`);
+  curtain.style.backgroundColor = dark ? BACKGROUND.dark : BACKGROUND.light;
+  curtain.style.setProperty('--tc-x', `${x}px`);
+  curtain.style.setProperty('--tc-y', `${y}px`);
   if (waves) {
     curtain.classList.add('is-wave');
     curtain.style.setProperty('--tc-x', `${x}px`);
@@ -136,6 +141,14 @@ export const runThemeTransition = (apply: () => void, dark: boolean) => {
   glyph.style.left = `${x}px`;
   glyph.style.top = `${y}px`;
 
+  // Ripples: thin accent rings running out from the press after the wave.
+  const ripples = [0, 1, 2].map(() => {
+    const node = el('theme-ripple');
+    node.style.left = `${x}px`;
+    node.style.top = `${y}px`;
+    return node;
+  });
+
   // Sparks thrown out from the press.
   const sparks: HTMLDivElement[] = [];
   for (let i = 0; i < SPARKS; i += 1) {
@@ -145,13 +158,15 @@ export const runThemeTransition = (apply: () => void, dark: boolean) => {
     sparks.push(spark);
   }
 
-  document.body.append(curtain, ringIn, ringOut, ...sparks, glyph);
+  document.body.append(curtain, ringIn, ringOut, ...ripples, ...sparks, glyph);
 
   const finish = () => {
+    document.documentElement.classList.remove('theme-switching');
     curtain.remove();
     ringIn.remove();
     ringOut.remove();
     glyph.remove();
+    ripples.forEach((node) => node.remove());
     sparks.forEach((spark) => spark.remove());
     phase = 'idle';
     const next = queued;
@@ -186,6 +201,18 @@ export const runThemeTransition = (apply: () => void, dark: boolean) => {
     { duration: IN_MS + OUT_MS * 0.6, easing: 'ease-out', fill: 'forwards' },
   );
 
+  const rippleScale = (reach * 0.9) / 40; // ripples are 80px across
+  ripples.forEach((node, i) => {
+    node.animate(
+      [
+        { transform: 'translate(-50%, -50%) scale(0.2)', opacity: 0 },
+        { opacity: 0.85 - i * 0.2, offset: 0.12 },
+        { transform: `translate(-50%, -50%) scale(${rippleScale})`, opacity: 0 },
+      ],
+      { duration: IN_MS + OUT_MS, delay: i * 140, easing: 'cubic-bezier(0.2, 0.6, 0.3, 1)', fill: 'both' },
+    );
+  });
+
   // ---------------------------------------------------------------- wave in
   // The ring's scale is linear in the eased progress, like the wave's
   // radius, so it stays on the wave's edge.
@@ -211,6 +238,9 @@ export const runThemeTransition = (apply: () => void, dark: boolean) => {
   grow.finished
     .catch(() => undefined)
     .then(() => {
+      // Colour transitions are off while the theme flips, so what the second
+      // wave uncovers is already the final colour, not a half-way tween.
+      document.documentElement.classList.add('theme-switching');
       latestApply?.();
       latestApply = null;
       phase = 'out';

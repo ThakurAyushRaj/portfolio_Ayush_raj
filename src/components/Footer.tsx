@@ -1,4 +1,5 @@
 import React from 'react';
+import { BrandMark, BrandTile } from '@/components/ui/BrandMark';
 import { motion, useReducedMotion, type Variants } from 'framer-motion';
 import { Github, Mail, ArrowUp, ArrowUpRight, FileText, MapPin } from 'lucide-react';
 import { SocialLinksGroup } from '@/components/ui/SocialButton';
@@ -87,16 +88,20 @@ export const Footer: React.FC = () => {
           <motion.div variants={riseItem} className="md:col-span-5">
             <SpotlightCard reveal={false} className="h-full">
               <div className="flex flex-col h-full p-6 md:p-7 gap-5">
-                <div className="flex items-center gap-3">
-                  <motion.img
-                    src="/image_77dcd00e-removebg-preview.png"
-                    alt="AR Logo"
-                    className="w-[3.2rem] h-[3.2rem] object-contain"
-                    whileHover={reduce ? undefined : { rotate: -10, scale: 1.08 }}
-                    transition={{ type: 'spring', stiffness: 300, damping: 16 }}
-                  />
-                  <span className="font-display text-[1.5rem] tracking-tight text-fam-text">Ayush Raj</span>
-                </div>
+                <a
+                  href="#hero"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    smoothScrollTo(0);
+                  }}
+                  className="brand flex items-center gap-3 w-fit rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-fam-accent" aria-label="Back to top">
+                  <BrandTile>
+                    <BrandMark className="w-[2.2rem] h-[2.2rem]" />
+                  </BrandTile>
+                  <span className="font-display text-[1.5rem] tracking-[-0.02em] text-fam-text">
+                    Ayush <em className="italic text-fam-accent">Raj</em>
+                  </span>
+                </a>
                 <p className="text-fam-muted text-sm leading-relaxed max-w-sm">
                   Software Development Engineer and full-stack developer building MERN platforms, React Native solutions, and CRM, EMR, and HRMS products.
                 </p>
@@ -195,7 +200,13 @@ export const Footer: React.FC = () => {
 
         {/* Bottom bar */}
         <div data-dial-avoid className="pt-6 border-t border-fam-line flex flex-col sm:flex-row items-center justify-between gap-4 text-xs font-mono text-fam-muted">
-          <p>© {new Date().getFullYear()} Ayush Raj. Engineered with React, TypeScript & Tailwind CSS.</p>
+          <p className="ft-thanks">
+            <span className="ft-thanks__wave" aria-hidden="true">👋</span>
+            <span>
+              Thanks for visiting! I hope you enjoyed the tour, and{' '}
+              <em className="not-italic text-fam-accent">I'd love to hear from you.</em>
+            </span>
+          </p>
 
           <CreepyButton
             onClick={() => smoothScrollTo(0)}
