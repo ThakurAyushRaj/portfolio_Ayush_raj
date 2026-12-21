@@ -1,11 +1,12 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { motion, useInView, useReducedMotion, type Variants } from 'framer-motion';
+import React from 'react';
+import { motion, useReducedMotion, type Variants } from 'framer-motion';
 import { Github, Mail, ArrowUp, ArrowUpRight, FileText, MapPin } from 'lucide-react';
 import { SocialLinksGroup } from '@/components/ui/SocialButton';
 import { CreepyButton } from '@/components/ui/CreepyButton';
 import { SpotlightCard } from '@/components/ui/SpotlightCard';
 import { EASE_OUT, gridStagger, riseItem } from '@/lib/motionVariants';
 import { smoothScrollTo } from '@/lib/smoothScroll';
+import { LocalTime } from '@/components/ui/LocalTime';
 
 const NAV = [
   { href: '#hero', label: 'Home' },
@@ -33,37 +34,6 @@ const letterStagger: Variants = { hidden: {}, show: { transition: { staggerChild
 const letter: Variants = {
   hidden: { y: '105%' },
   show: { y: '0%', transition: { duration: 0.9, ease: EASE_OUT } },
-};
-
-const istTime = () =>
-  new Intl.DateTimeFormat('en-IN', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Asia/Kolkata' }).format(new Date());
-
-// Local time in Greater Noida, refreshed while the footer is on screen.
-const LocalTime: React.FC = () => {
-  const ref = useRef<HTMLSpanElement>(null);
-  const inView = useInView(ref);
-  const reduce = useReducedMotion();
-  const [time, setTime] = useState(istTime);
-  useEffect(() => {
-    if (!inView) return;
-    setTime(istTime());
-    const t = setInterval(() => setTime(istTime()), 30_000);
-    return () => clearInterval(t);
-  }, [inView]);
-  const [hh, mm] = time.split(':');
-  return (
-    <span ref={ref} className="tabular-nums text-fam-text">
-      {hh}
-      <motion.span
-        animate={reduce ? undefined : { opacity: [1, 0.2, 1] }}
-        transition={{ duration: 1, repeat: Infinity, ease: 'easeInOut' }}
-        aria-hidden="true"
-      >
-        :
-      </motion.span>
-      {mm} <span className="text-fam-muted">IST</span>
-    </span>
-  );
 };
 
 export const Footer: React.FC = () => {

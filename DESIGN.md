@@ -91,3 +91,27 @@ Education follow the 21st.dev [bento grid 01](https://21st.dev/@avanishverma4/co
 - On hover, a vermilion light follows the pointer across the face (`.spot-card__light`) and lights the edge nearest to it (`.spot-card__ring`). The card lifts 4px and tilts at most 1.5 to 4 degrees (framer-motion springs). Tilt and lift are off under reduced motion.
 - Supporting pieces: `.spot-numeral` (outlined serif index that warms on hover), `.spot-chip` (mono tag), `.spot-arrow` (turns 45 degrees and fills with accent on hover).
 - Live visuals stay decorative (`aria-hidden`) and pause under reduced motion. They are: the Experience focus cards (modules, request flow, waveform), the Skills level meters (Advanced = 3, Proficient = 2), and the Education year track.
+
+## Scroll connector
+
+`src/components/ui/ScrollConnector.tsx` wraps Experience, Projects and Skills (see `App.tsx`, `CONNECTOR_STOPS`). It is a circuit trace in the left gutter, after 21st's Tracing Beam and Animated Beam:
+- The unpowered trace is a dotted `line-strong` SVG path; scrolling "powers" it with a 2px accent stroke (dash length = path length at the head, spring-eased on the live distance between the wrapper top and 55% of the viewport). A short `accent-hi` pulse loops down the powered part while the wrapper is on screen.
+- At each section the trace bends 45° between two lanes and meets a numbered chip (01/02/03); a branch then draws into the heading's index. The chip and branch tip turn accent, with one ripple, when the power reaches them. A vertical mono label (Experience / Projects / Tech Stack) sits under each chip. A terminal circle marks the end.
+- The gutter width sets the level of detail: 14px (mobile) and 22px (md up to 1339px) get a plain trace with dots; 60px from 1340px and 104px from 1680px get chips, bends, branches and labels.
+- Powered part: a soft 7px halo under the 2px line, three `accent-hi` data packets looping down it a third of a loop apart, and a three-step comet tail ending at the head. The head is a diamond with a ping; from 1680px a `%` readout (share of the trace powered) rides beside it. The chip of the section in view (`.is-current`) gets a turning dashed ring.
+- A chip lighting for the first time throws a burst of ten sparks (framer-motion), a packet then loops along its branch into the heading, and the heading number it points to glows (`.sec-head__index.is-powered`, using the separate `scale` property so it does not fight the reveal animation). The moving head sheds small sparks (Web Animations API, pooled to 24).
+- Decorative (`aria-hidden`). Reduced motion drops the spring, packets, sparks, ping, ring and ripples. The wrapper carries `data-connector`, which `lib/offscreenSections.ts` includes in its selector.
+
+## Contact
+
+Set as a messenger (`src/components/Contact.tsx`):
+- **Profile card:** an animated cover (two drifting accent colour fields under a dot grid, little chat bubbles floating up; runs only on screen), the AR logo in an avatar with a turning conic ring and an online dot, name and role, three quick facts (live IST time from `ui/LocalTime.tsx`, replies < 24 hours, Greater Noida), then channel tiles (Email and Phone with copy and a "Copied" bubble; GitHub, LinkedIn and Resume with arrows). Tiles spring in from the left, nudge right on hover and wiggle their icon.
+- **Chat card:** `spot-card--beam` sends a light round the border.
+  - The header has the avatar, "Online / typing…", "Step n/4" and a progress bar (`.cf-progress`).
+  - The bot greets once the card is in view, then asks for name, email, topic (quick-reply chips or own text) and message, showing a typing indicator before each line.
+  - Problems come back as replies: an invalid email or a message under 10 characters is marked dashed red and answered with an error bubble; an empty reply shakes the compose bar and shows the hint under it.
+  - A review bubble lists the message, with "Send message" / "Start over". Sending shows a loading bar, then "Message sent" with a drawn check.
+  - User bubbles show ✓, and ✓✓ in accent once answered.
+  - The thread is an absolutely placed scroller (`data-lenis-prevent`), so new bubbles never resize the card.
+  - Enter sends; Shift+Enter makes a new line.
+- Sending goes through EmailJS (`src/lib/sendEmail.ts`, REST endpoint, no SDK). Keys come from `.env` (`VITE_EMAILJS_SERVICE_ID`, `VITE_EMAILJS_TEMPLATE_ID`, `VITE_EMAILJS_PUBLIC_KEY`; on Vercel, set them under Environment Variables). If sending fails or the keys are missing, the bot says so and offers Try again / Open email app (prefilled mailto) / Start over.

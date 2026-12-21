@@ -16,6 +16,7 @@ import { PageGrid } from '@/components/ui/PageGrid';
 import { startSmoothScroll } from '@/lib/smoothScroll';
 import { startMotion } from '@/lib/motion';
 import { TechMarquee } from '@/components/ui/TechMarquee';
+import { ScrollConnector } from '@/components/ui/ScrollConnector';
 import { startOffscreenSections } from '@/lib/offscreenSections';
 import { runThemeTransition } from '@/lib/themeTransition';
 
@@ -37,6 +38,13 @@ const showFluidCursor =
   typeof window !== 'undefined' &&
   !window.matchMedia('(prefers-reduced-motion: reduce)').matches &&
   window.matchMedia('(any-pointer: fine)').matches;
+
+// Kept outside App so the connector measures once, not on every render.
+const CONNECTOR_STOPS = [
+  { id: 'experience', label: 'Experience' },
+  { id: 'projects', label: 'Projects' },
+  { id: 'skills', label: 'Tech Stack' },
+];
 
 const THEME_KEY = 'portfolio-theme';
 const systemDark = () => !window.matchMedia('(prefers-color-scheme: light)').matches;
@@ -164,9 +172,12 @@ function App() {
       <main id="main" tabIndex={-1} className="max-w-7xl mx-auto px-4 md:px-6 relative z-10 focus:outline-none">
         <Hero />
         <TechMarquee />
-        <Experience />
-        <Projects />
-        <Skills />
+        {/* One signal line runs through Experience, Projects and Skills */}
+        <ScrollConnector stops={CONNECTOR_STOPS}>
+          <Experience />
+          <Projects />
+          <Skills />
+        </ScrollConnector>
         <Education />
         <Contact />
       </main>

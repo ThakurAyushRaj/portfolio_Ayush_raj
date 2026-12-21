@@ -9,7 +9,8 @@
 // browser keep it current from then on, so the page length, nav targets and
 // the scroll gauge stay exact.
 
-const SELECTOR = 'main > section, body footer';
+// Sections wrapped by the scroll connector sit one level deeper.
+const SELECTOR = 'main > section, main > [data-connector] > section, body footer';
 const CLASS = 'cv-auto';
 
 const supported = () =>
