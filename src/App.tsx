@@ -161,7 +161,7 @@ function App() {
       />
 
       {/* Main Page Layout Container */}
-      <main id="main" tabIndex={-1} className="max-w-7xl mx-auto px-4 md:px-6 relative z-10 space-y-10 md:space-y-14 focus:outline-none">
+      <main id="main" tabIndex={-1} className="max-w-7xl mx-auto px-4 md:px-6 relative z-10 focus:outline-none">
         <Hero />
         <TechMarquee />
         <Experience />

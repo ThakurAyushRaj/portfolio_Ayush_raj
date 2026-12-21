@@ -1,7 +1,8 @@
-import React, { useState, useEffect } from 'react';
-import { motion, AnimatePresence, type Variants } from 'framer-motion';
+import React, { useState, useEffect, useRef } from 'react';
+import { motion, AnimatePresence, useInView, useReducedMotion, type Variants } from 'framer-motion';
+import { SpotlightCard } from '@/components/ui/SpotlightCard';
 import { EASE_OUT } from '@/lib/motionVariants';
-import { ArrowRight, Download } from 'lucide-react';
+import { ArrowRight, Download, Smartphone } from 'lucide-react';
 import { SocialLinksGroup } from '@/components/ui/SocialButton';
 import { CreepyButton } from '@/components/ui/CreepyButton';
 import { appSignals } from '@/lib/appSignals';
@@ -18,10 +19,97 @@ const STACK = [
   'AWS & Cloud',
 ];
 
+// ---- Live visuals for the three hero cards (decorative, aria-hidden) ----
+// Each pauses off screen and stands still under reduced motion.
+
+// "Now": a pulse line that keeps redrawing, with a live dot.
+const PulseVisual: React.FC = () => {
+  const reduce = useReducedMotion();
+  return (
+    <div className="flex items-center gap-3 w-full" aria-hidden="true">
+      <span className="relative flex h-2 w-2 shrink-0">
+        {!reduce && <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-fam-accent opacity-60" />}
+        <span className="relative inline-flex rounded-full h-2 w-2 bg-fam-accent" />
+      </span>
+      <svg viewBox="0 0 160 32" className="w-full h-8 overflow-visible" fill="none">
+        <path d="M0 16 H46 L54 6 L62 27 L70 3 L78 22 L84 16 H160" stroke="rgba(var(--fam-text-rgb),0.12)" strokeWidth="1.5" />
+        <motion.path
+          d="M0 16 H46 L54 6 L62 27 L70 3 L78 22 L84 16 H160"
+          stroke="var(--fam-accent)"
+          strokeWidth="1.5"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          initial={{ pathLength: reduce ? 1 : 0, opacity: 1 }}
+          animate={reduce ? { pathLength: 1 } : { pathLength: [0, 1, 1], opacity: [1, 1, 0] }}
+          transition={{ duration: 2.6, repeat: reduce ? 0 : Infinity, ease: 'easeInOut', times: [0, 0.7, 1] }}
+        />
+      </svg>
+    </div>
+  );
+};
+
+// "Stack": M E R N, the third letter flipping between R and A (MERN / MEAN).
+const StackVisual: React.FC = () => {
+  const reduce = useReducedMotion();
+  const ref = useRef<HTMLDivElement>(null);
+  const inView = useInView(ref, { amount: 0.5 });
+  const [mean, setMean] = useState(false);
+  useEffect(() => {
+    if (reduce || !inView) return;
+    const t = setInterval(() => setMean((m) => !m), 1900);
+    return () => clearInterval(t);
+  }, [reduce, inView]);
+  const letters = ['M', 'E', mean ? 'A' : 'R', 'N'];
+  return (
+    <div ref={ref} className="flex gap-1.5" aria-hidden="true">
+      {letters.map((l, i) => (
+        <span
+          key={i}
+          className={`relative grid place-items-center w-8 h-9 rounded-md border font-mono text-sm overflow-hidden transition-colors duration-500 ${
+            i === 2 ? 'border-fam-accent/60 text-fam-accent bg-fam-accent/5' : 'border-fam-line text-fam-text'
+          }`}
+        >
+          <AnimatePresence mode="popLayout" initial={false}>
+            <motion.span
+              key={l}
+              initial={{ y: 18, opacity: 0 }}
+              animate={{ y: 0, opacity: 1 }}
+              exit={{ y: -18, opacity: 0 }}
+              transition={{ duration: 0.4, ease: EASE_OUT }}
+            >
+              {l}
+            </motion.span>
+          </AnimatePresence>
+        </span>
+      ))}
+    </div>
+  );
+};
+
+// "Also": a phone sending out signal rings.
+const SignalVisual: React.FC = () => {
+  const reduce = useReducedMotion();
+  return (
+    <div className="relative grid place-items-center w-14 h-10" aria-hidden="true">
+      {!reduce &&
+        [0, 1, 2].map((i) => (
+          <motion.span
+            key={i}
+            className="absolute w-8 h-8 rounded-full border border-fam-accent/50"
+            initial={{ scale: 0.6, opacity: 0.9 }}
+            animate={{ scale: 2.1, opacity: 0 }}
+            transition={{ duration: 2.4, repeat: Infinity, delay: i * 0.8, ease: 'easeOut' }}
+          />
+        ))}
+      <Smartphone className="relative w-5 h-5 text-fam-text" />
+    </div>
+  );
+};
+
 const LEDGER = [
-  { label: 'Now', value: 'SDE @ aNquest', note: 'CRM & EMR products' },
-  { label: 'Stack', value: 'MERN & MEAN', note: 'Full-stack engineering' },
-  { label: 'Also', value: 'Mobile & APIs', note: 'React Native, Flutter, APIs' },
+  { label: 'Now', value: 'SDE @ aNquest', note: 'CRM & EMR products', visual: <PulseVisual /> },
+  { label: 'Stack', value: 'MERN & MEAN', note: 'Full-stack engineering', visual: <StackVisual /> },
+  { label: 'Also', value: 'Mobile & APIs', note: 'React Native, Flutter, APIs', visual: <SignalVisual /> },
 ];
 
 // The hero copy enters line by line once the splash opens.
@@ -40,6 +128,15 @@ const chipStagger: Variants = {
 const chip: Variants = {
   hidden: { opacity: 0, y: 8 },
   show: { opacity: 1, y: 0, transition: { duration: 0.45, ease: EASE_OUT } },
+};
+
+const cardStagger: Variants = {
+  hidden: {},
+  show: { transition: { staggerChildren: 0.1, delayChildren: 0.05 } },
+};
+const cardRise: Variants = {
+  hidden: { opacity: 0, y: 26, scale: 0.97 },
+  show: { opacity: 1, y: 0, scale: 1, transition: { duration: 0.75, ease: EASE_OUT } },
 };
 
 const ROLES = [
@@ -72,7 +169,7 @@ export const Hero: React.FC = () => {
   };
 
   return (
-    <section id="hero" className="relative pt-28 md:pt-32 pb-16 min-h-[92vh] flex flex-col justify-center overflow-hidden">
+    <section id="hero" className="relative pt-28 md:pt-32 pb-10 min-h-[92vh] flex flex-col justify-center overflow-hidden">
       <div className="max-w-6xl mx-auto px-4 md:px-6 relative z-10 w-full">
         <motion.div
           className="max-w-4xl space-y-8 md:space-y-9 pointer-events-auto"
@@ -174,19 +271,26 @@ export const Hero: React.FC = () => {
             </div>
           </motion.div>
 
-          {/* Ledger: three facts, ruled like a spec sheet */}
-          <motion.dl
-            variants={heroLine}
-            className="grid grid-cols-1 sm:grid-cols-3 border-t border-fam-line sm:divide-x divide-fam-line"
-          >
-            {LEDGER.map((row) => (
-              <div key={row.label} className="py-4 sm:px-5 sm:first:pl-0 border-b border-fam-line sm:border-b-0 space-y-1">
-                <dt className="font-mono text-[10px] uppercase tracking-[0.2em] text-fam-accent">{row.label}</dt>
-                <dd className="font-display text-2xl text-fam-text leading-tight">{row.value}</dd>
-                <dd className="font-mono text-xs text-fam-muted">{row.note}</dd>
-              </div>
+          {/* Three facts as spotlight cards, each with a small live visual */}
+          <motion.div variants={cardStagger} className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            {LEDGER.map((row, i) => (
+              <motion.div key={row.label} variants={cardRise}>
+                <SpotlightCard reveal={false} tilt={5} className="h-full">
+                  <div className="relative flex flex-col h-full p-5 gap-4 overflow-hidden rounded-[inherit]">
+                    <span className="spot-numeral absolute -right-1 -top-3 text-[4.5rem] select-none" aria-hidden="true">
+                      {String(i + 1).padStart(2, '0')}
+                    </span>
+                    <p className="relative font-mono text-[10px] uppercase tracking-[0.2em] text-fam-accent">{row.label}</p>
+                    <div className="relative h-10 flex items-center">{row.visual}</div>
+                    <div className="relative mt-auto space-y-1 pt-3 border-t border-fam-line">
+                      <p className="font-display text-2xl text-fam-text leading-tight">{row.value}</p>
+                      <p className="font-mono text-xs text-fam-muted">{row.note}</p>
+                    </div>
+                  </div>
+                </SpotlightCard>
+              </motion.div>
             ))}
-          </motion.dl>
+          </motion.div>
         </motion.div>
       </div>
     </section>

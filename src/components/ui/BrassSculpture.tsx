@@ -6,10 +6,10 @@ import { appSignals } from '@/lib/appSignals';
  * Brass sculpture: a cloud of brass particles that stands beside the page and
  * takes a new shape in every section.
  *
- *   hero        armillary sphere  (the brass instrument the scroll dial is cut from)
- *   experience  double helix      (two strands growing together over time)
+ *   hero        open laptop       (code on the screen)
+ *   experience  bar climb         (stepping up growth bars toward a flag)
  *   projects    lattice cube      (things built from parts)
- *   skills      torus knot        (many tools, one tangle)
+ *   skills      stacked layers    (the stack in tech stack)
  *   education   mortarboard
  *   contact     paper plane       (send a message)
  *
@@ -24,6 +24,12 @@ import { appSignals } from '@/lib/appSignals';
 type ShapeName = 'hero' | 'experience' | 'projects' | 'skills' | 'education' | 'contact';
 
 const SECTIONS: ShapeName[] = ['hero', 'experience', 'projects', 'skills', 'education', 'contact'];
+// Flat figures that only read from the front: while one is formed the turn
+// gives way to a gentle sway around the front, and a click twirls it once.
+const FRONT_FACING = new Set<ShapeName>(['hero', 'experience']);
+const SWAY = 0.42;
+// Figures drawn level that read best seen a little from above.
+const VIEW_TILT: Partial<Record<ShapeName, number>> = { hero: 0.3, skills: 0.36 };
 // How far toward the middle the sculpture swoops between figures, as a share
 // of the screen width, and how much it lifts on the way.
 const SWOOP_X = 0.2;
@@ -43,7 +49,7 @@ const INIT_DELAY_MS = 0;
 const REVEAL_DELAY = 0.25;
 const REVEAL_TIME = 2.2;
 const GLIDE_TIME = 1.15;
-// Radius of the armillary's outer rings, which line up with the stage's edge.
+// Outer radius of the hero figure, which lines up with the splash stage's edge.
 const INTRO_RING_RADIUS = 1.1;
 // Dust starts this far out (object units) and must stay inside the canvas.
 const SCATTER_MIN = 1.3;
@@ -131,67 +137,6 @@ const build = (n: number, sample: () => Point) => {
   return out;
 };
 
-const sphere = (r: number, lat: number, lon: number): Point => [
-  r * Math.cos(lat) * Math.cos(lon),
-  r * Math.sin(lat),
-  r * Math.cos(lat) * Math.sin(lon),
-];
-
-const armillary = (n: number) => {
-  const rings = [
-    { r: 1.02, tilt: [0.42, 0, 0.22] as const },
-    { r: 0.9, tilt: [1.3, 0.5, 0] as const },
-    { r: 1.1, tilt: [-0.3, 0, 1.15] as const },
-  ];
-  const latitudes = [-60, -30, 0, 30, 60].map((d) => (d * Math.PI) / 180);
-  return build(n, () => {
-    const u = Math.random();
-    if (u < 0.42) {
-      // The globe at the centre, drawn as latitude and meridian lines.
-      if (Math.random() < 0.5) return jitter(sphere(0.55, pick(latitudes), Math.random() * TAU), 0.006);
-      const lon = Math.floor(Math.random() * 6) * (Math.PI / 6);
-      return jitter(sphere(0.55, (Math.random() - 0.5) * Math.PI, lon), 0.006);
-    }
-    if (u < 0.9) {
-      const ring = pick(rings);
-      const a = Math.random() * TAU;
-      const p = jitter([ring.r * Math.cos(a), 0, ring.r * Math.sin(a)], 0.012);
-      return rotate(p, ring.tilt[0], ring.tilt[1], ring.tilt[2]);
-    }
-    const d = randomUnit();
-    const r = 0.25 + Math.random() * 1.0;
-    return [d[0] * r, d[1] * r, d[2] * r];
-  });
-};
-
-const helix = (n: number) => {
-  const turns = 1.4;
-  const radius = 0.46;
-  const rungs = 18;
-  return build(n, () => {
-    const u = Math.random();
-    let p: Point;
-    if (u < 0.66) {
-      const y = rand(1.05);
-      const a = y * turns * TAU + (Math.random() < 0.5 ? 0 : Math.PI);
-      p = jitter([radius * Math.cos(a), y, radius * Math.sin(a)], 0.022);
-    } else if (u < 0.92) {
-      const k = Math.floor(Math.random() * rungs);
-      const y = -1.05 + ((k + 0.5) * 2.1) / rungs;
-      const a = y * turns * TAU;
-      const a1: Point = [radius * Math.cos(a), y, radius * Math.sin(a)];
-      const a2: Point = [-a1[0], y, -a1[2]];
-      p = jitter(onSegment(a1, a2), 0.01);
-    } else {
-      const y = rand(1.1);
-      const a = Math.random() * TAU;
-      const r = 0.75 + Math.random() * 0.25;
-      p = [r * Math.cos(a), y, r * Math.sin(a)];
-    }
-    return rotate(p, 0, 0, 0.32);
-  });
-};
-
 const lattice = (n: number) => {
   const h = 0.62;
   const grid = [-h, -h / 3, h / 3, h];
@@ -210,16 +155,6 @@ const lattice = (n: number) => {
     return rotate(p, 0.6, 0.78, 0);
   });
 };
-
-const torusKnot = (n: number) =>
-  build(n, () => {
-    const phi = Math.random() * TAU;
-    const r = 0.66 + 0.3 * Math.cos(3 * phi);
-    const centre: Point = [r * Math.cos(2 * phi), r * Math.sin(2 * phi), 0.3 * Math.sin(3 * phi)];
-    const d = randomUnit();
-    const t = 0.085 * Math.sqrt(Math.random());
-    return rotate([centre[0] + d[0] * t, centre[1] + d[1] * t, centre[2] + d[2] * t], 0.35, 0, 0);
-  });
 
 const mortarboard = (n: number) => {
   const h = 0.74;
@@ -300,11 +235,233 @@ const paperPlane = (n: number) => {
   });
 };
 
+// Hero: an open laptop with code on its screen. Seen from the front and a
+// little above (hero is in FRONT_FACING and VIEW_TILT).
+const laptop = (n: number) => {
+  const w = 0.86;
+  const baseY = -0.46;
+  const baseFront = 0.5;
+  const hinge: Point = [0, baseY, -0.24];
+  const top: Point = [0, 0.6, -0.4];
+  // A point on the screen: u across (-1..1), v up from the hinge (0..1).
+  const screen = (u: number, v: number): Point => [
+    u * w,
+    hinge[1] + (top[1] - hinge[1]) * v,
+    hinge[2] + (top[2] - hinge[2]) * v,
+  ];
+  // Code lines: [indent, length] per row, as a share of the inner width.
+  const rows: [number, number][] = [
+    [0, 0.42], [0.1, 0.6], [0.2, 0.34], [0.2, 0.52], [0.1, 0.22], [0, 0.5], [0.1, 0.38], [0, 0.16],
+  ];
+  const keyCols = 12;
+  const keyRows = 4;
+  return build(n, () => {
+    const u = Math.random();
+    let p: Point;
+    if (u < 0.2) {
+      // Screen bezel: the panel's outline, drawn twice for a thin frame.
+      const inset = Math.random() < 0.6 ? 0 : 0.05;
+      const side = Math.floor(Math.random() * 4);
+      const t = rand(1);
+      const uu = side < 2 ? t * (1 - inset) : (side === 2 ? -1 : 1) * (1 - inset);
+      const vv = side < 2 ? (side === 0 ? inset : 1 - inset) : (t + 1) / 2;
+      p = jitter(screen(uu, Math.min(Math.max(vv, inset), 1 - inset)), 0.006);
+    } else if (u < 0.48) {
+      // Code lines on the screen.
+      const k = Math.floor(Math.random() * rows.length);
+      const [indent, len] = rows[k];
+      const x0 = -0.82 + indent * 1.64;
+      const x = x0 + Math.random() * len * 1.64;
+      const v = 0.86 - (k / (rows.length - 1)) * 0.72;
+      p = jitter(screen(x, v), 0.008);
+      p[2] += 0.01;
+    } else if (u < 0.55) {
+      // A faint glow across the screen.
+      p = jitter(screen(rand(0.95), 0.05 + Math.random() * 0.9), 0.01);
+    } else if (u < 0.67) {
+      // Base outline: the deck's edges.
+      const side = Math.floor(Math.random() * 4);
+      const t = Math.random();
+      const z0 = hinge[2];
+      p =
+        side === 0 ? [rand(w), baseY, baseFront]
+        : side === 1 ? [rand(w), baseY, z0]
+        : side === 2 ? [-w, baseY, z0 + t * (baseFront - z0)]
+        : [w, baseY, z0 + t * (baseFront - z0)];
+      p = jitter(p, 0.006);
+    } else if (u < 0.88) {
+      // Keys: a grid of small squares on the deck.
+      const c = Math.floor(Math.random() * keyCols);
+      const r = Math.floor(Math.random() * keyRows);
+      const x = -w + 0.1 + ((c + 0.5) / keyCols) * (2 * w - 0.2);
+      const z = hinge[2] + 0.08 + ((r + 0.5) / keyRows) * 0.42;
+      p = jitter([x + rand(0.04), baseY + 0.01, z + rand(0.035)], 0.004);
+    } else if (u < 0.94) {
+      // Trackpad.
+      const side = Math.floor(Math.random() * 4);
+      const t = rand(1);
+      const cx = 0;
+      const cz = baseFront - 0.11;
+      p = side < 2 ? [cx + t * 0.26, baseY, cz + (side === 0 ? -0.07 : 0.07)] : [cx + (side === 2 ? -0.26 : 0.26), baseY, cz + t * 0.07];
+      p = jitter(p, 0.005);
+    } else {
+      const d = randomUnit();
+      const r = 0.4 + Math.random() * 0.75;
+      p = [d[0] * r, d[1] * r, d[2] * r];
+    }
+    return [p[0], p[1] - 0.06, p[2] + 0.02];
+  });
+};
+
+// Experience: growth bars, each taller than the last, with someone stepping
+// up from one to the next toward a flag on the tallest (a career, step by
+// step). The climber is seen in profile. Front facing, like the laptop.
+const barClimb = (n: number) => {
+  const base = -0.85;
+  const depth = 0.24;
+  const cols = [0, 1, 2, 3, 4].map((k) => ({ x: -0.76 + k * 0.38, h: 0.3 + k * 0.3, w: 0.15 }));
+  const boxEdges = (x: number, h: number, w: number): [Point, Point][] => {
+    const y0 = base;
+    const y1 = base + h;
+    const c = (sx: number, y: number, sz: number): Point => [x + sx * w, y, sz * depth];
+    const e: [Point, Point][] = [];
+    for (const sz of [-1, 1]) {
+      e.push([c(-1, y0, sz), c(1, y0, sz)], [c(-1, y1, sz), c(1, y1, sz)], [c(-1, y0, sz), c(-1, y1, sz)], [c(1, y0, sz), c(1, y1, sz)]);
+    }
+    for (const sx of [-1, 1]) for (const y of [y0, y1]) e.push([c(sx, y, -1), c(sx, y, 1)]);
+    return e;
+  };
+  const edges = cols.flatMap((cl) => boxEdges(cl.x, cl.h, cl.w));
+  // A point on the surface of a capsule around segment a-b.
+  const tube = (a: Point, b: Point, r: number): Point => {
+    const c = onSegment(a, b);
+    const d = randomUnit();
+    return [c[0] + d[0] * r, c[1] + d[1] * r, c[2] + d[2] * r];
+  };
+  // The climber, facing right: back foot on the fourth bar, front foot
+  // stepping onto the fifth. [from, to, radius, weight]
+  const hip: Point = [0.47, 0.63, 0];
+  const shoulder: Point = [0.53, 0.9, 0];
+  const body: [Point, Point, number, number][] = [
+    [hip, shoulder, 0.055, 2.4], // torso, leaning forward
+    [[0.465, 0.63, -0.05], [0.4, 0.49, -0.05], 0.034, 1], // back thigh
+    [[0.4, 0.49, -0.05], [0.33, 0.37, -0.05], 0.03, 1], // back shin
+    [[0.33, 0.37, -0.05], [0.41, 0.37, -0.05], 0.022, 0.5], // back foot
+    [[0.475, 0.63, 0.05], [0.6, 0.76, 0.05], 0.034, 1], // front thigh, knee up
+    [[0.6, 0.76, 0.05], [0.63, 0.67, 0.05], 0.03, 0.8], // front shin
+    [[0.63, 0.67, 0.05], [0.72, 0.67, 0.05], 0.022, 0.5], // front foot on the next bar
+    [[0.53, 0.89, 0.05], [0.61, 0.81, 0.05], 0.026, 0.8], // front arm swinging forward
+    [[0.61, 0.81, 0.05], [0.69, 0.86, 0.05], 0.024, 0.7],
+    [[0.53, 0.89, -0.05], [0.46, 0.79, -0.05], 0.026, 0.8], // back arm swinging back
+    [[0.46, 0.79, -0.05], [0.41, 0.72, -0.05], 0.024, 0.7],
+  ];
+  const bodyTotal = body.reduce((sum, l) => sum + l[3], 0);
+  const head: Point = [0.57, 1.0, 0];
+  const top = cols[4];
+  const poleX = top.x + top.w - 0.03;
+  const poleTop = base + top.h + 0.36;
+  const flag: [Point, Point, Point] = [[poleX, poleTop, 0], [poleX + 0.22, poleTop - 0.07, 0], [poleX, poleTop - 0.14, 0]];
+  return build(n, () => {
+    const u = Math.random();
+    let p: Point;
+    if (u < 0.42) {
+      const [a, b] = pick(edges);
+      p = jitter(onSegment(a, b), 0.008);
+    } else if (u < 0.6) {
+      // Faint fill on each bar's front face and top.
+      const cl = pick(cols);
+      p = Math.random() < 0.6
+        ? [cl.x + rand(cl.w), base + Math.random() * cl.h, depth]
+        : [cl.x + rand(cl.w), base + cl.h, rand(depth)];
+      p = jitter(p, 0.01);
+    } else if (u < 0.65) {
+      const d = randomUnit();
+      const r = 0.068 * (0.85 + Math.random() * 0.15);
+      p = [head[0] + d[0] * r, head[1] + d[1] * r, head[2] + d[2] * r];
+    } else if (u < 0.88) {
+      let k = Math.random() * bodyTotal;
+      let limb = body[0];
+      for (const l of body) {
+        if (k < l[3]) { limb = l; break; }
+        k -= l[3];
+      }
+      p = tube(limb[0], limb[1], limb[2]);
+    } else if (u < 0.95) {
+      p = Math.random() < 0.35
+        ? tube([poleX, base + top.h, 0], [poleX, poleTop, 0], 0.012)
+        : onTriangle(...flag);
+    } else {
+      p = [rand(1.1), rand(1), rand(0.6)];
+    }
+    const [x, y, z] = rotate([p[0] - 0.05, p[1] - 0.12, p[2]], 0.2, -0.38, 0);
+    return [x * 0.8, y * 0.8, z * 0.8];
+  });
+};
+
+// Skills: a stack of three layers (the "stack" in tech stack), linked by a
+// short spine. Drawn level; a view tilt (VIEW_TILT) shows the tops. Layers are
+// spaced so that, at that tilt, their projections never overlap.
+const stackLayers = (n: number) => {
+  const half = 0.56;
+  const corner = 0.14;
+  const levels = [-0.64, 0, 0.64];
+  const straight = half - corner;
+  const perimeter = 8 * straight + TAU * corner;
+  // A point on the rounded square's outline, by distance along it.
+  const outline = (d: number): [number, number] => {
+    for (let side = 0; side < 4; side++) {
+      const rot = (side * Math.PI) / 2;
+      const c = Math.cos(rot);
+      const s = Math.sin(rot);
+      if (d < 2 * straight) {
+        const x = half;
+        const z = -straight + d;
+        return [x * c - z * s, x * s + z * c];
+      }
+      d -= 2 * straight;
+      const arc = (Math.PI / 2) * corner;
+      if (d < arc) {
+        const a = d / corner;
+        const x = straight + corner * Math.cos(a);
+        const z = straight + corner * Math.sin(a);
+        return [x * c - z * s, x * s + z * c];
+      }
+      d -= arc;
+    }
+    return [half, 0];
+  };
+  return build(n, () => {
+    const u = Math.random();
+    const y = pick(levels);
+    let p: Point;
+    if (u < 0.64) {
+      // Each layer is a slab: its top and bottom outlines.
+      const [x, z] = outline(Math.random() * perimeter);
+      p = jitter([x, y + (Math.random() < 0.6 ? 0.04 : -0.04), z], 0.005);
+    } else if (u < 0.84) {
+      // A light, even fill on each layer's top.
+      const [x, z] = outline(Math.random() * perimeter);
+      const k = Math.sqrt(Math.random()) * 0.92;
+      p = jitter([x * k, y + 0.04, z * k], 0.006);
+    } else if (u < 0.92) {
+      // The spine: dashes through the gaps between layers.
+      const gap = Math.floor(Math.random() * 2);
+      const yy = levels[gap] + 0.12 + Math.random() * 0.4;
+      p = jitter([0, Math.floor(yy / 0.08) * 0.08 + Math.random() * 0.04, 0], 0.012);
+    } else {
+      const d = randomUnit();
+      const r = 0.4 + Math.random() * 0.75;
+      p = [d[0] * r, d[1] * r, d[2] * r];
+    }
+    return rotate(p, 0, Math.PI / 4, 0);
+  });
+};
+
 const SHAPES: Record<ShapeName, (n: number) => Float32Array> = {
-  hero: armillary,
-  experience: helix,
+  hero: laptop,
+  experience: barClimb,
   projects: lattice,
-  skills: torusKnot,
+  skills: stackLayers,
   education: mortarboard,
   contact: paperPlane,
 };
@@ -663,6 +820,7 @@ const startSculpture = (host: HTMLElement) => {
   let rotY = 0.6;
   let rotX = 0;
   let bank = 0;
+  let twirl = 0;
   let lastX = restX();
   let mouseStrength = 0;
   let lastSettled = -1;
@@ -747,8 +905,17 @@ const startSculpture = (host: HTMLElement) => {
     // Rotation: a slow turn, the scroll winds it on, clicks spin it.
     spin = damp(spin, 0, 1.6, dt);
     if (!reduceMotion) rotY += dt * (0.16 + spin + introMix * 0.45) + scrollDelta * 0.0011;
+    // Flat figures face front and sway; blend by how much of the mix they are.
+    const facing =
+      (FRONT_FACING.has(anchors[from].name) ? 1 - morph : 0) + (FRONT_FACING.has(anchors[to].name) ? morph : 0);
+    if (!reduceMotion) twirl += dt * spin * 1.6;
+    twirl = damp(twirl, Math.round(twirl / TAU) * TAU, spin > 0.4 ? 0 : 1.4, dt);
+    const sway = (reduceMotion ? 0 : Math.sin(time * 0.45) * SWAY) + twirl;
+    const off = ((((rotY - sway) % TAU) + TAU * 1.5) % TAU) - Math.PI;
+    const yaw = sway + off * (1 - facing);
     // On the splash it leans back a little, so the gathering vortex reads.
-    group.rotation.set(rotX + introMix * 0.28, rotY, bank);
+    const viewTilt = (VIEW_TILT[anchors[from].name] ?? 0) * (1 - morph) + (VIEW_TILT[anchors[to].name] ?? 0) * morph;
+    group.rotation.set(rotX + introMix * 0.28 + viewTilt, yaw, bank);
     group.scale.setScalar(figureScale * (1 + Math.sin(time * 1.1) * 0.015));
     // Keep the outermost dust inside the canvas at the current scale.
     uniforms.uScatter.value = Math.min(1, (visibleHalf * 0.94) / ((SCATTER_MIN + SCATTER_SPREAD) * figureScale));

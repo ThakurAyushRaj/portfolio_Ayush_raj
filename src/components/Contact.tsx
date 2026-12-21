@@ -76,9 +76,9 @@ export const Contact: React.FC = () => {
   };
 
   return (
-    <section id="contact" className="py-20 md:py-28 border-t border-fam-line relative">
+    <section id="contact" className="py-12 md:py-16 border-t border-fam-line relative">
 
-      <div className="space-y-12">
+      <div className="space-y-8 md:space-y-10">
         {/* Header */}
         <SectionHeader index="05" label="Get in touch" icon={<Mail />} lead="Let's Build" accent="Together">
           Open to Software Development Engineer roles and full-stack project work. Email, call, or send a message below.

@@ -191,9 +191,9 @@ export const Skills: React.FC = () => {
 
 
   return (
-    <section id="skills" className="py-20 md:py-28 border-t border-fam-line relative">
+    <section id="skills" className="py-12 md:py-16 border-t border-fam-line relative">
 
-      <div className="space-y-12">
+      <div className="space-y-8 md:space-y-10">
         {/* Header */}
         <SectionHeader index="03" label="6 skill groups" icon={<Sparkles />} lead="Tech" accent="Stack">
           Pick a group below to filter the list.
@@ -201,7 +201,7 @@ export const Skills: React.FC = () => {
 
         {/* React Bits GlassIcons Interactive Hub replaces text filter pills */}
         <div className="w-full">
-          <GlassIcons items={glassItems} className="my-2" />
+          <GlassIcons items={glassItems} />
         </div>
 
         {/* Bento of spotlight cards, every tool listed with its level */}

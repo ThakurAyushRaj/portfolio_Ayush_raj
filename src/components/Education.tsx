@@ -44,9 +44,9 @@ export const Education: React.FC = () => {
   ];
 
   return (
-    <section id="education" className="py-20 md:py-28 border-t border-fam-line relative">
+    <section id="education" className="py-12 md:py-16 border-t border-fam-line relative">
 
-      <div className="space-y-12">
+      <div className="space-y-8 md:space-y-10">
         {/* Section Header */}
         <SectionHeader index="04" label="B.Tech, Computer Science" icon={<GraduationCap />} lead="Where I" accent="Studied">
           My engineering degree, and the school years before it.

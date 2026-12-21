@@ -740,9 +740,9 @@ export const Projects: React.FC = () => {
   ];
 
   return (
-    <section id="projects" className="py-20 md:py-28 border-t border-fam-line relative">
+    <section id="projects" className="py-12 md:py-16 border-t border-fam-line relative">
 
-      <div className="space-y-12">
+      <div className="space-y-8 md:space-y-10">
         {/* Section Header */}
         <SectionHeader
           index="02"
@@ -770,7 +770,7 @@ export const Projects: React.FC = () => {
 
         {/* GlassIcons Interactive Filter Bar replaces old text pills */}
         <div className="w-full">
-          <GlassIcons items={glassItems} className="my-2" />
+          <GlassIcons items={glassItems} />
         </div>
 
         {/* Uiverse 3D Interactive Landscape Book Cards Grid - 3 Per Row */}

@@ -239,8 +239,8 @@ export const Experience: React.FC = () => {
   ];
 
   return (
-    <section id="experience" className="py-20 md:py-28 border-t border-fam-line">
-      <div className="space-y-16">
+    <section id="experience" className="py-12 md:py-16 border-t border-fam-line">
+      <div className="space-y-10 md:space-y-12">
         {/* Section Header with 3D Resume Card */}
         <SectionHeader
           index="01"

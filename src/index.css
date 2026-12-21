@@ -2964,14 +2964,14 @@ textarea {
   }
 
   section[id]:not(#hero) {
-    padding-top: 4.5rem !important;
-    padding-bottom: 4.5rem !important;
+    padding-top: 3rem !important;
+    padding-bottom: 3rem !important;
   }
 
   #hero {
     min-height: auto;
     padding-top: 7.5rem !important;
-    padding-bottom: 4.5rem !important;
+    padding-bottom: 2.5rem !important;
   }
 
   #hero h1 {
@@ -6186,3 +6186,12 @@ html.light .eslam-input {
 .eslam-input-container .eslam-underline { transform-origin: left center; }
 .eslam-input:not(:focus) ~ .eslam-underline { transform: scaleX(0) !important; }
 .eslam-label { left: 0 !important; font-weight: 500 !important; font-size: 11px !important; text-transform: uppercase; letter-spacing: 0.16em !important; }
+
+/* Footer wordmark: outlined, fills with the accent on hover. */
+.footer-wordmark {
+  font-weight: 300;
+  color: transparent;
+  -webkit-text-stroke: 1px rgba(var(--fam-text-rgb), 0.2);
+  transition: color 0.7s cubic-bezier(0.22, 1, 0.36, 1), -webkit-text-stroke-color 0.7s ease;
+}
+.footer-wordmark:hover { color: rgba(var(--fam-accent-rgb), 0.92); -webkit-text-stroke-color: transparent; }
