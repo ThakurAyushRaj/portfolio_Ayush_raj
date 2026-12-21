@@ -26,14 +26,19 @@ const SPARKS = 18;
 // exactly the page colour it lands on, or the page jumps when it opens.
 const BACKGROUND = { dark: '#03131b', light: '#f5f4f0' };
 
+// Filled sun with a ring of rays, and a half moon, drawn big at the press.
 const SUN_SVG =
-  '<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">' +
-  '<circle cx="24" cy="24" r="8.5"/>' +
-  '<path d="M24 5v5M24 38v5M5 24h5M38 24h5M10.6 10.6l3.5 3.5M33.9 33.9l3.5 3.5M10.6 37.4l3.5-3.5M33.9 14.1l3.5-3.5"/></svg>';
+  '<svg viewBox="0 0 64 64"><g class="tg-rays" stroke="currentColor" stroke-width="3" stroke-linecap="round">' +
+  '<path d="M32 4v7M32 53v7M4 32h7M53 32h7M12.2 12.2l5 5M46.8 46.8l5 5M12.2 51.8l5-5M46.8 17.2l5-5"/></g>' +
+  '<circle cx="32" cy="32" r="13" fill="currentColor"/></svg>';
 const MOON_SVG =
-  '<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round">' +
-  '<path d="M38 29.5A15 15 0 0 1 18.5 10a15 15 0 1 0 19.5 19.5z"/>' +
-  '<path d="M33 9.5l.9 2.3 2.3.9-2.3.9-.9 2.3-.9-2.3-2.3-.9 2.3-.9z" stroke-width="1.6"/></svg>';
+  '<svg viewBox="0 0 24 24"><path fill="currentColor" d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>' +
+  '<circle cx="9" cy="11" r="0.9" fill="rgba(3,19,27,0.16)"/><circle cx="11" cy="16.5" r="1.3" fill="rgba(3,19,27,0.12)"/></svg>';
+// Particles thrown from the press: four-point stars to dark, clouds to light.
+const STAR_SVG = '<svg viewBox="0 0 24 24"><path fill="currentColor" d="M12 0c1 7 5 11 12 12-7 1-11 5-12 12-1-7-5-11-12-12 7-1 11-5 12-12z"/></svg>';
+const CLOUD_SVG =
+  '<svg viewBox="0 0 64 40"><path fill="currentColor" d="M18 38h32a12 12 0 0 0 1-24A17 17 0 0 0 19 12 13 13 0 0 0 18 38z"/></svg>';
+const CLOUDS = 9;
 
 let lastPress = { x: 0, y: 0, at: -Infinity };
 if (typeof window !== 'undefined') {
@@ -149,16 +154,23 @@ export const runThemeTransition = (apply: () => void, dark: boolean) => {
     return node;
   });
 
-  // Sparks thrown out from the press.
+  // Light pouring out of the sun or moon.
+  const halo = el(`theme-halo ${dark ? 'to-dark' : 'to-light'}`);
+  halo.style.left = `${x}px`;
+  halo.style.top = `${y}px`;
+
+  // Stars scatter on the way to dark, clouds drift out on the way to light.
   const sparks: HTMLDivElement[] = [];
-  for (let i = 0; i < SPARKS; i += 1) {
-    const spark = el('theme-spark');
+  const count = dark ? SPARKS : CLOUDS;
+  for (let i = 0; i < count; i += 1) {
+    const spark = el(dark ? 'theme-star' : 'theme-cloud');
+    spark.innerHTML = dark ? STAR_SVG : CLOUD_SVG;
     spark.style.left = `${x}px`;
     spark.style.top = `${y}px`;
     sparks.push(spark);
   }
 
-  document.body.append(curtain, ringIn, ringOut, ...ripples, ...sparks, glyph);
+  document.body.append(curtain, ringIn, ringOut, ...ripples, halo, ...sparks, glyph);
 
   const finish = () => {
     document.documentElement.classList.remove('theme-switching');
@@ -166,6 +178,7 @@ export const runThemeTransition = (apply: () => void, dark: boolean) => {
     ringIn.remove();
     ringOut.remove();
     glyph.remove();
+    halo.remove();
     ripples.forEach((node) => node.remove());
     sparks.forEach((spark) => spark.remove());
     phase = 'idle';
@@ -176,20 +189,47 @@ export const runThemeTransition = (apply: () => void, dark: boolean) => {
 
   // ------------------------------------------------------------- the press
   sparks.forEach((spark, i) => {
-    const angle = (i / SPARKS) * Math.PI * 2 + Math.random() * 0.5;
-    const distance = 70 + Math.random() * 120;
-    const dx = Math.cos(angle) * distance;
-    const dy = Math.sin(angle) * distance;
-    const size = 0.6 + Math.random() * 0.9;
-    spark.animate(
-      [
-        { transform: `translate(-50%, -50%) translate(0, 0) scale(${size})`, opacity: 0 },
-        { opacity: 1, offset: 0.15 },
-        { transform: `translate(-50%, -50%) translate(${dx}px, ${dy}px) scale(0)`, opacity: 0 },
-      ],
-      { duration: 700 + Math.random() * 350, easing: 'cubic-bezier(0.15, 0.7, 0.3, 1)', fill: 'forwards' },
-    );
+    const angle = (i / count) * Math.PI * 2 + Math.random() * 0.6;
+    if (dark) {
+      // Stars: shoot out, twinkle once on the way, settle and fade.
+      const distance = 90 + Math.random() * 220;
+      const dx = Math.cos(angle) * distance;
+      const dy = Math.sin(angle) * distance;
+      const size = 0.5 + Math.random() * 0.9;
+      spark.animate(
+        [
+          { transform: `translate(-50%, -50%) translate(0, 0) scale(0) rotate(0deg)`, opacity: 0 },
+          { opacity: 1, offset: 0.15 },
+          { transform: `translate(-50%, -50%) translate(${dx * 0.7}px, ${dy * 0.7}px) scale(${size * 1.5}) rotate(45deg)`, opacity: 1, offset: 0.55 },
+          { transform: `translate(-50%, -50%) translate(${dx}px, ${dy}px) scale(${size * 0.6}) rotate(90deg)`, opacity: 0 },
+        ],
+        { duration: 1000 + Math.random() * 500, delay: 80 + Math.random() * 160, easing: 'cubic-bezier(0.15, 0.7, 0.3, 1)', fill: 'both' },
+      );
+    } else {
+      // Clouds: puff up and drift outward, slower and softer.
+      const distance = 120 + Math.random() * 200;
+      const dx = Math.cos(angle) * distance;
+      const dy = Math.sin(angle) * distance * 0.6;
+      const size = 0.6 + Math.random() * 0.8;
+      spark.animate(
+        [
+          { transform: `translate(-50%, -50%) translate(0, 0) scale(0.2)`, opacity: 0 },
+          { opacity: 0.95, offset: 0.25 },
+          { transform: `translate(-50%, -50%) translate(${dx}px, ${dy}px) scale(${size})`, opacity: 0 },
+        ],
+        { duration: 1300 + Math.random() * 400, delay: Math.random() * 180, easing: 'cubic-bezier(0.2, 0.6, 0.3, 1)', fill: 'both' },
+      );
+    }
   });
+
+  halo.animate(
+    [
+      { transform: 'translate(-50%, -50%) scale(0.2)', opacity: 0 },
+      { transform: 'translate(-50%, -50%) scale(1)', opacity: 1, offset: 0.35 },
+      { transform: 'translate(-50%, -50%) scale(2.6)', opacity: 0 },
+    ],
+    { duration: IN_MS + OUT_MS, easing: 'cubic-bezier(0.2, 0.6, 0.3, 1)', fill: 'both' },
+  );
 
   glyph.animate(
     [

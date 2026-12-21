@@ -340,6 +340,22 @@ const ChatCard: React.FC = () => {
     if (el) el.scrollTo({ top: el.scrollHeight, behavior: reduce ? 'auto' : 'smooth' });
   }, [msgs, typing, step, reduce]);
 
+  // The thread scrolls first; once it can't move further that way, the
+  // wheel goes on to the page. Lenis listens on window, so a wheel the
+  // thread can still use stops here and scrolls the thread natively.
+  useEffect(() => {
+    const el = threadRef.current;
+    if (!el) return;
+    const onWheel = (e: WheelEvent) => {
+      const max = el.scrollHeight - el.clientHeight;
+      if (max <= 1 || e.deltaY === 0) return;
+      const canMove = e.deltaY > 0 ? el.scrollTop < max - 1 : el.scrollTop > 0;
+      if (canMove) e.stopPropagation();
+    };
+    el.addEventListener('wheel', onWheel, { passive: true });
+    return () => el.removeEventListener('wheel', onWheel);
+  }, []);
+
   const shake = (text: string) => {
     setHint(text);
     if (!reduce && barScope.current) animateBar(barScope.current, { x: [0, -8, 7, -5, 4, -2, 0] }, { duration: 0.45 });
@@ -554,7 +570,7 @@ const ChatCard: React.FC = () => {
 
       {/* Thread: an absolutely placed scroller, so new bubbles never grow the
           card. Wheel and touch scroll it while it can move, then hand over to
-          the page (Lenis allowNestedScroll; no overscroll lock). */}
+          the page (wheel handler above; no overscroll lock). */}
       <div className="ct-stage relative flex-1 min-h-[min(24rem,58svh)] sm:min-h-[24rem]">
         <div
           ref={threadRef}
@@ -916,7 +932,7 @@ export const Contact: React.FC = () => {
           </SpotlightCard>
 
           {/* ── Chat ──────────────────────────────────────────────────── */}
-          <SpotlightCard className="spot-card--beam lg:col-span-7 h-full" tilt={0}>
+          <SpotlightCard className="spot-card--chat lg:col-span-7 h-full" tilt={0}>
             <ChatCard />
           </SpotlightCard>
         </div>

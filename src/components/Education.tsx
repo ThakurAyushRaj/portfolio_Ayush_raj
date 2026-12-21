@@ -1,9 +1,9 @@
-import React from 'react';
+import React, { useRef } from 'react';
 import { SectionHeader } from '@/components/ui/SectionHeader';
-import { motion } from 'framer-motion';
-import { EASE_OUT, riseItem } from '@/lib/motionVariants';
+import { motion, useInView, useReducedMotion } from 'framer-motion';
+import { riseItem } from '@/lib/motionVariants';
 import { SpotlightCard } from '@/components/ui/SpotlightCard';
-import { GraduationCap, MapPin, CheckCircle2 } from 'lucide-react';
+import { GraduationCap, MapPin, CheckCircle2, Check } from 'lucide-react';
 
 interface EducationItem {
   degree: string;
@@ -14,6 +14,83 @@ interface EducationItem {
   highlight?: boolean;
   score?: string;
 }
+
+// The degree's years on one line (after 21st "Product Timeline" /
+// "Milestone Timeline"): the track runs exactly between the first and last
+// year's markers, the accent fills it once in view with a glowing head, and
+// each marker lights as the fill passes it. Between markers sit the years of
+// study; the last marker is the graduation, with a check.
+const FILL_S = 1.8;
+const YearTrack: React.FC<{ years: number[] }> = ({ years }) => {
+  const reduce = useReducedMotion();
+  const ref = useRef<HTMLDivElement>(null);
+  const inView = useInView(ref, { once: true, amount: 0.6 });
+  const n = years.length;
+  const edge = `${50 / n}%`; // centre of the first and last column
+  const at = (i: number) => (reduce ? 0 : 0.2 + (FILL_S * i) / (n - 1));
+  return (
+    <div ref={ref} className="edu-track" style={{ '--edge': edge } as React.CSSProperties}>
+      <span className="sr-only">{`${years[0]} to ${years[n - 1]}`}</span>
+      <div className="edu-track__line" aria-hidden="true">
+        <motion.span
+          className="edu-track__fill"
+          initial={{ scaleX: 0 }}
+          animate={{ scaleX: inView ? 1 : 0 }}
+          transition={{ duration: reduce ? 0 : FILL_S, ease: [0.45, 0, 0.25, 1], delay: reduce ? 0 : 0.2 }}
+        />
+        {!reduce && (
+          <motion.span
+            className="edu-track__head"
+            initial={{ left: '0%', opacity: 0 }}
+            animate={inView ? { left: '100%', opacity: [0, 1, 1, 0] } : {}}
+            transition={{ duration: FILL_S, ease: [0.45, 0, 0.25, 1], delay: 0.2, opacity: { duration: FILL_S + 0.3, times: [0, 0.1, 0.85, 1], delay: 0.2 } }}
+          />
+        )}
+      </div>
+      <ol className="edu-track__years" style={{ gridTemplateColumns: `repeat(${n}, 1fr)` }} aria-hidden="true">
+        {years.map((y, i) => {
+          const last = i === n - 1;
+          return (
+            <li key={y} className="edu-track__year">
+              {i > 0 && (
+                <motion.span
+                  className="edu-track__span"
+                  initial={{ opacity: 0, y: 4 }}
+                  animate={inView ? { opacity: 1, y: 0 } : {}}
+                  transition={{ duration: 0.4, delay: at(i - 0.5) }}
+                >
+                  Year {i}
+                </motion.span>
+              )}
+              <motion.span
+                className={`edu-track__node ${last ? 'is-last' : ''}`}
+                initial={false}
+                animate={inView ? 'on' : 'off'}
+                variants={{
+                  off: { scale: 1 },
+                  on: { scale: [1, 1.35, 1], transition: { duration: 0.45, delay: at(i) } },
+                }}
+              >
+                <motion.span
+                  className="edu-track__node-fill"
+                  initial={{ scale: 0 }}
+                  animate={{ scale: inView ? 1 : 0 }}
+                  transition={{ type: 'spring', stiffness: 420, damping: 20, delay: at(i) }}
+                >
+                  {last && <Check className="w-3 h-3" strokeWidth={3} />}
+                </motion.span>
+              </motion.span>
+              <span className={`edu-track__label ${last ? 'is-last' : ''}`}>{y}</span>
+              {(i === 0 || last) && (
+                <span className="edu-track__note">{i === 0 ? 'Started' : 'Graduated'}</span>
+              )}
+            </li>
+          );
+        })}
+      </ol>
+    </div>
+  );
+};
 
 export const Education: React.FC = () => {
   const educationList: EducationItem[] = [
@@ -105,31 +182,8 @@ export const Education: React.FC = () => {
                   )}
 
                   {lead && span.length > 1 && (
-                    <motion.div variants={riseItem} className="relative max-w-xl" aria-hidden="true">
-                      <div className="relative h-px bg-fam-line">
-                        <motion.span
-                          className="absolute inset-y-0 left-0 w-full bg-fam-accent origin-left"
-                          initial={{ scaleX: 0 }}
-                          whileInView={{ scaleX: 1 }}
-                          viewport={{ once: true }}
-                          transition={{ duration: 1.6, ease: EASE_OUT, delay: 0.3 }}
-                        />
-                      </div>
-                      <div className="flex justify-between pt-3">
-                        {span.map((y, i) => (
-                          <motion.span
-                            key={y}
-                            className="flex flex-col items-center gap-2 -mt-[1.05rem] font-mono text-[10px] text-fam-muted"
-                            initial={{ opacity: 0, y: 6 }}
-                            whileInView={{ opacity: 1, y: 0 }}
-                            viewport={{ once: true }}
-                            transition={{ duration: 0.4, delay: 0.3 + i * (1.6 / span.length) }}
-                          >
-                            <span className="w-2 h-2 rounded-full border border-fam-accent bg-fam-surface" />
-                            {y}
-                          </motion.span>
-                        ))}
-                      </div>
+                    <motion.div variants={riseItem} className="relative max-w-xl">
+                      <YearTrack years={span} />
                     </motion.div>
                   )}
 

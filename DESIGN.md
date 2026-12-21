@@ -78,7 +78,7 @@ not as cards.
   handle word-by-word headline reveals, the section hairlines and the card
   spotlight.
 - One easing curve is used everywhere: `cubic-bezier(0.22, 1, 0.36, 1)`.
-- Theme switch (`src/lib/themeTransition.ts`): a wave in the new theme's exact `--fam-bg` (`#03131b` / `#f5f4f0`) spreads from the toggle with an accent edge, sun/moon, sparks and three accent ripples; it carries twinkling stars on the way to dark and turning sun rays on the way to light (520 ms), the theme flips with colour transitions frozen (`html.theme-switching`), then a second wave uncovers it (680 ms).
+- Theme switch (`src/lib/themeTransition.ts`): a wave in the new theme's exact `--fam-bg` (`#03131b` / `#f5f4f0`) spreads from the toggle with an accent edge, sun/moon, sparks and three accent ripples; on the way to dark a half moon glows at the press and four-point stars scatter from it; on the way to light a sun with turning rays pours warm light and clouds drift out (520 ms), the theme flips with colour transitions frozen (`html.theme-switching`), then a second wave uncovers it (680 ms).
 - `MotionConfig reducedMotion="user"` and the `prefers-reduced-motion` rules
   switch all of this off for visitors who ask for less motion.
 
@@ -95,18 +95,13 @@ Education follow the 21st.dev [bento grid 01](https://21st.dev/@avanishverma4/co
 
 ## Scroll connector
 
-`src/components/ui/ScrollConnector.tsx` wraps Experience, Projects and Skills (see `App.tsx`, `CONNECTOR_STOPS`). It is a circuit trace in the left gutter, after 21st's Tracing Beam and Animated Beam:
-- The unpowered trace is a dotted `line-strong` SVG path; scrolling "powers" it with a 2px accent stroke (dash length = path length at the head, spring-eased on the live distance between the wrapper top and 55% of the viewport). A short `accent-hi` pulse loops down the powered part while the wrapper is on screen.
-- At each section the trace bends 45° between two lanes and meets a numbered chip (01/02/03); a branch then draws into the heading's index. The chip and branch tip turn accent, with one ripple, when the power reaches them. A vertical mono label (Experience / Projects / Tech Stack) sits under each chip. A terminal circle marks the end.
-- The gutter width sets the level of detail: 14px (mobile) and 22px (md up to 1339px) get a plain trace with dots; 60px from 1340px and 104px from 1680px get chips, bends, branches and labels.
-- Powered part: a soft 7px halo under the 2px line, three `accent-hi` data packets looping down it a third of a loop apart, and a three-step comet tail ending at the head. The head is a diamond with a ping; from 1680px a `%` readout (share of the trace powered) rides beside it. The chip of the section in view (`.is-current`) gets a turning dashed ring.
-- A chip lighting for the first time throws a burst of ten sparks (framer-motion), a packet then loops along its branch into the heading, and the heading number it points to glows (`.sec-head__index.is-powered`, using the separate `scale` property so it does not fight the reveal animation). The moving head sheds small sparks (Web Animations API, pooled to 24).
-- Decorative (`aria-hidden`). Reduced motion drops the spring, packets, sparks, ping, ring and ripples. The wrapper carries `data-connector`, which `lib/offscreenSections.ts` includes in its selector.
+- `ui/ScrollConnector.tsx` wraps Experience, Projects and Skills (after Aceternity's "Timeline" / "Tracing Beam" on 21st). A faint track runs down the left gutter; scrolling fills it with an accent gradient ending in a glowing, pinging tip at 55% of the viewport.
+- Each section has a ring marker level with its heading number (numbered on wide gutters, a dot on narrow ones). It lights and pulses once when the beam reaches it; the current one is filled. Wide gutters write the section name down beside it. Reached heading numbers glow (`.sec-head__index.is-powered`). A diamond ends the track.
 
 ## Brand
 
-- The AR monogram is drawn in SVG (`ARMark` in `ui/BrandMark.tsx`; the same drawing as a file is `public/ar-mark.svg`, used as the favicon and the splash glint's mask). The A is an open chevron in `--fam-text`; its right foot is the foot of the R's stem; the crossbar and the R are an accent gradient with a soft glow. Strokes draw themselves in, in writing order; hovering the brand writes the R again.
-- In the navbar and footer it sits in `BrandTile` (after 21st "Stroke Interlock Logo"): an SVG hairline frame draws itself in and an accent stroke keeps circling it, faster and longer on hover beside "Ayush *Raj*" and a mono line that rotates "SDE · aNquest Media" / "Full-stack · MERN" / "Open to SDE roles" with a green dot. The footer and the Contact avatars use the same mark.
+- The AR monogram (`ARMark` in `ui/BrandMark.tsx`; as a file `public/ar-mark.svg`, the favicon and the splash glint's mask) is the wordmark's initials in Newsreader: an upright A in `--fam-text` and an italic R in an accent gradient tucked into it, with an accent full stop. The letters write themselves as outlines and then fill; the stop pops in last. Hovering the brand writes them again.
+- In the navbar and footer it sits in `BrandTile` (after 21st "Stroke Interlock Logo"): an SVG hairline frame draws itself in, then four accent corner brackets close in on the mark like a viewfinder and open outward on hover. It sits beside "Ayush *Raj*" and a mono line that rotates "SDE · aNquest Media" / "Full-stack · MERN" / "Open to SDE roles" with a green dot. The footer and the Contact avatars use the same mark.
 - On hover the name's letters roll up to fresh copies (`RollText`, after 21st "Hover Brand Logo") and the tile tilts in 3D.
 - Only the navbar mark carries `data-brand-logo`: the splash logo flies to it.
 
@@ -114,7 +109,6 @@ Education follow the 21st.dev [bento grid 01](https://21st.dev/@avanishverma4/co
 
 Set as a messenger (`src/components/Contact.tsx`):
 - **Profile card:** an animated cover (two drifting accent colour fields under a dot grid, little chat bubbles floating up; runs only on screen), the AR logo in an avatar with a turning conic ring and an online dot, name and role, three quick facts (live IST time from `ui/LocalTime.tsx`, replies < 24 hours, Greater Noida), then channel tiles (Email and Phone with copy and a "Copied" bubble; GitHub, LinkedIn and Resume with arrows). Tiles spring in from the left, nudge right on hover and wiggle their icon.
-- **Chat card:** `spot-card--beam` sends a light round the border.
   - The header has the avatar, "Online / typing…", four numbered step chips (`.ct-steps`: Name, Email, Topic, Message; the current one is accent with a pulse, finished ones turn into green checks; labels hide on phones) with a progress bar (`.cf-progress`), and a restart button once something is answered.
   - The thread opens with a conversation-start intro (`ThreadIntro`: avatar under a halo, name, role, Online / replies / IST chips); messages sit at the bottom, by the compose bar.
   - The bot greets once the card is in view, then asks for name, email, topic (quick-reply chips or own text) and message, showing a typing indicator before each line.
@@ -128,7 +122,12 @@ Set as a messenger (`src/components/Contact.tsx`):
   - The thread is an absolutely placed scroller, so new bubbles never resize the card. It has no `data-lenis-prevent` or overscroll lock: Lenis (`allowNestedScroll`) scrolls the thread while it can move, then the page.
   - Enter sends; Shift+Enter makes a new line.
 - Sending goes through EmailJS (`src/lib/sendEmail.ts`, REST endpoint, no SDK). Keys come from `.env` (`VITE_EMAILJS_SERVICE_ID`, `VITE_EMAILJS_TEMPLATE_ID`, `VITE_EMAILJS_PUBLIC_KEY`; on Vercel, set them under Environment Variables). If sending fails or the keys are missing, the bot says so and offers Try again / Open email app (prefilled mailto) / Start over.
+- **Chat card:** a still accent edge fades from the top-left corner, and the logo's viewfinder brackets sit on its four corners, opening a little on hover. The thread scrolls first under the wheel, then hands over to the page.
 
 ## Footer
 
-- The bottom line is a sign-off, not a copyright line: "Thanks for visiting! I hope you enjoyed the tour, and I'd love to hear from you." with a hand that waves every few seconds (`.ft-thanks`).
+- The bottom line is a sign-off, not a copyright line: "Thanks for visiting! I hope you enjoyed the tour, and I'd love to hear from you.", after a short accent rule that breathes (`.ft-thanks`). No emoji.
+
+## Education
+
+- The degree card's years are a track (`YearTrack` in `Education.tsx`, after 21st "Product Timeline" / "Milestone Timeline"): the line runs exactly between the first and last year's markers, fills with the accent once in view with a glowing head, and each marker fills as the fill passes it. "Year 1–4" sit over the stretches between years; the first year reads "Started", the last "Graduated" with a check.

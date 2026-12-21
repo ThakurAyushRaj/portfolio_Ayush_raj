@@ -201,7 +201,7 @@ export const Footer: React.FC = () => {
         {/* Bottom bar */}
         <div data-dial-avoid className="pt-6 border-t border-fam-line flex flex-col sm:flex-row items-center justify-between gap-4 text-xs font-mono text-fam-muted">
           <p className="ft-thanks">
-            <span className="ft-thanks__wave" aria-hidden="true">👋</span>
+            <span className="ft-thanks__rule" aria-hidden="true" />
             <span>
               Thanks for visiting! I hope you enjoyed the tour, and{' '}
               <em className="not-italic text-fam-accent">I'd love to hear from you.</em>
