@@ -434,6 +434,7 @@ const vertexShader = /* glsl */ `
   uniform float uTanHalf;
   uniform float uFocus; // 1 while the portrait is up (splash, hero)
   uniform float uFocusSize; // the portrait's grain size
+  uniform float uPortraitScale; // the portrait is drawn larger in the hero
 
   varying float vAlpha;
   varying float vMix;
@@ -460,6 +461,7 @@ const vertexShader = /* glsl */ `
     // The portrait (aFrom on the splash) is drawn crisp: even, still grains.
     float focus = uFocus * (1.0 - m);
     vFocus = focus;
+    p *= mix(1.0, uPortraitScale, focus);
     p += flow(p * 2.0, uTime * 0.4 + d * 12.0) * 0.012 * uSwirl * (1.0 - focus);
 
     // Entrance: the dust turns in a flat vortex and rises into the figure.
@@ -491,7 +493,8 @@ const vertexShader = /* glsl */ `
 
     float twinkle = mix(0.6 + 0.4 * sin(uTime * aSeed.z + d * 40.0), 0.92, focus);
     gl_PointSize = uSize * mix(aSeed.y, uFocusSize, focus) * uPixel * (1.0 + near * 1.3 + band * 1.6 + travel * 0.35) / -mv.z;
-    vAlpha = twinkle * r * (0.85 + 0.3 * near + band) * mix(1.0, aTone, focus);
+    // Portrait grains: small and bright; midtones fall away so the face reads airy, not dense.
+    vAlpha = twinkle * r * (0.85 + 0.3 * near + band) * mix(1.0, min(1.0, 1.55 * pow(aTone, 1.1)), focus);
     // Particles in flight between figures burn brighter.
     vMix = aSeed.w + near * 0.8 + band + travel * 0.6;
   }
@@ -596,6 +599,7 @@ const startSculpture = (host: HTMLElement) => {
     uHard: { value: 0 },
     uFocus: { value: 0 },
     uFocusSize: { value: compactQuery.matches ? 1.2 : 0.75 }, // set per frame: larger in the hero
+    uPortraitScale: { value: 1 },
   };
   let sizeScale = 1;
 
@@ -850,7 +854,9 @@ const startSculpture = (host: HTMLElement) => {
     uniforms.uFocus.value = Math.max(introMix, heroWeight);
     // On the splash the figure is drawn small and dense; in the hero it is
     // larger, so its grains grow to keep the face as solid.
-    uniforms.uFocusSize.value = (compact ? 1.2 : 0.75) * (1 + 0.35 * (1 - introMix));
+    uniforms.uFocusSize.value = (compact ? 1.0 : 0.62) * (1 + 0.4 * (1 - introMix));
+    // The splash ring holds it at its own size; in the hero it is a size larger.
+    uniforms.uPortraitScale.value = 1 + 0.18 * (1 - introMix);
     portraitWeight = Math.max(introMix, heroWeight * (1 - morph));
     if (introMix > 0) {
       showIntro();

@@ -3,7 +3,7 @@
 #   python portrait-points.py        -> points.json (dark theme: grains where the light is)
 #   python portrait-points.py ink    -> points-ink.json (light theme: ink where the shadows are)
 # then paste big/small and bigInk/smallInk into portraitPoints.ts. SIL is the
-# head-and-shoulders outline and CX/CY/R the disc, in the photo's pixels;
+# head-to-waist outline and CX/CY/R the disc, in the photo's pixels;
 # both need redoing for a new photo. prev.png / ink.png preview the result.
 
 import random, math, base64
@@ -12,12 +12,12 @@ import sys
 INK = len(sys.argv) > 1 and sys.argv[1] == 'ink'
 random.seed(11)
 src = Image.open('src.jpg').convert('RGB')
-CX, CY, R, WR = 612, 432, 292, 1.06
-SIL = [(455,330),(462,270),(500,225),(560,203),(630,198),(700,210),(762,243),(797,290),(790,332),(768,362),(758,405),(752,440),(746,480),(738,522),(722,556),(740,566),(790,540),(850,572),(902,622),(945,700),(962,800),
-       (158,800),(185,720),(230,640),(290,580),(350,545),(430,495),(448,470),(450,420)]
+CX, CY, R, WR = 205, 300, 292, 1.06
+SIL = [(157,95),(160,60),(175,35),(205,18),(240,13),(275,21),(298,40),(304,70),(297,100),(290,112),(288,140),(279,160),(271,184),(286,190),(320,214),(355,240),(376,270),(390,320),(396,380),(398,460),(396,560),(392,620),
+       (14,620),(12,560),(14,460),(18,380),(24,320),(36,275),(60,245),(110,220),(150,196),(165,181),(172,160),(163,140),(158,112)]
 mask = Image.new('L', src.size, 0); ImageDraw.Draw(mask).polygon(SIL, fill=255)
-mask = mask.filter(ImageFilter.GaussianBlur(5))
-box = (150, 190, 970, 800)
+mask = mask.filter(ImageFilter.GaussianBlur(2))
+box = (0, 0, 406, 620)
 g = ImageOps.grayscale(src).crop(box); m = mask.crop(box)
 g = ImageOps.autocontrast(g, cutoff=2, mask=m.point(lambda v: 255 if v > 128 else 0))
 W, H = g.size
@@ -33,9 +33,9 @@ for y in range(H):
         if r > 1: continue
         lum = gp[x, y] / 255
         if INK: lum = 1 - lum
-        v = ((0.02 + 0.98 * lum ** 2.2) * (1 - 0.5 * max(0, min(1, (ay - 560) / 80)))) if INK else (0.03 + 0.97 * lum ** 1.9)
+        v = ((0.02 + 0.98 * lum ** 2.0) if INK else (0.03 + 0.97 * lum ** 1.9)) * (1 - 0.3 * max(0, min(1, (ay - 200) / 40)))
         if mv < 0.9: v = max(v, (1 - abs(mv - 0.5) / 0.4) * 0.45)
-        v *= mv * min(1, (1 - r) / 0.1) * max(0, min(1, (790 - ay) / 100))
+        v *= mv * min(1, (1 - r) / 0.1) * max(0, min(1, (600 - ay) / 70))
         D[y][x] = v
 T = sum(map(sum, D))
 def dither(n):
@@ -63,7 +63,7 @@ def world(pts):
     for ax, ay in pts:
         wx = (ax - CX) / R * WR; wy = -(ay - CY) / R * WR
         mv = mask.getpixel((int(ax), int(ay))) / 255
-        wz = 0.2 * mv * max(0, 1 - math.hypot(wx * 0.9, (wy - 0.15) * 0.85)) + random.gauss(0, 0.012)
+        wz = 0.2 * mv * max(0, 1 - math.hypot(wx * 1.2, (wy - 0.55) * 0.8)) + random.gauss(0, 0.012)
         lx, ly = int(ax) - box[0], int(ay) - box[1]
         lum = gp[max(0, min(W - 1, lx)), max(0, min(H - 1, ly))] / 255
         if INK: lum = 1 - lum

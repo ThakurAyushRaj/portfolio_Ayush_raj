@@ -11,7 +11,7 @@ import { BezelTicks, DIAL_CENTER, DIAL_RING_C, DIAL_RING_R } from '@/components/
 // lives, bottom-left. When loading is done every piece goes to its place on
 // the page: the sphere glides into the hero (BrassSculpture), the monogram to
 // the navbar logo, the name into the headline, and the gauge simply becomes
-// the scroll gauge (ScrollDial), while an iris opens from the sphere.
+// the scroll gauge (ScrollDial), while an iris opens from the ring's foot.
 //
 // It stays at least MIN_DURATION so the casting can be seen, and never longer
 // than MAX_WAIT, even if something fails to load.
@@ -115,12 +115,14 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({ isDark, onFinish }) 
     const start = performance.now();
     let last = start;
 
-    // The iris and the backdrop glow are centred on the sphere.
+    // The backdrop glow is centred on the portrait; the iris opens from the
+    // ring's foot (--iy, where the monogram badge sits), not over the face.
     const centreOnStage = () => {
       const stage = stageRef.current?.getBoundingClientRect();
       if (!stage) return;
       root.style.setProperty('--cx', `${stage.left + stage.width / 2}px`);
       root.style.setProperty('--cy', `${stage.top + stage.height / 2}px`);
+      root.style.setProperty('--iy', `${stage.top + stage.height}px`);
     };
     centreOnStage();
     window.addEventListener('resize', centreOnStage);
