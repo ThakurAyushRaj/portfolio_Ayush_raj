@@ -16,7 +16,7 @@ export interface GlassIconsProps {
 
 // Filter row (Projects, Skills): the same icon button as the navbar's
 // download button (.Btn), larger, with the label shown under it on hover.
-// The selected filter stays filled in brass.
+// The selected filter stays filled in the signal colour.
 export const GlassIcons: React.FC<GlassIconsProps> = ({ items = [], className = '' }) => (
   <div
     className={`flex flex-wrap justify-center items-center gap-x-4 gap-y-10 sm:gap-x-6 md:gap-x-8 mx-auto pt-[1.5em] pb-[2.5em] px-2 sm:px-4 w-full ${className}`}

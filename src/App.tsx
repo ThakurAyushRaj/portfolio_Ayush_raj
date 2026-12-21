@@ -137,7 +137,7 @@ function App() {
       {/* The splash screen's dot grid stays behind the hero after it opens */}
       <PageGrid />
 
-      {/* Brass particle sculpture that changes shape with each section */}
+      {/* Particle sculpture (ink & signal) that changes shape with each section */}
       <Suspense fallback={null}>
         <BrassSculpture />
       </Suspense>

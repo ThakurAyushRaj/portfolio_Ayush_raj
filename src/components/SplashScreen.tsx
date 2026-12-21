@@ -59,7 +59,7 @@ interface SplashScreenProps {
 const statusFor = (fonts: boolean, page: boolean, scene: boolean, progress: number) => {
   if (!fonts) return 'Loading type';
   if (!page) return 'Assembling interface';
-  if (!scene || progress < 0.98) return 'Casting the brass';
+  if (!scene || progress < 0.98) return 'Tuning the signal';
   return 'Ready';
 };
 
@@ -131,8 +131,8 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({ isDark, onFinish }) 
     const fontSet = document.fonts;
     if (fontSet) {
       Promise.all([
-        fontSet.load('800 48px Outfit'),
-        fontSet.load('500 16px Inter'),
+        fontSet.load('400 48px Newsreader'),
+        fontSet.load('500 16px "IBM Plex Sans"'),
         fontSet.load('500 16px "JetBrains Mono"'),
       ]).then(markFontsReady, markFontsReady);
     } else {

@@ -11,15 +11,15 @@ export default {
   	extend: {
   		fontFamily: {
   			sans: [
-  				'Inter',
+  				'"IBM Plex Sans"',
   				'-apple-system',
   				'BlinkMacSystemFont',
   				'sans-serif'
   			],
   			display: [
-  				'Outfit',
-  				'Inter',
-  				'sans-serif'
+  				'Newsreader',
+  				'Georgia',
+  				'serif'
   			],
   			mono: [
   				'"JetBrains Mono"',
@@ -27,7 +27,7 @@ export default {
   			]
   		},
   		colors: {
-  			// Site palette (brass family). Values come from the --fam-* CSS
+  			// Site palette (Ink & Signal). Values come from the --fam-* CSS
   			// variables in index.css, so they follow the light/dark theme.
   			fam: {
   				accent: 'rgba(var(--fam-accent-rgb), <alpha-value>)',
@@ -124,6 +124,10 @@ export default {
   			}
   		},
   		borderRadius: {
+  			// Editorial, sharp corners: the larger radii are kept small.
+  			xl: '8px',
+  			'2xl': '10px',
+  			'3xl': '14px',
   			lg: 'var(--radius)',
   			md: 'calc(var(--radius) - 2px)',
   			sm: 'calc(var(--radius) - 4px)'

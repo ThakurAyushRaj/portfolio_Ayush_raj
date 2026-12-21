@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
-import { Words } from '@/components/ui/Words';
+import { SectionHeader } from '@/components/ui/SectionHeader';
 import { motion, AnimatePresence } from 'framer-motion';
 import { gridStagger, riseItem, reflow } from '@/lib/motionVariants';
-import { Code2, Server, Database, Smartphone, Cloud, AudioLines, Sparkles, CheckCircle2, Terminal, RotateCw, LayoutGrid } from 'lucide-react';
+import { Code2, Server, Database, Smartphone, Cloud, AudioLines, Sparkles, Terminal, LayoutGrid } from 'lucide-react';
+import { SpotlightCard } from '@/components/ui/SpotlightCard';
 import { GlassIcons, GlassIconsItem } from '@/components/ui/glass-icons';
 
 interface SkillCategory {
@@ -17,9 +18,18 @@ interface SkillCategory {
   skills: { name: string; level?: string; highlight?: boolean }[];
 }
 
+// Bento spans on large screens for the "All" view, in category order.
+const BENTO_SPANS = ['lg:col-span-2', 'lg:col-span-4', 'lg:col-span-3', 'lg:col-span-3', 'lg:col-span-3', 'lg:col-span-3'];
+// The CV's levels drawn as a 3-step meter.
+const LEVEL_SEGMENTS: Record<string, number> = { Advanced: 3, Proficient: 2 };
+const meterStagger = { hidden: {}, show: { transition: { staggerChildren: 0.05 } } };
+const meterFill = {
+  hidden: { scaleX: 0 },
+  show: (seg: number) => ({ scaleX: 1, transition: { duration: 0.45, delay: seg * 0.12, ease: [0.22, 1, 0.36, 1] as const } }),
+};
+
 export const Skills: React.FC = () => {
   const [selectedCategory, setSelectedCategory] = useState<string>('All');
-  const [flippedCardTitle, setFlippedCardTitle] = useState<string | null>(null);
 
   const glassItems: GlassIconsItem[] = [
     {
@@ -179,39 +189,24 @@ export const Skills: React.FC = () => {
     ? categories
     : categories.filter(c => c.category === selectedCategory);
 
-  const toggleFlip = (title: string) => {
-    setFlippedCardTitle(prev => (prev === title ? null : title));
-  };
 
   return (
     <section id="skills" className="py-20 md:py-28 border-t border-fam-line relative">
-      {/* Background radial highlight */}
-      <div className="absolute top-1/3 left-0 w-[400px] h-[250px] glow-orb glow-emerald rounded-full pointer-events-none -z-10" />
 
       <div className="space-y-12">
         {/* Header */}
-        <div className="space-y-4">
-          <div data-reveal="up" className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-fam-accent/10 border border-fam-accent/20 text-xs font-mono text-fam-accent">
-            <Sparkles className="w-4 h-4 text-fam-accent" />
-            <span>6 skill groups</span>
-          </div>
-          <h2 data-reveal="words" className="text-4xl sm:text-5xl font-display font-extrabold text-fam-text tracking-tight">
-            <Words text="Tech" />{' '}
-              <Words text="Stack" start={1} className="text-gradient-emerald" />
-          </h2>
-          <p data-reveal="up" style={{ '--rd': '0.3s' } as React.CSSProperties} className="text-fam-muted max-w-2xl text-base leading-relaxed">
-            Pick a group below to filter. Hover or tap a card to see the tools in it.
-          </p>
-        </div>
+        <SectionHeader index="03" label="6 skill groups" icon={<Sparkles />} lead="Tech" accent="Stack">
+          Pick a group below to filter the list.
+        </SectionHeader>
 
         {/* React Bits GlassIcons Interactive Hub replaces text filter pills */}
         <div className="w-full">
           <GlassIcons items={glassItems} className="my-2" />
         </div>
 
-        {/* Uiverse.io Flip Cards Grid */}
+        {/* Bento of spotlight cards, every tool listed with its level */}
         <motion.div
-          className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8"
+          className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-6 gap-5"
           variants={gridStagger}
           initial="hidden"
           whileInView="show"
@@ -219,8 +214,9 @@ export const Skills: React.FC = () => {
         >
           <AnimatePresence mode="popLayout">
             {filteredCategories.map((cat) => {
-              const isFlipped = flippedCardTitle === cat.title;
-
+              const idx = categories.indexOf(cat);
+              const span = selectedCategory === 'All' ? BENTO_SPANS[idx] ?? 'lg:col-span-3' : 'md:col-span-2 lg:col-span-6';
+              const wide = selectedCategory !== 'All' || span.includes('col-span-4');
               return (
                 <motion.div
                   key={cat.title}
@@ -228,106 +224,80 @@ export const Skills: React.FC = () => {
                   variants={riseItem}
                   exit="exit"
                   transition={reflow}
+                  className={span}
                 >
-                  <div
-                    className={`flip-card ${isFlipped ? 'flipped' : ''}`}
-                    onClick={() => toggleFlip(cat.title)}
-                  >
-                    <div className="flip-card-inner">
-                      {/* FRONT OF THE CARD - ONLY HEADING & SUB-HEADING (DARK GLASS THEME) */}
-                      <div className={`flip-card-front flex flex-col justify-between ${cat.topBorderClass}`}>
-                        <div className="space-y-4">
-                          <div className="flex items-center justify-between">
-                            <div className="Btn cursor-default flex-shrink-0" style={{ transform: 'scale(0.85)', transformOrigin: 'left center' }}>
-                              <div className={`BG ${cat.bgClass}`} />
-                              <div className="svgContainer">
-                                {cat.icon}
-                              </div>
-                            </div>
-                            <span className={`text-[10px] font-mono font-semibold px-2.5 py-1 rounded-full border ${cat.badgeBg}`}>
-                              {cat.category}
-                            </span>
-                          </div>
-
-                          {/* HEADING */}
-                          <h3 className="title text-left text-fam-text font-display pt-2 text-xl font-bold tracking-tight">
-                            {cat.title}
-                          </h3>
-
-                          {/* SUB-HEADING / DESCRIPTION */}
-                          <p className="text-xs text-fam-muted leading-relaxed pt-1">
-                            {cat.description}
+                  <SpotlightCard as="article" reveal={false} tilt={2.5} className="h-full">
+                    <div className="relative p-6 md:p-8 space-y-6 overflow-hidden rounded-[inherit] h-full">
+                      <span className="spot-numeral absolute -right-1 -top-4 text-[7rem] select-none" aria-hidden="true">
+                        {String(idx + 1).padStart(2, '0')}
+                      </span>
+                      <div className="relative flex items-start gap-4">
+                        <motion.span
+                          className="grid place-items-center w-12 h-12 shrink-0 rounded-xl border border-fam-line bg-fam-bg/60 text-fam-accent [&_svg]:w-5 [&_svg]:h-5 [&_svg]:text-fam-accent"
+                          whileHover={{ rotate: -8, scale: 1.08 }}
+                          transition={{ type: 'spring', stiffness: 300, damping: 18 }}
+                          aria-hidden="true"
+                        >
+                          {cat.icon}
+                        </motion.span>
+                        <div className="space-y-1.5 pr-14">
+                          <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-fam-muted">
+                            <span className="text-fam-accent tabular-nums mr-2">{String(idx + 1).padStart(2, '0')}</span>
+                            {cat.skills.length} tools
                           </p>
-                        </div>
-
-                        {/* CARD FRONT FOOTER HINT */}
-                        <div className="pt-4 border-t border-fam-line flex items-center justify-between text-xs font-mono text-fam-muted">
-                          <span className="flex items-center gap-1.5 text-fam-accent font-medium">
-                            <RotateCw className="w-3.5 h-3.5 animate-spin-slow text-fam-accent" />
-                            Hover to see tools
-                          </span>
-                          <span className="text-[10px] text-fam-muted font-mono">Flip ➔</span>
+                          <h3 className="font-display text-[1.8rem] leading-[1.05] tracking-[-0.02em] text-fam-text">{cat.title}</h3>
+                          <p className="text-sm text-fam-muted leading-relaxed">{cat.description}</p>
                         </div>
                       </div>
 
-                      {/* BACK OF THE CARD - DETAILED TECH STACK (DARK GLASS THEME) */}
-                      <div className={`flip-card-back ${cat.topBorderClass}`}>
-                        <div className="space-y-3 flex-1 flex flex-col justify-between overflow-hidden">
-                          <div>
-                            <div className="flex items-center justify-between mb-3 border-b border-fam-line pb-2.5">
-                              <div className="flex items-center gap-2.5">
-                                <div className="Btn cursor-default flex-shrink-0" style={{ transform: 'scale(0.75)', transformOrigin: 'left center' }}>
-                                  <div className={`BG ${cat.bgClass}`} />
-                                  <div className="svgContainer">
-                                    {cat.icon}
-                                  </div>
-                                </div>
-                                <h3 className="text-sm font-bold text-fam-text font-display">
-                                  {cat.title}
-                                </h3>
-                              </div>
-                              <span className={`text-[9px] font-mono px-2 py-0.5 rounded border ${cat.badgeBg}`}>
-                                {cat.skills.length} Tools
+                      <motion.ul
+                        className={`relative grid gap-x-6 ${wide ? 'sm:grid-cols-2' : ''}`}
+                        variants={meterStagger}
+                        initial="hidden"
+                        whileInView="show"
+                        viewport={{ once: true, amount: 0.3 }}
+                      >
+                        {cat.skills.map((skill) => {
+                          const filled = LEVEL_SEGMENTS[skill.level ?? ''] ?? 0;
+                          return (
+                            <li
+                              key={skill.name}
+                              className="flex items-center justify-between gap-3 py-2.5 border-b border-fam-line text-sm"
+                            >
+                              <span className={`flex items-center gap-2 min-w-0 ${skill.highlight ? 'text-fam-text' : 'text-fam-muted'}`}>
+                                <span
+                                  className={`w-1 h-1 rounded-full shrink-0 ${skill.highlight ? 'bg-fam-accent' : 'bg-fam-line-strong'}`}
+                                  aria-hidden="true"
+                                />
+                                <span className="truncate">{skill.name}</span>
                               </span>
-                            </div>
-
-                            {/* DETAILED TECH STACK LIST - EXACT SAME STYLE FOR ALL ITEMS */}
-                            <div className="skill-scroll space-y-1.5 overflow-y-auto max-h-[160px] pr-1 pb-1">
-                              {cat.skills.map((skill, i) => (
-                                <div 
-                                  key={i}
-                                  className={`flex items-center justify-between p-2 rounded-lg text-xs font-mono transition-colors ${
-                                    skill.highlight 
-                                      ? 'bg-fam-surface-2 text-fam-text border border-fam-line' 
-                                      : 'text-fam-muted hover:text-fam-text dark:hover:text-fam-muted'
-                                  }`}
-                                >
-                                  <div className="flex items-center gap-2">
-                                    <CheckCircle2 className="w-3.5 h-3.5 text-fam-accent shrink-0" />
-                                    <span>{skill.name}</span>
-                                  </div>
-                                  {skill.level && (
-                                    <span className="text-[9px] text-fam-muted bg-fam-surface-2 px-2.5 py-0.5 rounded-md border border-fam-line font-sans font-medium">
-                                      {skill.level}
-                                    </span>
-                                  )}
-                                </div>
-                              ))}
-                            </div>
-                          </div>
-
-                          {/* CARD BACK FOOTER */}
-                          <div className="pt-2 border-t border-fam-line flex items-center justify-between text-xs font-mono text-fam-muted">
-                            <span className="flex items-center gap-1.5 text-fam-accent font-medium">
-                              <CheckCircle2 className="w-3.5 h-3.5 text-fam-accent" />
-                              Tools
-                            </span>
-                            <span className="text-[10px] text-fam-muted font-mono">Back ↩</span>
-                          </div>
-                        </div>
-                      </div>
+                              {skill.level && (
+                                <span className="flex items-center gap-2 shrink-0" title={skill.level}>
+                                  <span className="sr-only">{skill.level}</span>
+                                  <span className="flex gap-[3px]" aria-hidden="true">
+                                    {[0, 1, 2].map((seg) => (
+                                      <span key={seg} className="relative w-4 h-1.5 rounded-full bg-fam-line overflow-hidden">
+                                        {seg < filled && (
+                                          <motion.span
+                                            className="absolute inset-0 bg-fam-accent origin-left rounded-full"
+                                            variants={meterFill}
+                                            custom={seg}
+                                          />
+                                        )}
+                                      </span>
+                                    ))}
+                                  </span>
+                                  <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-fam-muted w-[4.6rem] text-right" aria-hidden="true">
+                                    {skill.level}
+                                  </span>
+                                </span>
+                              )}
+                            </li>
+                          );
+                        })}
+                      </motion.ul>
                     </div>
-                  </div>
+                  </SpotlightCard>
                 </motion.div>
               );
             })}

@@ -23,7 +23,7 @@ const OUT_EASING = 'cubic-bezier(0.22, 0.7, 0.25, 1)';
 const FEATHER = 110;
 const SPARKS = 18;
 // --fam-bg of each theme (index.css, "One family").
-const BACKGROUND = { dark: '#131210', light: '#f6f1e7' };
+const BACKGROUND = { dark: '#131210', light: '#edf2f5' };
 
 const SUN_SVG =
   '<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">' +

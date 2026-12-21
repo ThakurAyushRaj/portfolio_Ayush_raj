@@ -1,7 +1,8 @@
 import React, { useState, useId } from 'react';
-import { Words } from '@/components/ui/Words';
+import { SectionHeader } from '@/components/ui/SectionHeader';
+import { SpotlightCard } from '@/components/ui/SpotlightCard';
 import { Mail, Send, Check, Copy, MapPin, Phone } from 'lucide-react';
-import { SocialButton, SocialLinksGroup } from '@/components/ui/SocialButton';
+import { SocialLinksGroup } from '@/components/ui/SocialButton';
 import { CreepyButton } from '@/components/ui/CreepyButton';
 
 export const Contact: React.FC = () => {
@@ -76,149 +77,95 @@ export const Contact: React.FC = () => {
 
   return (
     <section id="contact" className="py-20 md:py-28 border-t border-fam-line relative">
-      {/* Ambient background light */}
-      <div className="absolute top-1/4 left-1/3 w-[500px] h-[300px] glow-orb glow-cyan rounded-full pointer-events-none -z-10" />
 
       <div className="space-y-12">
         {/* Header */}
-        <div className="space-y-4">
-          <div data-reveal="up" className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-fam-accent/10 border border-fam-accent/20 text-xs font-mono text-fam-accent">
-            <Mail className="w-4 h-4 text-fam-accent" />
-            <span>Get in touch</span>
-          </div>
-          <h2 data-reveal="words" className="text-4xl sm:text-5xl font-display font-extrabold text-fam-text tracking-tight">
-            <Words text="Let's Build" />{' '}
-              <Words text="Together" start={2} className="text-gradient-blue" />
-          </h2>
-          <p data-reveal="up" style={{ '--rd': '0.3s' } as React.CSSProperties} className="text-fam-muted max-w-2xl text-base leading-relaxed">
-            Open to Software Development Engineer roles and full-stack project work. Email, call, or send a message below.
-          </p>
-        </div>
+        <SectionHeader index="05" label="Get in touch" icon={<Mail />} lead="Let's Build" accent="Together">
+          Open to Software Development Engineer roles and full-stack project work. Email, call, or send a message below.
+        </SectionHeader>
 
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-          {/* Left Column: Direct Contact Info Cards */}
-          <div data-reveal="up" style={{ '--rd': '0.1s' } as React.CSSProperties} className="lg:col-span-5 space-y-6">
-            <div className="p-6 sm:p-8 rounded-2xl glass-panel border border-fam-line space-y-6 shadow-2xl">
-              <div className="flex flex-wrap items-center justify-between gap-4">
-                <h3 className="text-2xl font-bold font-display text-fam-text whitespace-nowrap">Reach me directly</h3>
-                {/* Rotating Gradient Social Buttons in Card Header */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-start">
+          {/* Left column: the address large, then the rest as a ruled list */}
+          <SpotlightCard className="lg:col-span-5" tilt={1.5}>
+            <div className="p-5 sm:p-6 md:p-9 space-y-8">
+            <div className="space-y-4">
+              <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-fam-muted">Reach me directly</p>
+              <a
+                href={`mailto:${directEmail}`}
+                className="contact-mail inline-block font-display text-[clamp(1.35rem,2.3vw,2rem)] leading-[1.15] tracking-[-0.02em] text-fam-text [overflow-wrap:anywhere]"
+              >
+                {directEmail}
+              </a>
+              <div className="flex flex-wrap items-center gap-3">
+                <CreepyButton
+                  onClick={handleCopyEmail}
+                  variant="ghost"
+                  className="creepy-btn--sm text-xs font-mono font-bold uppercase tracking-wider"
+                  coverClassName="px-4"
+                  aria-label="Copy email address"
+                >
+                  {copiedEmail ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                  <span aria-live="polite">{copiedEmail ? 'Copied' : 'Copy'}</span>
+                </CreepyButton>
                 <SocialLinksGroup />
               </div>
-              <p className="text-sm text-fam-muted leading-relaxed">
+              <p className="text-sm text-fam-muted leading-relaxed max-w-md">
                 Reach out directly via email, phone, GitHub, LinkedIn, or the contact terminal. I typically respond within 24 hours.
               </p>
+            </div>
 
-              <div className="space-y-4 pt-2">
-                {/* Email Item with Copy */}
-                <div className="p-4 rounded-xl bg-fam-surface-2 border border-fam-line flex items-center justify-between gap-3 shadow-sm">
-                  <div className="flex items-center gap-3.5 overflow-hidden">
-                    <div style={{ transform: 'scale(0.9)', transformOrigin: 'left center' }}>
-                      <SocialButton type="email" />
-                    </div>
-                    <div className="overflow-hidden">
-                      <div className="text-xs font-mono text-fam-muted">Email</div>
-                      <div className="text-sm font-mono text-fam-text truncate font-semibold">{directEmail}</div>
-                    </div>
-                  </div>
-                  <CreepyButton
-                    onClick={handleCopyEmail}
-                    variant="ghost"
-                    className="creepy-btn--sm flex-shrink-0 text-xs font-mono font-bold uppercase tracking-wider"
-                    coverClassName="px-4"
-                    aria-label="Copy email address"
-                  >
-                    {copiedEmail ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-                    <span aria-live="polite">{copiedEmail ? 'Copied' : 'Copy'}</span>
-                  </CreepyButton>
-                </div>
-
-                {/* Phone Item */}
-                <div className="p-4 rounded-xl bg-fam-surface-2 border border-fam-line flex items-center justify-between gap-3 shadow-sm">
-                  <div className="flex items-center gap-3.5 overflow-hidden">
-                    <div className="Btn cursor-default flex-shrink-0" style={{ transform: 'scale(0.9)', transformOrigin: 'left center' }}>
-                      <div className="BG bg-phone" />
-                      <div className="svgContainer">
-                        <Phone className="w-5 h-5 text-fam-text" />
-                      </div>
-                    </div>
-                    <div className="overflow-hidden">
-                      <div className="text-xs font-mono text-fam-muted">Phone / WhatsApp</div>
-                      <a href={`tel:${directPhone.replace(/\s+/g, '')}`} className="text-sm font-mono text-fam-text font-semibold hover:text-fam-accent transition-colors">
-                        {directPhone}
-                      </a>
-                    </div>
-                  </div>
+            <dl className="border-t border-fam-line">
+              <div className="contact-row grid grid-cols-[5.25rem_1fr_auto] sm:grid-cols-[7.5rem_1fr_auto] items-center gap-3 py-4 border-b border-fam-line">
+                <dt className="font-mono text-[11px] uppercase tracking-[0.16em] text-fam-muted flex items-center gap-2">
+                  <Phone className="w-3.5 h-3.5" /> Phone
+                </dt>
+                <dd>
+                  <a href={`tel:${directPhone.replace(/\s+/g, '')}`} className="font-mono text-sm text-fam-text hover:text-fam-accent transition-colors whitespace-nowrap">
+                    {directPhone}
+                  </a>
+                  <span className="block font-mono text-[11px] text-fam-muted">Phone / WhatsApp</span>
+                </dd>
+                <dd>
                   <CreepyButton
                     onClick={handleCopyPhone}
                     variant="ghost"
-                    className="creepy-btn--sm flex-shrink-0 text-xs font-mono font-bold uppercase tracking-wider"
+                    className="creepy-btn--sm text-xs font-mono font-bold uppercase tracking-wider"
                     coverClassName="px-4"
                     aria-label="Copy phone number"
                   >
                     {copiedPhone ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
                     <span aria-live="polite">{copiedPhone ? 'Copied' : 'Copy'}</span>
                   </CreepyButton>
-                </div>
-
-                {/* Location Item */}
-                <div className="p-4 rounded-xl bg-fam-surface-2 border border-fam-line flex items-center gap-3.5 shadow-sm">
-                  <div className="Btn cursor-default flex-shrink-0" style={{ transform: 'scale(0.9)', transformOrigin: 'left center' }}>
-                    <div className="BG bg-location" />
-                    <div className="svgContainer">
-                      <MapPin className="w-5 h-5 text-fam-text" />
-                    </div>
-                  </div>
-                  <div>
-                    <div className="text-xs font-mono text-fam-muted">Location</div>
-                    <div className="text-sm font-medium text-fam-text">Greater Noida, Uttar Pradesh, India</div>
-                  </div>
-                </div>
-
-                {/* GitHub Item */}
-                <div className="p-4 rounded-xl bg-fam-surface-2 border border-fam-line flex items-center justify-between gap-3 shadow-sm">
-                  <div className="flex items-center gap-3.5 overflow-hidden">
-                    <div style={{ transform: 'scale(0.9)', transformOrigin: 'left center' }}>
-                      <SocialButton type="github" />
-                    </div>
-                    <div>
-                      <div className="text-xs font-mono text-fam-muted">GitHub</div>
-                      <a
-                        href="https://github.com/ThakurAyushRaj"
-                        target="_blank"
-                        rel="noreferrer"
-                        className="text-sm font-medium text-fam-text hover:text-fam-accent transition-colors"
-                      >
-                        github.com/ThakurAyushRaj
-                      </a>
-                    </div>
-                  </div>
-                </div>
-
-                {/* LinkedIn Item */}
-                <div className="p-4 rounded-xl bg-fam-surface-2 border border-fam-line flex items-center justify-between gap-3 shadow-sm">
-                  <div className="flex items-center gap-3.5 overflow-hidden">
-                    <div style={{ transform: 'scale(0.9)', transformOrigin: 'left center' }}>
-                      <SocialButton type="linkedin" />
-                    </div>
-                    <div>
-                      <div className="text-xs font-mono text-fam-muted">LinkedIn</div>
-                      <a
-                        href="https://www.linkedin.com/in/ayush-raj-8348a9260"
-                        target="_blank"
-                        rel="noreferrer"
-                        className="text-sm font-medium text-fam-text hover:text-fam-accent transition-colors"
-                      >
-                        linkedin.com/in/ayush-raj-8348a9260
-                      </a>
-                    </div>
-                  </div>
-                </div>
+                </dd>
               </div>
+              <div className="contact-row grid grid-cols-[5.25rem_1fr] sm:grid-cols-[7.5rem_1fr] items-center gap-3 py-4 border-b border-fam-line">
+                <dt className="font-mono text-[11px] uppercase tracking-[0.16em] text-fam-muted flex items-center gap-2">
+                  <MapPin className="w-3.5 h-3.5" /> Location
+                </dt>
+                <dd className="text-sm text-fam-text">Greater Noida, Uttar Pradesh, India</dd>
+              </div>
+              <div className="contact-row grid grid-cols-[5.25rem_1fr] sm:grid-cols-[7.5rem_1fr] items-center gap-3 py-4 border-b border-fam-line">
+                <dt className="font-mono text-[11px] uppercase tracking-[0.16em] text-fam-muted">GitHub</dt>
+                <dd>
+                  <a href="https://github.com/ThakurAyushRaj" target="_blank" rel="noreferrer" className="text-sm text-fam-text hover:text-fam-accent transition-colors break-all">
+                    github.com/ThakurAyushRaj <span aria-hidden="true">↗</span>
+                  </a>
+                </dd>
+              </div>
+              <div className="contact-row grid grid-cols-[5.25rem_1fr] sm:grid-cols-[7.5rem_1fr] items-center gap-3 py-4 border-b border-fam-line">
+                <dt className="font-mono text-[11px] uppercase tracking-[0.16em] text-fam-muted">LinkedIn</dt>
+                <dd>
+                  <a href="https://www.linkedin.com/in/ayush-raj-8348a9260" target="_blank" rel="noreferrer" className="text-sm text-fam-text hover:text-fam-accent transition-colors break-all">
+                    linkedin.com/in/ayush-raj-8348a9260 <span aria-hidden="true">↗</span>
+                  </a>
+                </dd>
+              </div>
+            </dl>
             </div>
-          </div>
+          </SpotlightCard>
 
           {/* Right Column: Cyber Glitch Form Container */}
-          <div data-reveal="up" style={{ '--rd': '0.22s' } as React.CSSProperties} className="lg:col-span-7">
+          <SpotlightCard className="lg:col-span-7" tilt={1.5}>
             <div className="glitch-form-wrapper">
               <div className="glitch-card">
                 {/* Header bar */}
@@ -229,7 +176,7 @@ export const Contact: React.FC = () => {
                   </div>
                   <div className="glitch-card-dots">
                     <span className="bg-[#ff5f56]" />
-                    <span className="bg-[#ffbd2e]" />
+                    <span className="bg-[#fab7aa]" />
                     <span className="bg-[#27c93f]" />
                   </div>
                 </div>
@@ -240,7 +187,7 @@ export const Contact: React.FC = () => {
                       <div className="w-16 h-16 rounded-2xl bg-fam-accent/10 text-fam-accent border border-fam-accent/20 flex items-center justify-center mx-auto shadow-lg shadow-fam-accent/10">
                         <Check className="w-8 h-8" />
                       </div>
-                      <h3 className="text-2xl font-bold font-display text-fam-text">Message sent</h3>
+                      <h3 className="text-2xl font-medium font-display text-fam-text">Message sent</h3>
                       <p className="text-fam-muted text-sm max-w-md mx-auto leading-relaxed font-mono">
                         Thanks for writing. Your message is in my inbox and I'll reply soon.
                       </p>
@@ -254,7 +201,7 @@ export const Contact: React.FC = () => {
                   ) : (
                     <form onSubmit={handleSubmit} noValidate className="space-y-6">
                       <div className="border-b border-fam-accent/20 pb-3 mb-6">
-                        <h3 className="text-xl font-bold font-display text-fam-text tracking-wide uppercase">
+                        <h3 className="text-xl font-medium font-display text-fam-text tracking-wide uppercase">
                           Send a Direct Message
                         </h3>
                         <p className="text-xs font-mono text-fam-muted mt-1">
@@ -384,7 +331,7 @@ export const Contact: React.FC = () => {
                 </div>
               </div>
             </div>
-          </div>
+          </SpotlightCard>
         </div>
       </div>
     </section>

@@ -15,7 +15,6 @@ export const Footer: React.FC = () => {
       <div className="absolute top-0 left-0 right-0 h-[1px] bg-gradient-to-r from-transparent via-fam-accent/45 to-transparent" />
 
       {/* Visual background ambient glow */}
-      <div className="absolute bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[600px] h-[180px] glow-orb glow-blue pointer-events-none -z-10" />
 
       <div className="max-w-6xl mx-auto px-4 md:px-6 space-y-12">
         {/* Top Grid */}
@@ -28,7 +27,7 @@ export const Footer: React.FC = () => {
                 alt="AR Logo" 
                 className="w-[3.2rem] h-[3.2rem] object-contain drop-shadow-[0_4px_10px_rgba(0,0,0,0.4)]"
               />
-              <span className="font-display font-extrabold text-[1.4rem] tracking-tight text-fam-text">
+              <span className="font-display font-normal text-[1.4rem] tracking-tight text-fam-text">
                 Ayush Raj
               </span>
             </div>

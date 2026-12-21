@@ -1,11 +1,12 @@
 import React, { useState, useEffect } from 'react';
-import { Words } from '@/components/ui/Words';
+import { SectionHeader } from '@/components/ui/SectionHeader';
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { gridStagger, riseItem, reflow } from '@/lib/motionVariants';
 import { Github, Check, ArrowUpRight, AlertTriangle, ShieldCheck, Cpu, Copy, Layers, X, BookOpen, ExternalLink, Smartphone, LayoutGrid, Building2, Bot, Code2 } from 'lucide-react';
 import { GlassIcons, GlassIconsItem } from '@/components/ui/glass-icons';
 import { CreepyButton } from '@/components/ui/CreepyButton';
+import { SpotlightCard } from '@/components/ui/SpotlightCard';
 
 interface ProjectCaseStudy {
   id: string;
@@ -32,227 +33,103 @@ interface ProjectCaseStudy {
 interface ProjectCardProps {
   project: ProjectCaseStudy;
   onOpenModal: (project: ProjectCaseStudy) => void;
-  isOpen: boolean;
-  onToggle: () => void;
 }
 
 // -------------------------------------------------------------
-// From Uiverse.io by dexter-st
+// Project card: a SpotlightCard (pointer light + edge ring, framer-motion
+// lift/tilt) with an outlined index numeral, meta line, serif title, the
+// project's own stack facts, tag chips and the actions.
 // -------------------------------------------------------------
-const receiptStyles = `
-.card {
-  width: 100%;
-  max-width: 370px;
-  height: 270px;
-  position: relative;
-  display: flex;
-  justify-content: center;
-  padding: 20px;
-  border-radius: 15px;
-  transition: all 0.5s ease;
-  margin: 0 auto;
-}
-
-.card::before {
-  content: attr(data-category);
-  position: absolute;
-  width: auto;
-  min-width: 60px;
-  padding: 0 10px;
-  height: 40px;
-  background-color: #0f172a;
-  top: -10px;
-  left: 10px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: #fff;
-  font-size: 10px;
-  font-weight: bold;
-  text-transform: uppercase;
-  transition: all 0.5s ease;
-  box-sizing: border-box;
-}
-
-.card::after {
-  content: '';
-  position: absolute;
-  top: -10px;
-  left: 10px;
-  width: 0;
-  height: 0;
-  border-left: 10px solid transparent;
-  border-right: 10px solid transparent;
-  border-top: 10px solid #020617;
-  transform: translateY(40px);
-  z-index: -1;
-  transition: all 0.5s ease;
-}
-
-.svg-icon {
-  width: 5em;
-  height: 5em;
-  fill: rgba(255, 255, 255, 0.15);
-}
-
-.projectSvgContainer {
-  height: 100px;
-  width: 100px;
-  position: absolute;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.projectSvgContainer svg {
-  position: absolute;
-  overflow: visible;
-}
-
-.dartboard {
-  width: 2em;
-  height: 2em;
-  padding: 6px;
-  border: 3px solid rgba(255, 255, 255, 0.15);
-  border-radius: 50%;
-  transition: all 0.5s ease;
-  transform: scale(2) rotate(34deg);
-}
-
-.eyehole {
-  transform: scale(1.2) rotate(-270deg);
-  transition: all 0.5s ease;
-}
-
-.batman {
-  transition: all .4s ease-in;
-  transform: rotate(55deg) translate(240px, -45px) scale(1.2);
-}
-
-.svg-fill-primary {
-  fill: rgba(255, 255, 255, 0.2);
-}
-
-.card-info {
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-end;
-  text-align: center;
-  gap: 10px;
-  align-items: center;
-  height: 100%;
-}
-
-.card span.card-title {
-  font-size: 20px;
-  font-weight: 800;
-  text-transform: uppercase;
-  color: #f8fafc;
-  line-height: 1.1;
-  text-shadow: 0 1px 3px rgba(0,0,0,0.8);
-}
-
-.card-info p {
-  color: #d8d0c2;
-  font-weight: 500;
-  font-size: 13px;
-  margin: 0;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-
-.card:hover {
-  box-shadow: 10px 10px 15px 0px rgba(0,0,0,0.5);
-}
-
-.card:hover .batman {
-  transform: rotate(-50deg) translate(12px, 2px);
-}
-
-.card:hover .eyehole {
-  transform: scale(1);
-}
-
-.card:hover .dartboard {
-  transform: scale(1) rotate(0deg) translate(0, 0);
-}
-
-.card:hover::before {
-  background-color: #020617;
-  top: -15px;
-}
-.card:hover::after {
-  transform: translateY(45px);
-}
-`;
-
 const ProjectCard: React.FC<ProjectCardProps> = ({ project, onOpenModal }) => {
+  const meta = project.company && project.company !== project.category
+    ? `${project.category} · ${project.company}`
+    : project.category;
   return (
-    <>
-      <style>{receiptStyles}</style>
-      <div 
-        className="card" 
-        data-category={project.category} 
-        style={{ '--tile-hue': project.colorFrom } as React.CSSProperties}
-      >
-        <div className="projectSvgContainer">
-          <svg className="svg-icon dartboard" viewBox="0 0 20 20">
-            <path d="M14.613,10c0,0.23-0.188,0.419-0.419,0.419H10.42v3.774c0,0.23-0.189,0.42-0.42,0.42s-0.419-0.189-0.419-0.42v-3.774H5.806c-0.23,0-0.419-0.189-0.419-0.419s0.189-0.419,0.419-0.419h3.775V5.806c0-0.23,0.189-0.419,0.419-0.419s0.42,0.189,0.42,0.419v3.775h3.774C14.425,9.581,14.613,9.77,14.613,10 M17.969,10c0,4.401-3.567,7.969-7.969,7.969c-4.402,0-7.969-3.567-7.969-7.969c0-4.402,3.567-7.969,7.969-7.969C14.401,2.031,17.969,5.598,17.969,10 M17.13,10c0-3.932-3.198-7.13-7.13-7.13S2.87,6.068,2.87,10c0,3.933,3.198,7.13,7.13,7.13S17.13,13.933,17.13,10"></path>
-          </svg>
-          <svg className="svg-icon eyehole" viewBox="0 0 20 20">
-            <path d="M17.659,9.597h-1.224c-0.199-3.235-2.797-5.833-6.032-6.033V2.341c0-0.222-0.182-0.403-0.403-0.403S9.597,2.119,9.597,2.341v1.223c-3.235,0.2-5.833,2.798-6.033,6.033H2.341c-0.222,0-0.403,0.182-0.403,0.403s0.182,0.403,0.403,0.403h1.223c0.2,3.235,2.798,5.833,6.033,6.032v1.224c0,0.222,0.182,0.403,0.403,0.403s0.403-0.182,0.403-0.403v-1.224c3.235-0.199,5.833-2.797,6.032-6.032h1.224c0.222,0,0.403-0.182,0.403-0.403S17.881,9.597,17.659,9.597 M14.435,10.403h1.193c-0.198,2.791-2.434,5.026-5.225,5.225v-1.193c0-0.222-0.182-0.403-0.403-0.403s-0.403,0.182-0.403,0.403v1.193c-2.792-0.198-5.027-2.434-5.224-5.225h1.193c0.222,0,0.403-0.182,0.403-0.403S5.787,9.597,5.565,9.597H4.373C4.57,6.805,6.805,4.57,9.597,4.373v1.193c0,0.222,0.182,0.403,0.403,0.403s0.403-0.182,0.403-0.403V4.373c2.791,0.197,5.026,2.433,5.225,5.224h-1.193c-0.222,0-0.403,0.182-0.403,0.403S14.213,10.403,14.435,10.403"></path>
-          </svg>
-          <svg className="svg-icon batman">
-            <path className="svg-fill-primary" d="M86.578,41.004s-8.219,.295-8.607,7.685c0,0-9.824-4.379-11.571,7.874,0,0-8.653-5.402-14.586,9.744l-1.861-3.908-1.861,3.908c-5.933-15.146-14.586-9.744-14.586-9.744-1.752-12.253-11.571-7.874-11.571-7.874-.366-6.927-7.609-7.621-8.514-7.68,11.643,.442,15.904-7.314,15.904-7.314,3.015,13.499,14.097,14.603,14.097,14.603l2.43-9.335,1.461,4.379h5.28l1.457-4.379,2.43,9.335s11.087-1.103,14.102-14.603c0,0,4.282,7.798,15.996,7.31Z"></path>
-          </svg>
+    <SpotlightCard as="article" tilt={3} reveal={false} className="h-full">
+      <div className="relative flex flex-col h-full p-6 md:p-8 gap-5 overflow-hidden rounded-[inherit]">
+        <span className="spot-numeral absolute -right-2 -top-3 text-[7.5rem] md:text-[9rem] select-none" aria-hidden="true">
+          {project.indexNum}
+        </span>
+
+        <div className="relative flex flex-wrap items-center gap-x-4 gap-y-1.5 pr-16 font-mono text-[11px] uppercase tracking-[0.14em]">
+          <span className="text-fam-muted">
+            <span className="text-fam-accent tabular-nums mr-2">{project.indexNum}</span>
+            {meta}
+          </span>
+          {project.isProduction && (
+            <span className="flex items-center gap-1.5 text-fam-accent">
+              <motion.span
+                className="w-1.5 h-1.5 rounded-full bg-fam-accent"
+                animate={{ opacity: [1, 0.25, 1] }}
+                transition={{ duration: 2.2, repeat: Infinity, ease: 'easeInOut' }}
+                aria-hidden="true"
+              />
+              Production
+            </span>
+          )}
         </div>
-        <div className="card-info">
-          <span className="card-title">{project.title}</span>
-          <p>{project.subtitle}</p>
-          <div className="flex items-center gap-2 mt-1">
-            <CreepyButton
+
+        <div className="relative space-y-2 pr-10">
+          <h3 className="font-display text-[1.75rem] md:text-[2.1rem] leading-[1.05] tracking-[-0.025em] text-fam-text">
+            <button
+              type="button"
               onClick={() => onOpenModal(project)}
-              className="creepy-btn--sm text-[0.7rem] font-bold uppercase tracking-wider"
-              coverClassName="px-4"
+              className="text-left hover:text-fam-accent transition-colors"
             >
-              More Info
-            </CreepyButton>
-            {project.liveUrl && (
-              <a
-                href={project.liveUrl}
-                target="_blank"
-                rel="noreferrer"
-                className="Btn Btn--card"
-                aria-label="Live demo"
-                title="Live demo"
-                onClick={(e) => e.stopPropagation()}
-              >
-                <div className="BG bg-download" />
-                <div className="svgContainer">
-                  <ExternalLink className="w-4 h-4 text-fam-text" />
-                </div>
-              </a>
-            )}
-            <a
-              href={project.github}
-              target="_blank"
-              rel="noreferrer"
-              className="Btn Btn--card"
-              aria-label="GitHub repository"
-              title="GitHub repository"
-              onClick={(e) => e.stopPropagation()}
-            >
-              <div className="BG bg-github" />
+              {project.title}
+            </button>
+          </h3>
+          <p className="text-fam-muted text-sm md:text-[0.95rem] leading-relaxed">{project.subtitle}</p>
+        </div>
+
+        {project.metrics.length > 0 && (
+          <dl className="relative grid grid-cols-2 gap-px rounded-lg overflow-hidden border border-fam-line bg-fam-line">
+            {project.metrics.slice(0, 4).map((m) => (
+              <div key={m.label} className="bg-fam-surface px-3.5 py-2.5">
+                <dt className="font-mono text-[10px] uppercase tracking-[0.14em] text-fam-muted">{m.label}</dt>
+                <dd className="text-sm text-fam-text truncate">{m.value}</dd>
+              </div>
+            ))}
+          </dl>
+        )}
+
+        <ul className="relative flex flex-wrap gap-1.5">
+          {project.tags.slice(0, 5).map((t) => (
+            <li key={t} className="spot-chip">{t}</li>
+          ))}
+          {project.tags.length > 5 && <li className="spot-chip">+{project.tags.length - 5}</li>}
+        </ul>
+
+        <div className="relative mt-auto pt-5 border-t border-fam-line flex items-center gap-2">
+          <CreepyButton
+            onClick={() => onOpenModal(project)}
+            variant="ghost"
+            className="creepy-btn--sm text-[0.7rem] font-bold uppercase tracking-wider"
+            coverClassName="px-4"
+            aria-label={`More info about ${project.title}`}
+          >
+            More Info
+          </CreepyButton>
+          {project.liveUrl && (
+            <a href={project.liveUrl} target="_blank" rel="noreferrer" className="Btn Btn--card" aria-label="Live demo" title="Live demo">
+              <div className="BG bg-download" />
               <div className="svgContainer">
-                <Github className="w-4 h-4 text-fam-text" />
+                <ExternalLink className="w-4 h-4 text-fam-text" />
               </div>
             </a>
-          </div>
+          )}
+          <a href={project.github} target="_blank" rel="noreferrer" className="Btn Btn--card" aria-label="GitHub repository" title="GitHub repository">
+            <div className="BG bg-github" />
+            <div className="svgContainer">
+              <Github className="w-4 h-4 text-fam-text" />
+            </div>
+          </a>
+          <span className="spot-arrow ml-auto" aria-hidden="true">
+            <ArrowUpRight className="w-4 h-4" />
+          </span>
         </div>
       </div>
-    </>
+    </SpotlightCard>
   );
 };
 
@@ -309,7 +186,7 @@ const ProjectDetailModal: React.FC<{
           {/* Modal Header */}
           <div className="pm-head p-6 sm:p-8 flex items-start justify-between gap-4">
             <div className="space-y-2">
-              <h3 className="pm-title text-2xl sm:text-3xl font-display font-extrabold">
+              <h3 className="pm-title text-2xl sm:text-3xl font-display font-medium">
                 {project.title}
               </h3>
               <p className="pm-muted text-sm font-mono">
@@ -464,7 +341,6 @@ const ProjectDetailModal: React.FC<{
 export const Projects: React.FC = () => {
   const [activeFilter, setActiveFilter] = useState<string>('All');
   const [selectedProject, setSelectedProject] = useState<ProjectCaseStudy | null>(null);
-  const [openPrinterId, setOpenPrinterId] = useState<string | null>(null);
 
   const caseStudies: ProjectCaseStudy[] = [
     {
@@ -550,8 +426,8 @@ export const Projects: React.FC = () => {
       contribution: 'Built an AI voice-calling agent (OpenAI + Sarvam AI + LiveKit) for CRM leads at aNquest Media.',
       github: 'https://github.com/ThakurAyushRaj',
       category: 'aNquest Media',
-      colorFrom: '#7c2d12',
-      colorTo: '#431407'
+      colorFrom: '#8a1506',
+      colorTo: '#162832'
     },
     {
       id: 'whatsapp-automation',
@@ -784,8 +660,8 @@ export const Projects: React.FC = () => {
       cloneUrl: 'https://github.com/ThakurAyushRaj/ERP-Website.git',
       liveUrl: 'https://erp-website-gamma.vercel.app/',
       category: 'Full Stack',
-      colorFrom: '#78350f',
-      colorTo: '#451a03'
+      colorFrom: '#8c1708',
+      colorTo: '#192b35'
     },
     {
       id: 'real-estate-app',
@@ -865,27 +741,16 @@ export const Projects: React.FC = () => {
 
   return (
     <section id="projects" className="py-20 md:py-28 border-t border-fam-line relative">
-      {/* Background ambient radial light */}
-      <div className="absolute top-1/2 right-0 w-[500px] h-[350px] glow-orb glow-blue rounded-full pointer-events-none -z-10" />
-      <div className="absolute bottom-10 left-10 w-[400px] h-[300px] glow-orb glow-cyan rounded-full pointer-events-none -z-10" />
 
       <div className="space-y-12">
         {/* Section Header */}
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
-          <div className="space-y-4">
-            <div data-reveal="up" className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-fam-accent/10 border border-fam-accent/20 text-xs font-mono text-fam-accent">
-              <BookOpen className="w-4 h-4 text-fam-accent" />
-              <span>12 projects · work and personal</span>
-            </div>
-            <h2 data-reveal="words" className="text-4xl sm:text-5xl font-display font-extrabold text-fam-text tracking-tight">
-              <Words text="Things I've" />{' '}
-              <Words text="Built" start={2} className="text-gradient-multi" />
-            </h2>
-            <p data-reveal="up" style={{ '--rd': '0.3s' } as React.CSSProperties} className="text-fam-muted max-w-2xl text-base leading-relaxed">
-              Products I work on at <strong className="text-fam-text font-semibold">aNquest Media</strong>, plus my own projects: web apps, mobile apps, calling and WhatsApp integrations, and bots.
-            </p>
-          </div>
-
+        <SectionHeader
+          index="02"
+          label="12 projects · work and personal"
+          icon={<BookOpen />}
+          lead="Things I've"
+          accent="Built"
+          aside={
           <CreepyButton
             href="https://github.com/ThakurAyushRaj"
             target="_blank"
@@ -898,7 +763,10 @@ export const Projects: React.FC = () => {
             <span>View All GitHub Repos</span>
             <ArrowUpRight className="w-3.5 h-3.5" />
           </CreepyButton>
-        </div>
+          }
+        >
+          Products I work on at <strong className="text-fam-text font-semibold">aNquest Media</strong>, plus my own projects: web apps, mobile apps, calling and WhatsApp integrations, and bots.
+        </SectionHeader>
 
         {/* GlassIcons Interactive Filter Bar replaces old text pills */}
         <div className="w-full">
@@ -907,7 +775,7 @@ export const Projects: React.FC = () => {
 
         {/* Uiverse 3D Interactive Landscape Book Cards Grid - 3 Per Row */}
         <motion.div
-          className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 justify-items-center pt-4"
+          className="grid grid-cols-1 md:grid-cols-2 gap-5 md:gap-6"
           variants={gridStagger}
           initial="hidden"
           whileInView="show"
@@ -921,13 +789,11 @@ export const Projects: React.FC = () => {
                 variants={riseItem}
                 exit="exit"
                 transition={reflow}
-                className="w-full flex justify-center perspective-[1200px]"
+                className="h-full"
               >
                 <ProjectCard
                   project={project}
                   onOpenModal={(p) => setSelectedProject(p)}
-                  isOpen={openPrinterId === project.id}
-                  onToggle={() => setOpenPrinterId(openPrinterId === project.id ? null : project.id)}
                 />
               </motion.div>
             ))}

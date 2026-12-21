@@ -35,7 +35,7 @@ const MAX_FLUID_PIXEL_RATIO = 1;
 // one of these. Dark mode shows them as they are, glowing on ink; light mode
 // darkens them in the display shader (FLUID_INK_LIGHT) so they read as
 // bronze ink on paper rather than a pale wash.
-const FLUID_PALETTE = ['#c5a476', '#dcc39a', '#b88f55', '#e9d6b4', '#a8865a', '#d9b67c'];
+const FLUID_PALETTE = ['#fc7661', '#fdb1a2', '#fd553d', '#d4d9dc', '#e05d49', '#f87965'];
 const FLUID_INK_LIGHT = 0.42;
 const isLightTheme = () => document.documentElement.classList.contains('light');
 

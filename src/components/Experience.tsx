@@ -1,7 +1,9 @@
-import React from 'react';
-import { Words } from '@/components/ui/Words';
-import { motion, useMotionValue, useSpring, useTransform } from 'framer-motion';
-import { Briefcase, Calendar, CheckCircle2, Building2, Code, Cpu, Server, MapPin } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import { SectionHeader } from '@/components/ui/SectionHeader';
+import { motion, useInView, useReducedMotion } from 'framer-motion';
+import { SpotlightCard } from '@/components/ui/SpotlightCard';
+import { gridStagger, riseItem, EASE_OUT } from '@/lib/motionVariants';
+import { Briefcase, Code, Cpu, Server, MapPin } from 'lucide-react';
 import { ResumeCard } from '@/components/ui/ResumeCard';
 
 interface ExperienceItem {
@@ -15,328 +17,191 @@ interface ExperienceItem {
   skills: string[];
 }
 
-const browserStyles = `
-/* From Uiverse.io by arthur_6104 */ 
-.browser {
-  width: 100%;
-  height: auto;
-  border-radius: 7px;
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-  position: relative;
-  box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.5);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-}
+// ---- Small live visuals for the focus cards (decorative, aria-hidden) ----
+// Each runs only while on screen and stands still under reduced motion.
 
-/* tabs-head */
-.tabs-head {
-  height: 40px;
-  display: flex;
-  justify-content: space-between;
-  align-items: end;
-  padding-left: 20px;
-}
-
-.tabs-head .tab-open {
-  width: 150px;
-  height: 34px;
-  border-radius: 7px 7px 0 0;
-  display: flex;
-  gap: 5px;
-  align-items: start;
-  justify-content: space-between;
-  padding: 6px 12px;
-  position: relative;
-}
-
-.tabs-head .tab-open .close-tab {
-  font-size: 10px;
-  padding: 1px 5px;
-  border-radius: 50%;
-  cursor: default;
-  transition: 0.2s ease;
-}
-.tabs-head .tab-open .close-tab:hover {
-  background-color: #5d5d5d;
-}
-
-.tabs-head .tab-open .rounded-l {
-  position: absolute;
-  width: 20px;
-  height: 24px;
-  top: 0;
-  right: 0;
-  transform: translate(100%);
-  overflow: hidden;
-}
-.tabs-head .tab-open .rounded-l .mask-round {
-  width: 100%;
-  height: 100%;
-  border-radius: 0 0 0 7px;
-}
-
-.tabs-head .tab-open .rounded-r {
-  position: absolute;
-  width: 20px;
-  height: 24px;
-  top: 0;
-  left: 0;
-  transform: translate(-100%);
-  overflow: hidden;
-}
-
-.tabs-head .tab-open .rounded-r .mask-round {
-  width: 100%;
-  height: 100%;
-  border-radius: 0 0 7px 0;
-}
-
-.tabs-head .tab-open span {
-  font-size: 11px;
-  font-family: monospace;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.tabs-head .window-opt {
-  display: flex;
-}
-
-.tabs-head .window-opt button {
-  height: 30px;
-  width: 30px;
-  border: none;
-  background-color: transparent;
-  transition: 0.1s ease-out;
-  margin-bottom: 10px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.tabs-head .window-opt button:hover {
-  background-color: #515151c8;
-}
-
-.tabs-head .window-opt .window-close:hover {
-  background-color: rgb(255, 52, 52);
-}
-
-/* head-browser */
-.head-browser {
-  position: absolute;
-  top: 30px;
-  width: 100%;
-  height: 40px;
-  padding: 7px;
-  display: flex;
-  border-radius: 7px 7px 0 0;
-  gap: 5px;
-  z-index: 10;
-}
-
-.head-browser input {
-  height: 100%;
-  border-radius: 20px;
-  outline: none;
-  padding: 0 15px;
-  flex: 1;
-  transition: 0.2s ease-in-out;
-  font-family: monospace;
-  font-size: 12px;
-}
-
-.head-browser input:focus {
-  transition: none;
-}
-
-.head-browser button {
-  width: 27px;
-  height: 25px;
-  border: none;
-  background-color: transparent;
-  border-radius: 50%;
-  transition: 0.2s ease-in-out;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.head-browser button:hover {
-  background-color: #5d5d5d;
-}
-.head-browser .star {
-  position: absolute;
-  right: 45px;
-  top: 50%;
-  transform: translateY(-50%);
-  font-size: 15px;
-  opacity: 0.7;
-}
-
-.browser-content {
-  margin-top: 70px;
-  padding: 24px;
-  background: transparent;
-}
-`;
-
-const ExperienceCard: React.FC<{ exp: ExperienceItem; idx: number }> = ({ exp, idx }) => {
-  const ref = React.useRef<HTMLDivElement>(null);
-  const x = useMotionValue(0);
-  const y = useMotionValue(0);
-
-  const mouseXSpring = useSpring(x, { stiffness: 400, damping: 30 });
-  const mouseYSpring = useSpring(y, { stiffness: 400, damping: 30 });
-
-  const rotateX = useTransform(mouseYSpring, [-0.5, 0.5], ["6deg", "-6deg"]);
-  const rotateY = useTransform(mouseXSpring, [-0.5, 0.5], ["-6deg", "6deg"]);
-
-  const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
-    if (!ref.current) return;
-    const rect = ref.current.getBoundingClientRect();
-    const width = rect.width;
-    const height = rect.height;
-    const mouseX = e.clientX - rect.left;
-    const mouseY = e.clientY - rect.top;
-    
-    x.set(mouseX / width - 0.5);
-    y.set(mouseY / height - 0.5);
-  };
-
-  const handleMouseLeave = () => {
-    x.set(0);
-    y.set(0);
-  };
-
-  const browserUrl = `https://${exp.company.toLowerCase().split(' ').join('')}.com/${exp.role.toLowerCase().split(' ').join('-')}`;
-
+// The three products, lit one after another.
+const ModulesVisual: React.FC = () => {
+  const reduce = useReducedMotion();
+  const ref = useRef<HTMLDivElement>(null);
+  const inView = useInView(ref, { amount: 0.4 });
+  const [active, setActive] = useState(0);
+  useEffect(() => {
+    if (reduce || !inView) return;
+    const t = setInterval(() => setActive((a) => (a + 1) % 3), 1400);
+    return () => clearInterval(t);
+  }, [reduce, inView]);
   return (
-    <motion.div
-      initial={{ opacity: 0, x: -20 }}
-      whileInView={{ opacity: 1, x: 0 }}
-      viewport={{ once: true }}
-      transition={{ duration: 0.5, delay: idx * 0.15 }}
-      className="relative group perspective-[1200px]"
-    >
-      {/* Timeline Marker Dot */}
-      <div className="absolute -left-[31px] md:-left-[47px] top-1.5 w-5 h-5 rounded-full bg-fam-surface-2 border-2 border-fam-accent flex items-center justify-center shadow-md shadow-fam-accent/20 group-hover:scale-110 transition-transform z-10">
-        <div className="w-2 h-2 rounded-full bg-fam-accent" />
-      </div>
+    <div ref={ref} className="flex flex-col gap-2 w-full max-w-[220px]" aria-hidden="true">
+      {['CRM', 'EMR', 'HRMS'].map((m, i) => (
+        <motion.div
+          key={m}
+          className={`flex items-center justify-between rounded-md border px-3 py-2 font-mono text-[11px] tracking-[0.14em] transition-colors duration-500 ${i === active ? 'border-fam-accent/70 bg-fam-accent/5' : 'border-fam-line'}`}
+          animate={{ x: i === active ? 6 : 0 }}
+          transition={{ duration: 0.5, ease: EASE_OUT }}
+        >
+          <span className={i === active ? 'text-fam-text' : 'text-fam-muted'}>{m}</span>
+          <motion.span
+            className="h-1.5 rounded-full bg-fam-accent"
+            animate={{ width: i === active ? 36 : 8, opacity: i === active ? 1 : 0.35 }}
+            transition={{ duration: 0.5, ease: EASE_OUT }}
+          />
+        </motion.div>
+      ))}
+    </div>
+  );
+};
 
-      {/* Injecting the Uiverse browser styles */}
-      <style>{browserStyles}</style>
+// A request travelling client -> server -> database and back.
+const FlowVisual: React.FC = () => {
+  const reduce = useReducedMotion();
+  return (
+    <div className="relative w-full max-w-[240px] h-16 flex items-center justify-between" aria-hidden="true">
+      <span className="absolute left-5 right-5 top-1/2 h-px bg-fam-line" />
+      {['React', 'Node', 'DB'].map((n) => (
+        <span
+          key={n}
+          className="relative z-10 grid place-items-center w-11 h-11 rounded-full border border-fam-line bg-fam-surface font-mono text-[10px] text-fam-text"
+        >
+          {n}
+        </span>
+      ))}
+      {!reduce && (
+        <motion.span
+          className="absolute top-1/2 -mt-1 w-2 h-2 rounded-full bg-fam-accent shadow-[0_0_12px_rgba(var(--fam-accent-rgb),0.9)]"
+          animate={{ left: ['12%', '86%', '12%'] }}
+          transition={{ duration: 3.2, repeat: Infinity, ease: 'easeInOut' }}
+        />
+      )}
+    </div>
+  );
+};
 
-      {/* Browser Card Design */}
-      <motion.div
-        ref={ref}
-        onMouseMove={handleMouseMove}
-        onMouseLeave={handleMouseLeave}
-        style={{
-          rotateX,
-          rotateY,
-          transformStyle: "preserve-3d",
-        }}
-      >
-        <div className="browser glass-panel">
-          {/* Top Tabs Bar */}
-          <div className="tabs-head border-b border-fam-line">
-            <div className="tab-open bg-fam-surface-2 border-t border-x border-fam-line text-fam-text">
-              <span className="text-fam-text">{exp.company}.com</span>
-              <button className="close-tab text-fam-muted/70 hover:text-fam-text dark:text-fam-muted">x</button>
-              <div className="rounded-l bg-fam-surface-2"><div className="mask-round bg-fam-surface-2"></div></div>
-              <div className="rounded-r bg-fam-surface-2"><div className="mask-round bg-fam-surface-2"></div></div>
-            </div>
-            <div className="window-opt">
-              <button className="window-minimize">-</button>
-              <button className="window-maximize">□</button>
-              <button className="window-close">x</button>
-            </div>
-          </div>
+// A voice waveform.
+const WAVE = [0.35, 0.7, 0.45, 0.95, 0.55, 0.8, 0.3, 0.65, 0.9, 0.4, 0.75, 0.5, 0.85, 0.35];
+const WaveVisual: React.FC = () => {
+  const reduce = useReducedMotion();
+  return (
+    <div className="flex items-center gap-[5px] h-16" aria-hidden="true">
+      {WAVE.map((h, i) => (
+        <motion.span
+          key={i}
+          className="w-[4px] rounded-full bg-fam-accent origin-center"
+          style={{ height: 56, opacity: 0.45 + h * 0.55 }}
+          initial={{ scaleY: h }}
+          animate={reduce ? { scaleY: h } : { scaleY: [h, 0.15 + (1 - h) * 0.8, h] }}
+          transition={{ duration: 1.1 + (i % 4) * 0.18, repeat: Infinity, ease: 'easeInOut', delay: i * 0.06 }}
+        />
+      ))}
+    </div>
+  );
+};
 
-          {/* Browser Navigation Bar */}
-          <div className="head-browser bg-fam-surface-2 border-b border-fam-line">
-            <button className="text-fam-muted/70 hover:text-fam-text dark:text-fam-muted">←</button>
-            <button className="text-fam-muted/70 hover:text-fam-text dark:text-fam-muted">→</button>
-            <button className="text-fam-muted/70 hover:text-fam-text dark:text-fam-muted">↻</button>
-            <input 
-              type="text" 
-              readOnly 
-              value={browserUrl} 
-              className="bg-fam-surface-2 border border-fam-line text-fam-text focus:border-fam-line-strong"
-            />
-            <div className="star text-fam-muted/70 dark:text-fam-muted">☆</div>
-          </div>
+// Three focus areas as bento cards, each with its own live visual.
+const FOCUS = [
+  {
+    n: '01',
+    kicker: 'Work products',
+    icon: <Server className="w-4 h-4" />,
+    visual: <ModulesVisual />,
+    title: 'CRM, EMR & HRMS Systems',
+    body: 'Building full-stack products for lead, patient, and HR workflows at aNquest Media.',
+    tags: ['CRM', 'EMR', 'HRMS', 'REST APIs'],
+    span: 'md:col-span-2',
+  },
+  {
+    n: '02',
+    kicker: 'Full stack',
+    icon: <Cpu className="w-4 h-4" />,
+    visual: <FlowVisual />,
+    title: 'Full-Stack React & Node',
+    body: 'Full-stack features with React.js, TypeScript and Node.js, on Supabase (PostgreSQL) and MongoDB.',
+    tags: ['React.js', 'TypeScript', 'Node.js', 'Supabase'],
+    span: 'md:col-span-2',
+  },
+  {
+    n: '03',
+    kicker: 'AI & voice',
+    icon: <Code className="w-4 h-4" />,
+    visual: <WaveVisual />,
+    title: 'AI Voice & Communication',
+    body: 'AI voice calling with OpenAI, Sarvam AI and LiveKit, plus Vobiz calling and WhatsApp automation.',
+    tags: ['OpenAI', 'Sarvam AI', 'LiveKit', 'WhatsApp API'],
+    span: 'md:col-span-2',
+  },
+];
 
-          {/* Browser Content Area (The actual experience data) */}
-          <div className="browser-content space-y-5">
-            {/* Header info */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-fam-line pb-4">
-              <div>
-                <div className="flex items-center gap-3">
-                  <span className={`px-2.5 py-0.5 rounded text-[11px] font-mono font-semibold uppercase tracking-wider ${
-                    exp.type === 'SDE Role' 
-                      ? 'bg-fam-accent/10 text-fam-accent border border-fam-accent/20'
-                      : 'bg-fam-accent/10 text-fam-accent border border-fam-accent/20'
-                  }`}>
-                    {exp.type}
-                  </span>
-                </div>
-                <h3 className="text-xl font-bold text-fam-text mt-2 font-display">{exp.role}</h3>
-                <div className="flex flex-wrap items-center gap-3 text-fam-muted text-sm mt-1">
-                  <div className="flex items-center gap-1.5 font-semibold text-fam-text dark:text-fam-muted">
-                    <Building2 className="w-4 h-4 text-fam-muted dark:text-fam-accent" />
-                    <span>{exp.company}</span>
-                  </div>
-                  <span>•</span>
-                  <div className="flex items-center gap-1.5 text-fam-muted text-xs font-mono">
-                    <MapPin className="w-3.5 h-3.5 text-fam-muted/70 dark:text-fam-muted" />
-                    <span>{exp.location}</span>
-                  </div>
-                </div>
-              </div>
+const listStagger = { hidden: {}, show: { transition: { staggerChildren: 0.07, delayChildren: 0.15 } } };
+const listItem = {
+  hidden: { opacity: 0, x: -14 },
+  show: { opacity: 1, x: 0, transition: { duration: 0.5, ease: EASE_OUT } },
+};
 
-              <div className="flex items-center gap-2 text-xs font-mono text-fam-text dark:text-fam-muted bg-fam-surface-2 px-3 py-1.5 rounded-lg border border-fam-line w-max">
-                <Calendar className="w-3.5 h-3.5 text-fam-muted dark:text-fam-accent" />
-                <span>{exp.period}</span>
-              </div>
-            </div>
-
-            {/* Role Description */}
-            <p className="text-fam-muted text-sm leading-relaxed font-medium">
-              {exp.description}
+// One role as a spotlight card: meta rail on the left, the work on the right.
+const ExperienceEntry: React.FC<{ exp: ExperienceItem; index: number }> = ({ exp, index }) => {
+  const current = /present/i.test(exp.period);
+  return (
+    <SpotlightCard as="article" tilt={1.5}>
+      <div className="grid grid-cols-1 md:grid-cols-12 gap-x-8 gap-y-6 p-5 sm:p-6 md:p-10">
+        <div className="md:col-span-4 lg:col-span-3 flex md:flex-col gap-4 md:gap-6 justify-between md:justify-start md:border-r md:border-fam-line md:pr-8 min-w-0">
+          <span className="spot-numeral text-[5rem] md:text-[6.5rem]" aria-hidden="true">
+            {String(index + 1).padStart(2, '0')}
+          </span>
+          <div className="space-y-2 font-mono text-xs">
+            {current && (
+              <p className="inline-flex items-center gap-2 rounded-full border border-fam-accent/40 px-2.5 py-1 text-[10px] uppercase tracking-[0.16em] text-fam-accent">
+                <motion.span
+                  className="w-1.5 h-1.5 rounded-full bg-fam-accent"
+                  animate={{ scale: [1, 1.6, 1], opacity: [1, 0.4, 1] }}
+                  transition={{ duration: 1.8, repeat: Infinity }}
+                  aria-hidden="true"
+                />
+                Current
+              </p>
+            )}
+            <p className="uppercase tracking-[0.16em] text-fam-accent">{exp.period}</p>
+            <p className="uppercase tracking-[0.16em] text-fam-text">{exp.type}</p>
+            <p className="flex items-center gap-1.5 text-fam-muted">
+              <MapPin className="w-3.5 h-3.5 shrink-0" />
+              {exp.location}
             </p>
-
-            {/* Key Achievements Bullet points */}
-            <div className="space-y-3">
-              <h4 className="text-xs font-mono font-semibold text-fam-muted/70 dark:text-fam-muted uppercase tracking-wider">Key Achievements</h4>
-              <ul className="grid grid-cols-1 gap-2.5">
-                {exp.achievements.map((item, itemIdx) => (
-                  <li key={itemIdx} className="flex items-start gap-3 text-sm text-fam-muted font-medium">
-                    <CheckCircle2 className="w-4 h-4 text-fam-muted/70 dark:text-fam-accent flex-shrink-0 mt-0.5" />
-                    <span className="leading-snug">{item}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-
-            {/* Skills Tags */}
-            <div className="pt-2 flex flex-wrap gap-2">
-              {exp.skills.map((skill) => (
-                <span
-                  key={skill}
-                  className="px-2.5 py-1 text-xs font-mono rounded-md bg-fam-surface-2 text-fam-text border border-fam-line"
-                >
-                  {skill}
-                </span>
-              ))}
-            </div>
           </div>
         </div>
-      </motion.div>
-    </motion.div>
+
+        <div className="md:col-span-8 lg:col-span-9 space-y-6 min-w-0">
+          <div className="space-y-1">
+            <h4 className="font-display text-[1.9rem] md:text-[2.5rem] leading-[1.04] tracking-[-0.025em] text-fam-text">{exp.role}</h4>
+            <p className="font-display italic text-xl md:text-2xl text-fam-accent">{exp.company}</p>
+          </div>
+          <p className="text-fam-muted max-w-2xl leading-relaxed">{exp.description}</p>
+
+          <motion.ol
+            className="grid gap-2.5"
+            variants={listStagger}
+            initial="hidden"
+            whileInView="show"
+            viewport={{ once: true, amount: 0.2 }}
+          >
+            {exp.achievements.map((item, i) => (
+              <motion.li
+                key={i}
+                variants={listItem}
+                className="grid grid-cols-[2.25rem_1fr] gap-3 items-start rounded-lg border border-fam-line bg-fam-bg/40 px-4 py-3 text-sm md:text-[0.95rem] leading-relaxed text-fam-text transition-colors hover:border-fam-accent/40"
+              >
+                <span className="font-mono text-xs text-fam-accent tabular-nums pt-0.5">{String(i + 1).padStart(2, '0')}</span>
+                <span>{item}</span>
+              </motion.li>
+            ))}
+          </motion.ol>
+
+          <ul className="flex flex-wrap gap-1.5" aria-label="Stack">
+            {exp.skills.map((s) => (
+              <li key={s} className="spot-chip">{s}</li>
+            ))}
+          </ul>
+        </div>
+      </div>
+    </SpotlightCard>
   );
 };
 
@@ -377,175 +242,76 @@ export const Experience: React.FC = () => {
     <section id="experience" className="py-20 md:py-28 border-t border-fam-line">
       <div className="space-y-16">
         {/* Section Header with 3D Resume Card */}
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-8 pt-4 pb-2">
-          <div className="space-y-4 max-w-xl">
-            <div data-reveal="up" className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-fam-accent/10 border border-fam-accent/20 text-xs font-mono text-fam-accent">
-              <Briefcase className="w-3.5 h-3.5" />
-              <span>Work history</span>
+        <SectionHeader
+          index="01"
+          label="Work history"
+          icon={<Briefcase />}
+          lead="Professional"
+          accent="Experience"
+          aside={
+            /* 3D Perspective Resume Download Card from Uiverse by Javierrocadev */
+            <div className="flex justify-center lg:justify-end shrink-0">
+              <ResumeCard
+                nameMonogram="Ayush"
+                role="Software Development Engineer"
+                resumeUrl="/Ayush_Raj_CV.pdf"
+              />
             </div>
-            <h2 data-reveal="words" className="text-4xl sm:text-5xl font-display font-extrabold text-fam-text tracking-tight">
-              <Words text="Professional" />{' '}
-              <Words text="Experience" start={1} className="text-transparent bg-clip-text bg-gradient-to-r from-fam-accent-hi to-fam-accent" />
-            </h2>
-            <p data-reveal="up" style={{ '--rd': '0.3s' } as React.CSSProperties} className="text-fam-muted text-base leading-relaxed">
-              Software Development Engineer at <strong className="text-fam-text font-semibold">aNquest Media</strong> building production CRM, EMR, and HRMS products alongside communication API integrations.
-            </p>
-          </div>
+          }
+        >
+          Software Development Engineer at <strong className="text-fam-text font-semibold">aNquest Media</strong> building production CRM, EMR, and HRMS products alongside communication API integrations.
+        </SectionHeader>
 
-          {/* 3D Perspective Resume Download Card from Uiverse by Javierrocadev */}
-          <div className="flex justify-center lg:justify-end py-4 lg:py-0">
-            <ResumeCard
-              nameMonogram="Ayush"
-              role="Software Development Engineer"
-              resumeUrl="/Ayush_Raj_CV.pdf"
-            />
-          </div>
-        </div>
-
-        {/* Fanned-Out Interactive Glass Cards Deck (From Uiverse.io by codebykay101 - Luxury Edition) */}
-        <div className="fanned-glass-container">
-          {/* Card 1: CRM & EMR */}
-          <div
-            className="glass-card"
-            style={{
-              ['--r' as any]: -8,
-              ['--y' as any]: 6,
-              ['--z' as any]: 1,
-              ['--glow-color' as any]: 'rgba(59, 130, 246, 0.4)',
-              ['--border-color' as any]: 'rgba(59, 130, 246, 0.65)'
-            }}
-          >
-            <div className="space-y-3">
-              <div className="flex items-center justify-between">
-                <div className="Btn cursor-default flex-shrink-0" style={{ transform: 'scale(0.85)', transformOrigin: 'left center' }}>
-                  <div className="BG bg-blue" />
-                  <div className="svgContainer">
-                    <Server className="w-5 h-5 text-fam-text" />
+        {/* Focus areas: bento cards with live visuals */}
+        <motion.div
+          className="grid grid-cols-1 md:grid-cols-6 gap-5"
+          variants={gridStagger}
+          initial="hidden"
+          whileInView="show"
+          viewport={{ once: true, amount: 0.2 }}
+        >
+          {FOCUS.map((f) => (
+            <motion.div key={f.n} variants={riseItem} className={f.span}>
+              <SpotlightCard reveal={false} className="h-full">
+                <div className="flex flex-col h-full">
+                  <div className="h-40 grid place-items-center border-b border-fam-line px-6 bg-[radial-gradient(rgba(var(--fam-text-rgb),0.07)_1px,transparent_1px)] [background-size:14px_14px] rounded-t-[inherit]">
+                    {f.visual}
+                  </div>
+                  <div className="p-6 md:p-7 space-y-3 flex-1 flex flex-col">
+                    <div className="flex items-center justify-between font-mono text-[11px] uppercase tracking-[0.16em]">
+                      <span className="text-fam-accent tabular-nums">{f.n}</span>
+                      <span className="flex items-center gap-2 text-fam-muted">
+                        {f.icon}
+                        {f.kicker}
+                      </span>
+                    </div>
+                    <h3 className="font-display text-2xl md:text-[1.7rem] leading-[1.1] tracking-[-0.02em] text-fam-text">{f.title}</h3>
+                    <p className="text-sm text-fam-muted leading-relaxed">{f.body}</p>
+                    <ul className="flex flex-wrap gap-1.5 pt-2 mt-auto">
+                      {f.tags.map((t) => (
+                        <li key={t} className="spot-chip">{t}</li>
+                      ))}
+                    </ul>
                   </div>
                 </div>
-                <span className="text-[9px] font-mono font-bold tracking-widest text-fam-accent bg-fam-accent/10 px-2 py-0.5 rounded-full border border-fam-accent/20">
-                  01 · Work products
-                </span>
-              </div>
-              <div>
-                <h3 className="text-base font-bold font-display text-fam-text tracking-tight">CRM, EMR & HRMS Systems</h3>
-                <p className="text-[11px] text-fam-muted leading-relaxed mt-1">
-                  Building full-stack products for lead, patient, and HR workflows at aNquest Media.
-                </p>
-              </div>
-              <div className="flex flex-wrap gap-1 pt-1">
-                {['CRM', 'EMR', 'HRMS', 'REST APIs'].map((tag) => (
-                  <span key={tag} className="text-[9px] font-mono px-2 py-0.5 rounded bg-fam-surface-2 border border-fam-line text-fam-muted">
-                    {tag}
-                  </span>
-                ))}
-              </div>
-            </div>
-            <div className="glass-footer">
-              <span className="text-fam-accent">aNquest Media</span>
-              <span className="text-xs text-fam-accent transition-transform group-hover:translate-x-1">→</span>
-            </div>
-          </div>
+              </SpotlightCard>
+            </motion.div>
+          ))}
+        </motion.div>
 
-          {/* Card 2: Full-Stack React & Node */}
-          <div
-            className="glass-card"
-            style={{
-              ['--r' as any]: 0,
-              ['--y' as any]: -4,
-              ['--z' as any]: 2,
-              ['--glow-color' as any]: 'rgba(16, 185, 129, 0.4)',
-              ['--border-color' as any]: 'rgba(16, 185, 129, 0.65)'
-            }}
-          >
-            <div className="space-y-3">
-              <div className="flex items-center justify-between">
-                <div className="Btn cursor-default flex-shrink-0" style={{ transform: 'scale(0.85)', transformOrigin: 'left center' }}>
-                  <div className="BG bg-emerald" />
-                  <div className="svgContainer">
-                    <Cpu className="w-5 h-5 text-fam-text" />
-                  </div>
-                </div>
-                <span className="text-[9px] font-mono font-bold tracking-widest text-fam-accent bg-fam-accent/10 px-2 py-0.5 rounded-full border border-fam-accent/20">
-                  02 · Full stack
-                </span>
-              </div>
-              <div>
-                <h3 className="text-base font-bold font-display text-fam-text tracking-tight">Full-Stack React & Node</h3>
-                <p className="text-[11px] text-fam-muted leading-relaxed mt-1">
-                  Full-stack features with React.js, TypeScript and Node.js, on Supabase (PostgreSQL) and MongoDB.
-                </p>
-              </div>
-              <div className="flex flex-wrap gap-1 pt-1">
-                {['React.js', 'TypeScript', 'Node.js', 'Supabase'].map((tag) => (
-                  <span key={tag} className="text-[9px] font-mono px-2 py-0.5 rounded bg-fam-surface-2 border border-fam-line text-fam-muted">
-                    {tag}
-                  </span>
-                ))}
-              </div>
-            </div>
-            <div className="glass-footer">
-              <span className="text-fam-accent">Web apps & APIs</span>
-              <span className="text-xs text-fam-accent transition-transform group-hover:translate-x-1">→</span>
-            </div>
+        {/* Roles */}
+        <div className="space-y-6">
+          <div className="flex items-baseline justify-between gap-4">
+            <h3 className="font-display text-3xl md:text-4xl tracking-[-0.02em] text-fam-text">
+              Work <em className="italic text-fam-accent">experience</em>
+            </h3>
+            <span className="font-mono text-xs uppercase tracking-[0.16em] text-fam-muted">
+              {String(experiences.length).padStart(2, '0')} roles
+            </span>
           </div>
-
-          {/* Card 3: Mobile Engineering */}
-          <div
-            className="glass-card"
-            style={{
-              ['--r' as any]: 8,
-              ['--y' as any]: 6,
-              ['--z' as any]: 3,
-              ['--glow-color' as any]: 'rgba(168, 85, 247, 0.4)',
-              ['--border-color' as any]: 'rgba(168, 85, 247, 0.65)'
-            }}
-          >
-            <div className="space-y-3">
-              <div className="flex items-center justify-between">
-                <div className="Btn cursor-default flex-shrink-0" style={{ transform: 'scale(0.85)', transformOrigin: 'left center' }}>
-                  <div className="BG bg-purple" />
-                  <div className="svgContainer">
-                    <Code className="w-5 h-5 text-fam-text" />
-                  </div>
-                </div>
-                <span className="text-[9px] font-mono font-bold tracking-widest text-fam-accent bg-fam-accent/10 px-2 py-0.5 rounded-full border border-fam-accent/20">
-                  03 · AI & voice
-                </span>
-              </div>
-              <div>
-                <h3 className="text-base font-bold font-display text-fam-text tracking-tight">AI Voice & Communication</h3>
-                <p className="text-[11px] text-fam-muted leading-relaxed mt-1">
-                  AI voice calling with OpenAI, Sarvam AI and LiveKit, plus Vobiz calling and WhatsApp automation.
-                </p>
-              </div>
-              <div className="flex flex-wrap gap-1 pt-1">
-                {['OpenAI', 'Sarvam AI', 'LiveKit', 'WhatsApp API'].map((tag) => (
-                  <span key={tag} className="text-[9px] font-mono px-2 py-0.5 rounded bg-fam-surface-2 border border-fam-line text-fam-muted">
-                    {tag}
-                  </span>
-                ))}
-              </div>
-            </div>
-            <div className="glass-footer">
-              <span className="text-fam-accent">Voice & messaging</span>
-              <span className="text-xs text-fam-accent transition-transform group-hover:translate-x-1">→</span>
-            </div>
-          </div>
-        </div>
-
-        {/* Editorial Timeline */}
-        <div className="space-y-8">
-          <div className="flex items-center gap-3">
-            <Briefcase className="w-5 h-5 text-fam-accent" />
-            <h3 className="text-2xl font-bold font-display text-fam-text">Work Experience</h3>
-          </div>
-
-          <div className="relative border-l-2 border-fam-line ml-3 md:ml-6 space-y-12 pl-6 md:pl-10">
-            {experiences.map((exp, idx) => (
-              <ExperienceCard key={idx} exp={exp} idx={idx} />
-            ))}
-          </div>
+          {experiences.map((exp, idx) => (
+            <ExperienceEntry key={idx} exp={exp} index={idx} />
+          ))}
         </div>
       </div>
     </section>

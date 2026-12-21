@@ -150,7 +150,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             data-brand-logo
             className="w-[2.6rem] h-[2.6rem] min-[400px]:w-[3.2rem] min-[400px]:h-[3.2rem] object-contain group-hover:scale-105 transition-transform drop-shadow-[0_4px_10px_rgba(0,0,0,0.4)]"
           />
-          <span className="font-display font-extrabold text-[1.15rem] min-[400px]:text-[1.4rem] tracking-tight whitespace-nowrap text-fam-text group-hover:opacity-90 transition-opacity">
+          <span className="font-display font-normal text-[1.15rem] min-[400px]:text-[1.4rem] tracking-tight whitespace-nowrap text-fam-text group-hover:opacity-90 transition-opacity">
             Ayush Raj
           </span>
         </a>

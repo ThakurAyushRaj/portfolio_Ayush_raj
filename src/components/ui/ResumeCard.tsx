@@ -20,7 +20,7 @@ export const ResumeCard: React.FC<ResumeCardProps> = ({
       <div className="resume-3d-card group">
         {/* Monogram & Title */}
         <div className="text-fam-text relative z-20">
-          <span className="font-display font-extrabold text-5xl tracking-tight leading-none text-fam-text block">
+          <span className="font-display font-normal text-5xl tracking-tight leading-none text-fam-text block">
             {nameMonogram}
           </span>
           <p className="text-xs font-mono font-medium text-fam-accent-hi mt-1 tracking-wide">
