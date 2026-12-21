@@ -251,7 +251,7 @@ export const Skills: React.FC = () => {
                       </div>
 
                       <motion.ul
-                        className={`relative grid gap-x-6 ${wide ? 'sm:grid-cols-2' : ''}`}
+                        className={`relative grid grid-cols-[minmax(0,1fr)] gap-x-6 ${wide ? 'sm:grid-cols-2' : ''}`}
                         variants={meterStagger}
                         initial="hidden"
                         whileInView="show"
@@ -262,14 +262,14 @@ export const Skills: React.FC = () => {
                           return (
                             <li
                               key={skill.name}
-                              className="flex items-center justify-between gap-3 py-2.5 border-b border-fam-line text-sm"
+                              className="flex items-center justify-between gap-3 py-2.5 border-b border-fam-line text-sm min-w-0"
                             >
                               <span className={`flex items-center gap-2 min-w-0 ${skill.highlight ? 'text-fam-text' : 'text-fam-muted'}`}>
                                 <span
                                   className={`w-1 h-1 rounded-full shrink-0 ${skill.highlight ? 'bg-fam-accent' : 'bg-fam-line-strong'}`}
                                   aria-hidden="true"
                                 />
-                                <span className="truncate">{skill.name}</span>
+                                <span className="leading-snug sm:truncate">{skill.name}</span>
                               </span>
                               {skill.level && (
                                 <span className="flex items-center gap-2 shrink-0" title={skill.level}>

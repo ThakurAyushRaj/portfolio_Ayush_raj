@@ -3,10 +3,11 @@ import { appSignals } from '@/lib/appSignals';
 import { ARMark } from '@/components/ui/BrandMark';
 import { BezelTicks, DIAL_CENTER, DIAL_RING_C, DIAL_RING_R } from '@/components/ui/DialBezel';
 
-// The splash is where the brass is cast. In the middle, brass dust gathers
-// into the armillary sphere in step with real load progress (fonts, the
-// page's own load, the WebGL scene), inside a brass ring that fills with the
-// same progress, with the monogram at its heart and the name rising beneath. The load gauge already sits where the scroll gauge
+// The splash is where the brass is cast. In the middle, dust gathers into
+// Ayush's portrait (after ReactHive's "Grain Dissolve" on 21st) in step with
+// real load progress (fonts, the page's own load, the WebGL scene), inside a
+// brass ring that fills with the same progress, with the monogram as a badge
+// on the ring's foot and the name rising beneath. The load gauge already sits where the scroll gauge
 // lives, bottom-left. When loading is done every piece goes to its place on
 // the page: the sphere glides into the hero (BrassSculpture), the monogram to
 // the navbar logo, the name into the headline, and the gauge simply becomes
@@ -350,8 +351,8 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({ isDark, onFinish }) 
       </div>
 
       <div className="splash__layer">
-        {/* The sphere gathers here (drawn by BrassSculpture, which measures
-            this box); the monogram sits at its heart. */}
+        {/* The portrait gathers here (drawn by BrassSculpture, which measures
+            this box); the monogram sits as a badge on the ring's foot. */}
         <div ref={stageRef} className="splash__stage">
           {/* Brass ring that fills with the load, ticked like the gauge. */}
           <svg className="splash__orbit" viewBox="0 0 200 200" aria-hidden="true">

@@ -131,3 +131,11 @@ Set as a messenger (`src/components/Contact.tsx`):
 ## Education
 
 - The degree card's years are a track (`YearTrack` in `Education.tsx`, after 21st "Product Timeline" / "Milestone Timeline"): the line runs exactly between the first and last year's markers, fills with the accent once in view with a glowing head, and each marker fills as the fill passes it. "Year 1–4" sit over the stretches between years; the first year reads "Started", the last "Graduated" with a check.
+
+## Portrait (splash and hero)
+
+- On the splash the dust gathers into Ayush's portrait inside the brass ring (after ReactHive's "Grain Dissolve" on 21st), then glides into place beside the hero, where the portrait is the hero's figure too (it turns into the other sections' figures as you scroll). In the hero its grains grow a little to stay solid at the larger size, and a theme change or a click only ripples it (no spin, which would show a flat portrait's edge); the theme change also swaps it between the glowing and the ink set. The grains come from his photo, dithered (`ui/portraitPoints.ts`, made with `tools/portrait-points.py`): on the dark theme they sit where the light is and glow by its strength; on the light theme they are ink where the shadows are. While the portrait is up the grains are smaller, even and crisp (`uFocus` in BrassSculpture's shader), and it faces front with only a slight sway. The AR monogram sits as a badge on the ring's foot so the face stays clear.
+
+## Small screens
+
+- Checked from 320px up. Under 640px the scroll dial shrinks and fades out about 1.4 s after scrolling stops, so it never covers a card while you read. Under 360px the navbar brand tightens so the theme switch and menu fit. Skill names wrap on phones instead of pushing the level off the card, and the Contact facts wrap under 400px.

@@ -115,7 +115,13 @@ export const ScrollDial: React.FC = () => {
       }
     };
 
+    // On phones the dial sits over the content, so it shows while the page
+    // moves and steps aside once reading stops (.is-rest, phones only).
+    let restTimer = 0;
     const onScroll = () => {
+      root.classList.remove('is-rest');
+      window.clearTimeout(restTimer);
+      restTimer = window.setTimeout(() => root.classList.add('is-rest'), 1400);
       target = Math.min(1, Math.max(0, window.scrollY / maxScroll));
       if (visible) kick();
       checkTuck();
@@ -246,6 +252,7 @@ export const ScrollDial: React.FC = () => {
       cancelAnimationFrame(frame);
       cancelAnimationFrame(decodeFrame);
       window.clearTimeout(announceTimer);
+      window.clearTimeout(restTimer);
       timers.forEach((id) => window.clearTimeout(id));
       window.removeEventListener('scroll', onScroll);
       resizeObserver.disconnect();

@@ -3553,8 +3553,16 @@ html.light .scroll-dial {
 /* Monogram: settles out of focus at the heart of the sphere, then a brass
    glint runs across the letters. */
 .splash__mark {
-  position: relative;
-  width: 30%;
+  /* A badge on the ring's foot, so the portrait's face stays clear. */
+  position: absolute;
+  left: 39%;
+  bottom: -7%;
+  width: 22%;
+  padding: 2.2% 2.6% 1.6%;
+  border-radius: 999px;
+  background: rgba(var(--fam-bg-rgb), 0.92);
+  box-shadow: 0 0 0 1px rgb(var(--splash-glow) / 0.28), 0 10px 26px -12px rgb(0 0 0 / 0.7);
+  z-index: 2;
   animation: splash-mark-in 1s cubic-bezier(0.16, 1, 0.3, 1) 0.15s both;
 }
 
@@ -3613,7 +3621,7 @@ html.light .scroll-dial {
 .splash__name {
   display: flex;
   gap: 0.24em;
-  margin-top: clamp(1.4rem, 4vh, 2.4rem);
+  margin-top: clamp(2.3rem, 6vh, 3.3rem);
   font-family: 'Newsreader', Georgia, serif;
   font-weight: 450;
   font-size: clamp(2.6rem, 7.5vw, 4.75rem);
@@ -3988,6 +3996,12 @@ html.light .scroll-dial {
 .scroll-dial.is-visible {
   opacity: 1;
   pointer-events: auto;
+}
+/* Phones: smaller, and it fades away while you read (ScrollDial adds
+   .is-rest after scrolling stops) so it never sits over a card's text. */
+@media (max-width: 639px) {
+  .scroll-dial { --scroll-dial-size: 54px; left: 10px; bottom: 12px; transition: opacity 0.35s ease, translate 0.35s ease; }
+  .scroll-dial.is-visible.is-rest:not(:focus-visible):not(.is-flying) { opacity: 0; translate: -8px 0; pointer-events: none; }
 }
 
 .scroll-dial.is-flying,
@@ -6215,6 +6229,13 @@ html.light .brand-tile { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 6
   content: ''; position: absolute; inset: 0; border-radius: inherit; background: inherit;
   animation: brand-dot 2.4s ease-out infinite;
 }
+/* Smallest phones (under 360px): tile, gaps and the role line tighten so
+   the theme switch and menu button keep their room in the navbar. */
+@media (max-width: 359px) {
+  .brand { gap: 0.45rem; min-width: 0; }
+  .brand-tile { width: 2.4rem; height: 2.4rem; border-radius: 0.7rem; }
+  .brand-role { font-size: 8.5px; letter-spacing: 0.08em; gap: 0.35rem; }
+}
 @keyframes brand-dot { 0% { transform: scale(1); opacity: 0.7; } 70%, 100% { transform: scale(2.8); opacity: 0; } }
 
 @media (prefers-reduced-motion: reduce) {
@@ -6417,6 +6438,12 @@ button.ct-tile__action:hover, button.ct-tile__action:focus-visible { color: var(
 .ct-stat { padding: 0.55rem 0.65rem; border-radius: 10px; border: 1px dashed var(--fam-line-strong); min-width: 0; }
 .ct-stat dt { font-family: 'JetBrains Mono', monospace; font-size: 9.5px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--fam-muted); }
 .ct-stat dd { margin-top: 0.15rem; font-size: 0.8125rem; color: var(--fam-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* Small phones: the three facts wrap instead of cutting off ("Greate…"). */
+@media (max-width: 399px) {
+  .ct-stat { padding: 0.5rem 0.5rem; }
+  .ct-stat dt { font-size: 8.5px; letter-spacing: 0.1em; }
+  .ct-stat dd { white-space: normal; overflow: visible; font-size: 0.75rem; line-height: 1.25; }
+}
 
 /* Chat card: a still accent edge that fades from the top-left corner, and
    the logo's viewfinder brackets on its four corners (open on hover). */
@@ -6824,4 +6851,4 @@ html.dark .ct-compose { background: rgba(var(--fam-text-rgb), 0.04); }
   position: absolute; top: -1.55rem; left: -50%; transform: translateX(-0%); width: 100%; text-align: center;
   font-family: 'JetBrains Mono', monospace; font-size: 9.5px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--fam-accent);
 }
-@media (max-width: 479px) { .edu-track__span { font-size: 8px; letter-spacing: 0.06em; } .edu-track__note { font-size: 8px; } }
+@media (max-width: 479px) { .edu-track__span { font-size: 9px; letter-spacing: 0.04em; } .edu-track__note { font-size: 9px; letter-spacing: 0.06em; } }

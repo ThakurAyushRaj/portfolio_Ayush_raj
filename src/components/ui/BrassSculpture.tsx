@@ -1,12 +1,13 @@
 import React, { useEffect, useRef } from 'react';
 import * as THREE from 'three';
 import { appSignals } from '@/lib/appSignals';
+import { PORTRAIT_POINTS } from '@/components/ui/portraitPoints';
 
 /*
  * Brass sculpture: a cloud of brass particles that stands beside the page and
  * takes a new shape in every section.
  *
- *   hero        open laptop       (code on the screen)
+ *   hero        Ayush's portrait  (dust from his photo, portraitPoints.ts)
  *   experience  bar climb         (stepping up growth bars toward a flag)
  *   projects    lattice cube      (things built from parts)
  *   skills      stacked layers    (the stack in tech stack)
@@ -29,7 +30,7 @@ const SECTIONS: ShapeName[] = ['hero', 'experience', 'projects', 'skills', 'educ
 const FRONT_FACING = new Set<ShapeName>(['hero', 'experience']);
 const SWAY = 0.42;
 // Figures drawn level that read best seen a little from above.
-const VIEW_TILT: Partial<Record<ShapeName, number>> = { hero: 0.3, skills: 0.36 };
+const VIEW_TILT: Partial<Record<ShapeName, number>> = { skills: 0.36 };
 // How far toward the middle the sculpture swoops between figures, as a share
 // of the screen width, and how much it lifts on the way.
 const SWOOP_X = 0.2;
@@ -235,87 +236,9 @@ const paperPlane = (n: number) => {
   });
 };
 
-// Hero: an open laptop with code on its screen. Seen from the front and a
-// little above (hero is in FRONT_FACING and VIEW_TILT).
-const laptop = (n: number) => {
-  const w = 0.86;
-  const baseY = -0.46;
-  const baseFront = 0.5;
-  const hinge: Point = [0, baseY, -0.24];
-  const top: Point = [0, 0.6, -0.4];
-  // A point on the screen: u across (-1..1), v up from the hinge (0..1).
-  const screen = (u: number, v: number): Point => [
-    u * w,
-    hinge[1] + (top[1] - hinge[1]) * v,
-    hinge[2] + (top[2] - hinge[2]) * v,
-  ];
-  // Code lines: [indent, length] per row, as a share of the inner width.
-  const rows: [number, number][] = [
-    [0, 0.42], [0.1, 0.6], [0.2, 0.34], [0.2, 0.52], [0.1, 0.22], [0, 0.5], [0.1, 0.38], [0, 0.16],
-  ];
-  const keyCols = 12;
-  const keyRows = 4;
-  return build(n, () => {
-    const u = Math.random();
-    let p: Point;
-    if (u < 0.2) {
-      // Screen bezel: the panel's outline, drawn twice for a thin frame.
-      const inset = Math.random() < 0.6 ? 0 : 0.05;
-      const side = Math.floor(Math.random() * 4);
-      const t = rand(1);
-      const uu = side < 2 ? t * (1 - inset) : (side === 2 ? -1 : 1) * (1 - inset);
-      const vv = side < 2 ? (side === 0 ? inset : 1 - inset) : (t + 1) / 2;
-      p = jitter(screen(uu, Math.min(Math.max(vv, inset), 1 - inset)), 0.006);
-    } else if (u < 0.48) {
-      // Code lines on the screen.
-      const k = Math.floor(Math.random() * rows.length);
-      const [indent, len] = rows[k];
-      const x0 = -0.82 + indent * 1.64;
-      const x = x0 + Math.random() * len * 1.64;
-      const v = 0.86 - (k / (rows.length - 1)) * 0.72;
-      p = jitter(screen(x, v), 0.008);
-      p[2] += 0.01;
-    } else if (u < 0.55) {
-      // A faint glow across the screen.
-      p = jitter(screen(rand(0.95), 0.05 + Math.random() * 0.9), 0.01);
-    } else if (u < 0.67) {
-      // Base outline: the deck's edges.
-      const side = Math.floor(Math.random() * 4);
-      const t = Math.random();
-      const z0 = hinge[2];
-      p =
-        side === 0 ? [rand(w), baseY, baseFront]
-        : side === 1 ? [rand(w), baseY, z0]
-        : side === 2 ? [-w, baseY, z0 + t * (baseFront - z0)]
-        : [w, baseY, z0 + t * (baseFront - z0)];
-      p = jitter(p, 0.006);
-    } else if (u < 0.88) {
-      // Keys: a grid of small squares on the deck.
-      const c = Math.floor(Math.random() * keyCols);
-      const r = Math.floor(Math.random() * keyRows);
-      const x = -w + 0.1 + ((c + 0.5) / keyCols) * (2 * w - 0.2);
-      const z = hinge[2] + 0.08 + ((r + 0.5) / keyRows) * 0.42;
-      p = jitter([x + rand(0.04), baseY + 0.01, z + rand(0.035)], 0.004);
-    } else if (u < 0.94) {
-      // Trackpad.
-      const side = Math.floor(Math.random() * 4);
-      const t = rand(1);
-      const cx = 0;
-      const cz = baseFront - 0.11;
-      p = side < 2 ? [cx + t * 0.26, baseY, cz + (side === 0 ? -0.07 : 0.07)] : [cx + (side === 2 ? -0.26 : 0.26), baseY, cz + t * 0.07];
-      p = jitter(p, 0.005);
-    } else {
-      const d = randomUnit();
-      const r = 0.4 + Math.random() * 0.75;
-      p = [d[0] * r, d[1] * r, d[2] * r];
-    }
-    return [p[0], p[1] - 0.06, p[2] + 0.02];
-  });
-};
-
 // Experience: growth bars, each taller than the last, with someone stepping
 // up from one to the next toward a flag on the tallest (a career, step by
-// step). The climber is seen in profile. Front facing, like the laptop.
+// step). The climber is seen in profile. Front facing, like the portrait.
 const barClimb = (n: number) => {
   const base = -0.85;
   const depth = 0.24;
@@ -457,8 +380,30 @@ const stackLayers = (n: number) => {
   });
 };
 
-const SHAPES: Record<ShapeName, (n: number) => Float32Array> = {
-  hero: laptop,
+// The splash figure: Ayush's portrait in dust (portraitPoints.ts). Takes the
+// set made for this count and theme (light grains on the dark theme, ink on
+// the light one), and fills any shortfall with jittered copies.
+const portraitShape = (n: number, ink: boolean) => {
+  const P = PORTRAIT_POINTS;
+  const raw = atob(n > 4000 ? (ink ? P.bigInk : P.big) : ink ? P.smallInk : P.small);
+  const pool = raw.length / 4;
+  const pos = new Float32Array(n * 3);
+  const tone = new Float32Array(n);
+  const byte = (at: number) => {
+    const b = raw.charCodeAt(at);
+    return (b > 127 ? b - 256 : b) / 127;
+  };
+  for (let i = 0; i < n; i++) {
+    const j = (i % pool) * 4;
+    const extra = i >= pool ? 0.012 : 0;
+    for (let k = 0; k < 3; k++) pos[i * 3 + k] = byte(j + k) * 1.2 + (Math.random() - 0.5) * (0.006 + extra);
+    tone[i] = byte(j + 3);
+  }
+  return { pos, tone };
+};
+
+// The hero's figure is the portrait, made per theme in startSculpture.
+const SHAPES: Record<Exclude<ShapeName, 'hero'>, (n: number) => Float32Array> = {
   experience: barClimb,
   projects: lattice,
   skills: stackLayers,
@@ -473,6 +418,7 @@ const vertexShader = /* glsl */ `
   attribute vec3 aTo;
   attribute vec3 aScatter;
   attribute vec4 aSeed; // x: delay, y: size, z: twinkle speed, w: colour
+  attribute float aTone; // the portrait grain's brightness
 
   uniform float uMorph;
   uniform float uTime;
@@ -486,9 +432,12 @@ const vertexShader = /* glsl */ `
   uniform float uPulseRadius;
   uniform vec3 uMouse; // xy: pointer in canvas NDC, z: strength
   uniform float uTanHalf;
+  uniform float uFocus; // 1 while the portrait is up (splash, hero)
+  uniform float uFocusSize; // the portrait's grain size
 
   varying float vAlpha;
   varying float vMix;
+  varying float vFocus;
 
   vec3 flow(vec3 p, float t) {
     return vec3(
@@ -508,7 +457,10 @@ const vertexShader = /* glsl */ `
     vec3 p = mix(aFrom, aTo, m);
     float travel = sin(3.14159265 * m);
     p += flow(p * 1.3, uTime * 0.6 + d * 6.2832) * travel * 0.45 * uSwirl;
-    p += flow(p * 2.0, uTime * 0.4 + d * 12.0) * 0.012 * uSwirl;
+    // The portrait (aFrom on the splash) is drawn crisp: even, still grains.
+    float focus = uFocus * (1.0 - m);
+    vFocus = focus;
+    p += flow(p * 2.0, uTime * 0.4 + d * 12.0) * 0.012 * uSwirl * (1.0 - focus);
 
     // Entrance: the dust turns in a flat vortex and rises into the figure.
     float r = smoothstep(d * 0.45, d * 0.45 + 0.55, uReveal);
@@ -537,9 +489,9 @@ const vertexShader = /* glsl */ `
 
     gl_Position = projectionMatrix * mv;
 
-    float twinkle = 0.6 + 0.4 * sin(uTime * aSeed.z + d * 40.0);
-    gl_PointSize = uSize * aSeed.y * uPixel * (1.0 + near * 1.3 + band * 1.6 + travel * 0.35) / -mv.z;
-    vAlpha = twinkle * r * (0.85 + 0.3 * near + band);
+    float twinkle = mix(0.6 + 0.4 * sin(uTime * aSeed.z + d * 40.0), 0.92, focus);
+    gl_PointSize = uSize * mix(aSeed.y, uFocusSize, focus) * uPixel * (1.0 + near * 1.3 + band * 1.6 + travel * 0.35) / -mv.z;
+    vAlpha = twinkle * r * (0.85 + 0.3 * near + band) * mix(1.0, aTone, focus);
     // Particles in flight between figures burn brighter.
     vMix = aSeed.w + near * 0.8 + band + travel * 0.6;
   }
@@ -553,12 +505,13 @@ const fragmentShader = /* glsl */ `
 
   varying float vAlpha;
   varying float vMix;
+  varying float vFocus;
 
   void main() {
     float r = length(gl_PointCoord - 0.5);
     float soft = pow(smoothstep(0.5, 0.0, r), 1.5);
     float hard = smoothstep(0.5, 0.32, r);
-    float a = mix(soft, hard, uHard);
+    float a = mix(soft, hard, max(uHard, vFocus * 0.8));
     vec3 color = mix(uColorA, uColorB, clamp(vMix, 0.0, 1.0));
     gl_FragColor = vec4(color, a * vAlpha * uOpacity);
     #include <colorspace_fragment>
@@ -591,7 +544,12 @@ const startSculpture = (host: HTMLElement) => {
   const compactQuery = window.matchMedia('(max-width: 767px)');
   const count = compactQuery.matches ? COUNT_COMPACT : COUNT_DESKTOP;
 
-  const shapes = SECTIONS.map((name) => SHAPES[name](count));
+  // The portrait (the splash figure and the hero's) is made for the current
+  // theme and remade in place when the theme changes.
+  const isLight = () => document.documentElement.classList.contains('light');
+  let portraitInk = isLight();
+  const { pos: portrait, tone: portraitTone } = portraitShape(count, portraitInk);
+  const shapes = SECTIONS.map((name) => (name === 'hero' ? portrait : SHAPES[name](count)));
   const scatter = new Float32Array(count * 3);
   const seeds = new Float32Array(count * 4);
   for (let i = 0; i < count; i++) {
@@ -616,6 +574,8 @@ const startSculpture = (host: HTMLElement) => {
   geometry.setAttribute('aTo', toAttr);
   geometry.setAttribute('aScatter', new THREE.BufferAttribute(scatter, 3));
   geometry.setAttribute('aSeed', new THREE.BufferAttribute(seeds, 4));
+  const toneAttr = new THREE.BufferAttribute(portraitTone, 1);
+  geometry.setAttribute('aTone', toneAttr);
 
   const uniforms = {
     uMorph: { value: 0 },
@@ -634,6 +594,8 @@ const startSculpture = (host: HTMLElement) => {
     uColorB: { value: new THREE.Color() },
     uOpacity: { value: 1 },
     uHard: { value: 0 },
+    uFocus: { value: 0 },
+    uFocusSize: { value: compactQuery.matches ? 1.2 : 0.75 }, // set per frame: larger in the hero
   };
   let sizeScale = 1;
 
@@ -665,6 +627,8 @@ const startSculpture = (host: HTMLElement) => {
   let left = 0;
 
   // ----------------------------------------------------------- theme
+  // How much of the figure on screen is the portrait (set each frame).
+  let portraitWeight = 0;
   let pulseAge = 99;
   let pulseGain = 1;
   const pulse = (gain = 1) => {
@@ -684,8 +648,18 @@ const startSculpture = (host: HTMLElement) => {
   applyTheme();
   const themeObserver = new MutationObserver(() => {
     applyTheme();
+    if (isLight() !== portraitInk) {
+      portraitInk = isLight();
+      const next = portraitShape(count, portraitInk);
+      portrait.set(next.pos);
+      portraitTone.set(next.tone);
+      toneAttr.needsUpdate = true;
+      shownFrom = -1; // copy the figures again on the next frame
+      shownTo = -1;
+    }
     pulse();
-    spin += 2.2;
+    // A flat portrait would show its edge mid-turn, so it only ripples.
+    spin += 2.2 * (1 - portraitWeight);
   });
   themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
 
@@ -793,7 +767,7 @@ const startSculpture = (host: HTMLElement) => {
   const onClick = (event: MouseEvent) => {
     if (isBlocked(event.target) || !isOverFigure(event.clientX, event.clientY)) return;
     pulse();
-    spin += 3.5;
+    spin += 3.5 * (1 - portraitWeight);
   };
 
   window.addEventListener('pointermove', onPointerMove, { passive: true });
@@ -835,6 +809,17 @@ const startSculpture = (host: HTMLElement) => {
     toAttr.needsUpdate = true;
   };
 
+  // The splash pair: portrait into the first section's figure.
+  const showIntro = () => {
+    if (shownFrom === -2) return;
+    shownFrom = -2;
+    shownTo = -2;
+    fromAttr.copyArray(portrait);
+    toAttr.copyArray(shapes[Math.max(0, SECTIONS.indexOf(anchors[0]?.name ?? 'hero'))]);
+    fromAttr.needsUpdate = true;
+    toAttr.needsUpdate = true;
+  };
+
   const tick = () => {
     frame = requestAnimationFrame(tick);
     const now = performance.now();
@@ -847,13 +832,33 @@ const startSculpture = (host: HTMLElement) => {
     const scrollDelta = scrollY - lastScrollY;
     lastScrollY = scrollY;
 
-    // Stage and morph, scrubbed by scroll.
+    // From the splash stage into place (introMix 1 -> 0).
+    if (glideStart >= 0 && introMix > 0) {
+      introMix = 1 - easeInOutCubic(clamp((time - glideStart) / GLIDE_TIME, 0, 1));
+      if (introMix === 0) canvas.classList.remove('is-intro');
+    }
+
+    // Stage and morph, scrubbed by scroll. On the splash the figure is the
+    // portrait, which turns into the hero figure as it glides into place.
     stage = damp(stage, stageAt(scrollY), 9, dt);
     const from = Math.min(Math.floor(stage), anchors.length - 1);
     const to = Math.min(from + 1, anchors.length - 1);
     const morph = to === from ? 0 : stage - from;
-    showPair(from, to);
-    uniforms.uMorph.value = morph;
+    // The portrait is drawn crisp on the splash and in the hero (aFrom: the
+    // hero is the first figure, so it is always the one being left).
+    const heroWeight = anchors[from].name === 'hero' ? 1 : 0;
+    uniforms.uFocus.value = Math.max(introMix, heroWeight);
+    // On the splash the figure is drawn small and dense; in the hero it is
+    // larger, so its grains grow to keep the face as solid.
+    uniforms.uFocusSize.value = (compact ? 1.2 : 0.75) * (1 + 0.35 * (1 - introMix));
+    portraitWeight = Math.max(introMix, heroWeight * (1 - morph));
+    if (introMix > 0) {
+      showIntro();
+      uniforms.uMorph.value = 1 - introMix;
+    } else {
+      showPair(from, to);
+      uniforms.uMorph.value = morph;
+    }
 
     // Swoop toward the middle and back while the figure changes.
     const swoop = Math.sin(Math.PI * easeInOutCubic(morph));
@@ -868,11 +873,6 @@ const startSculpture = (host: HTMLElement) => {
     }
 
 
-    // From the splash stage into place.
-    if (glideStart >= 0 && introMix > 0) {
-      introMix = 1 - easeInOutCubic(clamp((time - glideStart) / GLIDE_TIME, 0, 1));
-      if (introMix === 0) canvas.classList.remove('is-intro');
-    }
     if (introMix > 0) {
       left = lerp(left, intro.cx - size / 2, introMix);
       y = lerp(y, intro.cy - size / 2, introMix);
@@ -906,16 +906,19 @@ const startSculpture = (host: HTMLElement) => {
     spin = damp(spin, 0, 1.6, dt);
     if (!reduceMotion) rotY += dt * (0.16 + spin + introMix * 0.45) + scrollDelta * 0.0011;
     // Flat figures face front and sway; blend by how much of the mix they are.
-    const facing =
-      (FRONT_FACING.has(anchors[from].name) ? 1 - morph : 0) + (FRONT_FACING.has(anchors[to].name) ? morph : 0);
+    const facing = Math.max(
+      introMix,
+      (FRONT_FACING.has(anchors[from].name) ? 1 - morph : 0) + (FRONT_FACING.has(anchors[to].name) ? morph : 0),
+    );
     if (!reduceMotion) twirl += dt * spin * 1.6;
     twirl = damp(twirl, Math.round(twirl / TAU) * TAU, spin > 0.4 ? 0 : 1.4, dt);
-    const sway = (reduceMotion ? 0 : Math.sin(time * 0.45) * SWAY) + twirl;
+    // The portrait only breathes a little from side to side.
+    const sway = (reduceMotion ? 0 : Math.sin(time * 0.45) * SWAY * (1 - Math.max(introMix, heroWeight * (1 - morph)) * 0.7)) + twirl;
     const off = ((((rotY - sway) % TAU) + TAU * 1.5) % TAU) - Math.PI;
     const yaw = sway + off * (1 - facing);
-    // On the splash it leans back a little, so the gathering vortex reads.
+    // On the splash the portrait stands upright and faces front.
     const viewTilt = (VIEW_TILT[anchors[from].name] ?? 0) * (1 - morph) + (VIEW_TILT[anchors[to].name] ?? 0) * morph;
-    group.rotation.set(rotX + introMix * 0.28 + viewTilt, yaw, bank);
+    group.rotation.set(rotX * (1 - introMix * 0.6) + introMix * 0.04 + viewTilt * (1 - introMix), yaw, bank);
     group.scale.setScalar(figureScale * (1 + Math.sin(time * 1.1) * 0.015));
     // Keep the outermost dust inside the canvas at the current scale.
     uniforms.uScatter.value = Math.min(1, (visibleHalf * 0.94) / ((SCATTER_MIN + SCATTER_SPREAD) * figureScale));
@@ -936,7 +939,8 @@ const startSculpture = (host: HTMLElement) => {
     renderer.render(scene, camera);
   };
 
-  showPair(0, 0);
+  if (introMix > 0) showIntro();
+  else showPair(0, 0);
   frame = requestAnimationFrame(tick);
   appSignals.emit('scene-settled');
 
