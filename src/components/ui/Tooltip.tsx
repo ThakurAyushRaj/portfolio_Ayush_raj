@@ -157,5 +157,3 @@ export const TooltipLayer: React.FC = () => {
     document.body,
   );
 };
-
-export default TooltipLayer;

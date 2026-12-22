@@ -24,5 +24,3 @@ export const Words: React.FC<WordsProps> = ({ text, start = 0, className = '' })
     ))}
   </>
 );
-
-export default Words;

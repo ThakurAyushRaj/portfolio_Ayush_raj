@@ -146,7 +146,7 @@ export const Education: React.FC = () => {
                   className={`relative flex flex-col h-full overflow-hidden rounded-[inherit] ${lead ? 'p-7 md:p-10 gap-7' : 'p-6 md:p-7 gap-4'}`}
                   initial="hidden"
                   whileInView="show"
-                  viewport={{ once: true, amount: 0.3 }}
+                  viewport={{ once: true, amount: 0.12 }}
                   variants={{ hidden: {}, show: { transition: { staggerChildren: 0.08, delayChildren: 0.1 + idx * 0.08 } } }}
                 >
                   <span

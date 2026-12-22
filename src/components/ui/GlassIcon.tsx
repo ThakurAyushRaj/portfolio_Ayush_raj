@@ -12,5 +12,3 @@ export const GlassIcon: React.FC<{ children: React.ReactNode; className?: string
     <span className="svgContainer">{children}</span>
   </span>
 );
-
-export default GlassIcon;

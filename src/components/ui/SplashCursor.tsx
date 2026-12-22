@@ -1216,5 +1216,3 @@ export const SplashCursor: React.FC<SplashCursorProps> = ({
     <div ref={hostRef} className="fixed top-0 left-0 z-[1] pointer-events-none w-full h-full" />
   );
 };
-
-export default SplashCursor;

@@ -211,7 +211,7 @@ export const Footer: React.FC = () => {
           <CreepyButton
             onClick={() => smoothScrollTo(0)}
             variant="ghost"
-            className="creepy-btn--sm text-xs font-mono"
+            className="creepy-btn--sm text-xs font-mono shrink-0 whitespace-nowrap"
             coverClassName="px-4"
             aria-label="Scroll back to top"
           >

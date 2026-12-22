@@ -105,5 +105,3 @@ export const TechMarquee: React.FC = () => {
     </div>
   );
 };
-
-export default TechMarquee;

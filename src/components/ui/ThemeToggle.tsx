@@ -152,5 +152,3 @@ export const ThemeToggle: React.FC<ThemeToggleProps> = ({ isDark, onToggle, size
     </label>
   );
 };
-
-export default ThemeToggle;

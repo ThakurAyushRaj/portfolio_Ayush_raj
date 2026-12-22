@@ -70,5 +70,3 @@ export const BrandTile: React.FC<{ children: React.ReactNode }> = ({ children })
     {children}
   </span>
 );
-
-export default BrandMark;

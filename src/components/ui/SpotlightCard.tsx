@@ -80,5 +80,3 @@ export const SpotlightCard: React.FC<Props> = ({ children, className = '', tilt 
     </Tag>
   );
 };
-
-export default SpotlightCard;

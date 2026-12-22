@@ -54,5 +54,3 @@ export const SectionHeader: React.FC<SectionHeaderProps> = ({ index, label, icon
     </div>
   </div>
 );
-
-export default SectionHeader;

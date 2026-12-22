@@ -193,5 +193,3 @@ export function ScrollConnector({ children, stops }: ScrollConnectorProps) {
     </div>
   );
 }
-
-export default ScrollConnector;

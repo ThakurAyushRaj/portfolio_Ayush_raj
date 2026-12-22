@@ -296,6 +296,50 @@ export const AssistantBot: React.FC<{ hidden?: boolean }> = ({ hidden = false })
     if (!hidden) dockShown.current = true;
   }, [hidden]);
 
+  // Like the scroll dial, the launcher steps aside (fades, .is-tucked) while it
+  // sits on a main control marked data-dial-avoid: on phones it would cover
+  // the hero's "See my projects" button on the first screen. Opacity only, so
+  // its box never moves; it comes back once the page scrolls on, or on focus.
+  useEffect(() => {
+    if (open || hidden) return undefined;
+    let frame = 0;
+    let tucked = false;
+    const check = () => {
+      frame = 0;
+      const el = launcherRef.current;
+      const dock = el?.closest<HTMLElement>('.ai-dock');
+      if (!el || !dock) return;
+      const r = el.getBoundingClientRect();
+      let hit = false;
+      for (const a of document.querySelectorAll('[data-dial-avoid]')) {
+        const b = a.getBoundingClientRect();
+        if (b.width && b.left < r.right && b.right > r.left && b.top < r.bottom && b.bottom > r.top) {
+          hit = true;
+          break;
+        }
+      }
+      if (hit !== tucked) {
+        tucked = hit;
+        dock.classList.toggle('is-tucked', hit);
+      }
+    };
+    const kick = () => {
+      if (!frame) frame = requestAnimationFrame(check);
+    };
+    kick();
+    // The hero's buttons rise in after the splash; look again once they settle.
+    const late = window.setTimeout(kick, 1400);
+    window.addEventListener('scroll', kick, { passive: true });
+    window.addEventListener('resize', kick);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.clearTimeout(late);
+      window.removeEventListener('scroll', kick);
+      window.removeEventListener('resize', kick);
+      launcherRef.current?.closest('.ai-dock')?.classList.remove('is-tucked');
+    };
+  }, [open, hidden]);
+
   useEffect(() => {
     try {
       sessionStorage.setItem(STORE_KEY, JSON.stringify(turns.filter((t) => !t.error)));
@@ -800,5 +844,3 @@ export const AssistantBot: React.FC<{ hidden?: boolean }> = ({ hidden = false })
     </AnimatePresence>
   );
 };
-
-export default AssistantBot;

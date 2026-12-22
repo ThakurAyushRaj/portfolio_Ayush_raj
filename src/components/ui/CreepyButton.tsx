@@ -123,5 +123,3 @@ export function CreepyButton(props: CreepyButtonProps) {
     </button>
   );
 }
-
-export default CreepyButton;

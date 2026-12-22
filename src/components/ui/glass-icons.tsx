@@ -43,5 +43,3 @@ export const GlassIcons: React.FC<GlassIconsProps> = ({ items = [], className = 
     ))}
   </div>
 );
-
-export default GlassIcons;

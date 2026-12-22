@@ -165,7 +165,7 @@ Set as a messenger (`src/components/Contact.tsx`):
 
 ## Small screens
 
-- Checked from 320px up. Under 640px the scroll dial shrinks and fades out about 1.4 s after scrolling stops, so it never covers a card while you read. Under 360px the navbar brand tightens so the theme switch and menu fit. Skill names wrap on phones instead of pushing the level off the card, and the Contact facts stack as rows when the profile card is narrow.
+- Checked from 320px up. Under 640px the scroll dial shrinks and fades out about 1.4 s after scrolling stops, so it never covers a card while you read. Under 360px the navbar brand tightens so the theme switch and menu fit. Skill names wrap on phones instead of pushing the level off the card, and the Contact facts stack as rows when the profile card is narrow. The footer's "Back to top" button never wraps onto two lines, and the Education cards reveal as soon as a sliver is on screen, so a tall card on a phone never sits empty.
 
 ## Portfolio assistant
 
@@ -173,6 +173,7 @@ Set as a messenger (`src/components/Contact.tsx`):
   - A floating pill in the bottom-right corner, with a quiet shadow and a faint accent halo: an accent sparkle disc with a soft ping, "Ask about Ayush" with an "AI assistant" mono line and green dot, and four little signal bars.
   - On hover a sheen passes over it and the disc tilts. On phones it shrinks to the disc alone.
   - It stays hidden until the splash ends, and sits above the scroll dial.
+  - Like the scroll dial, it steps aside from anything marked `data-dial-avoid` (the hero's buttons and the footer's last row). While it would cover one, it fades out and ignores taps, and it comes back once you scroll past. Keyboard focus still shows it.
   - Once per visit, about 4 s after the site appears, a small speech bubble above it offers help; it hides after 7 s or when dismissed.
 - **Morph:** the launcher and the panel are one surface.
   - On click the panel starts at the pill's exact size, corner and radius, and grows out of that corner (spring, 0.5 s). The content is pinned to that corner, so it is revealed rather than squashed, and it fades in from a light blur.

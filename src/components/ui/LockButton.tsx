@@ -30,5 +30,3 @@ export const LockButton = React.forwardRef<HTMLButtonElement, LockButtonProps>(
   ),
 );
 LockButton.displayName = 'LockButton';
-
-export default LockButton;
