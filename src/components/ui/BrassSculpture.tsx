@@ -56,10 +56,14 @@ const INTRO_RING_RADIUS = 1.1;
 const SCATTER_MIN = 1.3;
 const SCATTER_SPREAD = 0.9;
 
-// Dark: soft glowing brass dust, added onto the ink. Light: firmer bronze
-// dots laid over the paper, like ink, since light added to paper vanishes.
+// Each grain mixes `a` with up to 45% of `b`; sparkles, grains near the
+// pointer, a click's ripple and grains in flight turn fully `b`, the red, in
+// both themes. Dark: soft glowing grey dust, added onto the page; its red has
+// little green or blue in it, so where grains pile up the glow stays red
+// instead of running to orange. Light: firmer ink dots laid over the paper,
+// since light added to paper vanishes.
 const THEMES = {
-  dark: { a: 0x787878, b: 0xeeeeee, opacity: 1, hard: 0, size: 1, blending: THREE.AdditiveBlending },
+  dark: { a: 0x7a7a7a, b: 0xc4210d, opacity: 1, hard: 0, size: 1, blending: THREE.AdditiveBlending },
   light: { a: 0x0b1d26, b: 0xbf2e1b, opacity: 0.8, hard: 1, size: 1.1, blending: THREE.NormalBlending },
 };
 

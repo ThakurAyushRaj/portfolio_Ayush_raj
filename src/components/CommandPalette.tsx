@@ -149,6 +149,21 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ isOpen, onClose 
     }
   }, [isOpen]);
 
+  // On close, focus goes back to whatever opened the palette (the navbar's
+  // search button, or wherever Ctrl/⌘K was pressed), so Tab carries on from
+  // there instead of starting over at the top of the page.
+  const returnFocus = useRef<HTMLElement | null>(null);
+  useEffect(() => {
+    if (!isOpen) return;
+    const from = document.activeElement;
+    returnFocus.current = from instanceof HTMLElement && from !== document.body ? from : null;
+    return () => {
+      const el = returnFocus.current;
+      returnFocus.current = null;
+      if (el?.isConnected) el.focus({ preventScroll: true });
+    };
+  }, [isOpen]);
+
   // Keyboard: arrows move, Enter runs, Tab switches the filter, Esc closes
   useEffect(() => {
     if (!isOpen) return;

@@ -3,6 +3,7 @@ import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { ArrowUpRight, Code2, Briefcase, Sparkles, Mail, Download, Search, GraduationCap } from 'lucide-react';
 import { BB8Toggle } from '@/components/ui/BB8Toggle';
 import { smoothScrollTo } from '@/lib/smoothScroll';
+import { SEARCH_SHORTCUT } from '@/lib/shortcut';
 import { BrandMark, BrandTile } from '@/components/ui/BrandMark';
 
 // Lines that take turns under the name in the navbar brand.
@@ -298,18 +299,22 @@ export const Navbar: React.FC<NavbarProps> = ({
               className="boryana-icon"
               onClick={onOpenCommandPalette}
               aria-label="Open search palette"
-              data-tip="Click or press ⌘K to Search"
+              data-tip={`Click or press ${SEARCH_SHORTCUT} to Search`}
             >
               <Search className="w-4 h-4 text-fam-text" />
             </button>
+            {/* A look-alike field for the mouse only: the button above is the
+                one keyboard stop, so Tab never lands here and opens the palette. */}
             <input
-              placeholder="Search... ⌘K"
+              placeholder={`Search... ${SEARCH_SHORTCUT}`}
               className="boryana-input"
               name="search"
               type="text"
               readOnly
+              tabIndex={-1}
+              aria-hidden="true"
+              onMouseDown={(e) => e.preventDefault()}
               onClick={onOpenCommandPalette}
-              onFocus={onOpenCommandPalette}
             />
           </div>
 

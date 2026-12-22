@@ -2227,7 +2227,7 @@ html.light .label {
   z-index: 2;
 }
 
-.boryana-icon:focus ~ .boryana-input,
+.boryana-icon:focus-visible ~ .boryana-input,
 .boryana-input:focus,
 .boryana-input:hover,
 .boryana-input-wrapper:hover .boryana-input {
@@ -5076,12 +5076,18 @@ html.light #projects .card {
 .boryana-input::placeholder { color: var(--fam-on-accent) !important; opacity: 0.7; }
 .boryana-icon svg { color: var(--fam-on-accent) !important; }
 .boryana-input:focus, .boryana-input:hover,
-.boryana-input-wrapper:hover .boryana-input {
+.boryana-input-wrapper:hover .boryana-input,
+.boryana-icon:focus-visible ~ .boryana-input {
   background-color: var(--fam-surface-2) !important;
   color: var(--fam-text) !important;
 }
 .boryana-input-wrapper:hover .boryana-icon svg,
-.boryana-input:focus ~ .boryana-icon svg { color: var(--fam-text) !important; }
+.boryana-icon:focus-visible svg { color: var(--fam-text) !important; }
+/* Opened out, the bar sits on the surface colour, so its hint turns muted
+   (white on the light theme's surface could not be read). */
+.boryana-input:focus::placeholder, .boryana-input:hover::placeholder,
+.boryana-input-wrapper:hover .boryana-input::placeholder,
+.boryana-icon:focus-visible ~ .boryana-input::placeholder { color: var(--fam-muted) !important; opacity: 1; }
 .BG {
   background: linear-gradient(45deg, var(--fam-accent), var(--fam-accent-hi)) !important;
   box-shadow: 0 0 10px rgba(var(--fam-accent-rgb), 0.18) !important;
