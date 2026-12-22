@@ -74,7 +74,7 @@ not as cards.
 
 ## Icon tiles
 
-- One icon tile everywhere: the navbar download button (`.Btn`), the hero's mail, GitHub and LinkedIn buttons, the Projects and Skills filter rows, the project cards (GitHub, live demo and the corner arrow), the Tech Stack card icons, the Contact channel tiles, and the chat form's restart and send buttons. Decorative icons inside a bigger target use `GlassIcon` (`ui/GlassIcon.tsx`).
+- One icon tile everywhere: the navbar search and download buttons (`.Btn`), the hero's mail, GitHub and LinkedIn buttons, the Projects and Skills filter rows, the project cards (GitHub, live demo and the corner arrow), the Tech Stack card icons, the Contact channel tiles, and the chat form's restart and send buttons. Decorative icons inside a bigger target use `GlassIcon` (`ui/GlassIcon.tsx`).
 - Glass over a red tile (`.svgContainer` over `.BG`). At rest the glass is solid in the theme's colour (`#e2e7ea` by day, `#1a1a1a` by night) and hides the tile; once the tile tips out (hover, the selected filter, a send button that is ready) the glass clears to 62% with a 12px blur, so the red shows softly through; the icon is red (`#902011` by day, `#cd3521` with a faint shadow by night).
 - On hover the red tile tips out from under the glass (35 degrees; 22 on Contact tiles, so it peeks behind the label). Tech Stack icons and the project cards' corner arrow (`.Btn--follow`) tip when their card is hovered, and the arrow turns to point right; Contact icons when their own tile is, and the send button's tile stays tipped while there is something to send.
 
@@ -106,6 +106,18 @@ Education follow the 21st.dev [bento grid 01](https://21st.dev/@avanishverma4/co
 - On hover, a vermilion light follows the pointer across the face (`.spot-card__light`) and lights the edge nearest to it (`.spot-card__ring`). The card lifts 4px and tilts at most 1.5 to 4 degrees (framer-motion springs). Tilt and lift are off under reduced motion.
 - Supporting pieces: `.spot-numeral` (outlined serif index that warms on hover), `.spot-chip` (mono tag), `.spot-arrow` (turns 45 degrees and fills with accent on hover).
 - Live visuals stay decorative (`aria-hidden`) and pause under reduced motion. They are: the Experience focus cards (modules, request flow, waveform), the Skills level meters (Advanced = 3, Proficient = 2), and the Education year track.
+- Project cards open their details from three places: More Info, the title and the corner arrow (`.pc-arrow`, a real button that steps right on hover, dips when pressed and tips its tile for a keyboard too).
+- The project dialog (`ProjectDetailModal` in `Projects.tsx`), from 640px, grows out of the card whose control was clicked and shrinks back into it, after Motion Primitives' "Morphing Dialog" on 21st: it starts at the card's centre and width (one scale, so nothing stretches; the corner radius is matched) and settles on a quick spring with almost no bounce (`visualDuration` 0.42 s); its sections rise one after another as it lands. Closing takes about 0.3 s: the contents fade first, then the clean panel glides back to the card (measured again, in case anything moved) and fades into it. Only opacity and transforms animate; the backdrop's blur is fixed in CSS and fades with it. It is never taller than the screen (at most 52rem): the header and footer stay put and only the body scrolls.
+- Under 640px it is a bottom sheet (92dvh, rounded top, grab handle) that slides up and back down; dragging its header down far or fast closes it, a short pull springs back, and the body still scrolls by touch. Its actions share one row when they fit (390px and up) and wrap otherwise.
+- It is a real dialog: focus starts on the close button, Tab stays inside, Esc closes, and focus returns to the control that opened it.
+
+## Close button
+
+`ui/CloseButton.tsx`, used by the project dialog and the assistant panel (after 21st "Animated Icon Buttons" from skiper-ui). It sits on `ui/LockButton.tsx` ("Lock button" in index.css), the icon tile it shares with the assistant's other header actions so they always match. At rest a quiet tile (`--fam-surface-2`, strong hairline) with a clear X in the text colour; its two strokes draw themselves in when it appears. Hovered or keyboard-focused, the logo's viewfinder brackets spring in around it (the visible focus indicator), it tints red, and the X draws through once in its own direction; pressed, it fills red with a white X and dips. The dialog's carries an Esc key inside it, shown only with a keyboard and a fine pointer. Hover effects apply only where hovering exists; reduced motion keeps the colours and drops the movement.
+
+## Navbar search
+
+The search trigger opens the command palette (also Ctrl K / ⌘K). It is the download button's glass tile with the red tile behind it, so the two read as a pair. Under 1280px it is the same square with a magnifier; from 1280px it is a field-like trigger: magnifier, "Search" in IBM Plex Sans and the shortcut in a key chip. Its width never changes on hover, so the navbar stays still: the magnifier tilts, the label darkens, the key chip warms, and the red tile tilts 3 degrees (35 on the square). One keyboard stop, labelled "Search the portfolio", with `aria-keyshortcuts`. Hidden under 640px, where the mobile menu has its own search.
 
 ## Scroll connector
 
@@ -171,7 +183,7 @@ Set as a messenger (`src/components/Contact.tsx`):
   - Desktop: a 410 × 660 card. Phones: full screen, and the page stops scrolling underneath.
   - It shares the Contact chat card's frame: a still accent edge fading from the top-left, the logo's viewfinder brackets on the four corners, and an accent wash behind the header.
   - The thread's scrollbar is slim, with no arrow buttons.
-  - Header: the AR mark tile and a Newsreader title, with a mono status line ("Online · from this portfolio"). While an answer is coming, the status becomes a shimmering "Thinking…" with a pulsing dot, and the avatar glows.
+  - Header: the AR mark tile and a Newsreader title, with a mono status line ("Online · from this portfolio"). While an answer is coming, the status becomes a shimmering "Thinking…" with a pulsing dot, and the avatar glows. Its actions are one tight group of lock tiles (`LockButton`, the same tile, brackets, red tint and press as the close button), kept clear of the corner bracket: Message Ayush (the envelope lifts on hover), New chat (a plus that turns on hover; shown once there is a conversation) and the shared close button.
   - Empty state: the AR mark with two expanding rings, "Hi, I'm Ayush's *assistant.*", and five suggestion rows, each with an icon tile and an arrow that lifts on hover.
   - Thread, after 21st's message-thread pattern:
     - Visitor questions are accent-gradient bubbles.

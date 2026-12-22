@@ -23,7 +23,9 @@ export const ResumeCard: React.FC<ResumeCardProps> = ({
           <span className="font-display font-normal text-5xl tracking-tight leading-none text-fam-text block">
             {nameMonogram}
           </span>
-          <p className="text-xs font-mono font-medium text-fam-accent-hi mt-1 tracking-wide">
+          {/* Narrow enough to wrap before the silhouette's head (even when it
+              grows on hover), so a long title never runs under it. */}
+          <p className="text-xs font-mono font-medium text-fam-accent-hi mt-1.5 tracking-wide leading-[1.45] max-w-[10.5rem]">
             {role}
           </p>
         </div>

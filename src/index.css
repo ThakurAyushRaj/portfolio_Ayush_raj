@@ -2173,78 +2173,6 @@ html.light .label {
 }
 
 /* -------------------------------------------------------------
-   From Uiverse.io by boryanakrasteva
-   Expandable Purple Spring Search Bar
-   ------------------------------------------------------------- */
-.boryana-input-wrapper {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 15px;
-  position: relative;
-}
-
-.boryana-input {
-  border-style: none;
-  height: 42px;
-  width: 42px;
-  padding: 8px 12px;
-  outline: none;
-  border-radius: 50%;
-  transition: 0.5s ease-in-out;
-  background-color: #7e4fd4;
-  box-shadow: 0px 0px 8px rgba(126, 79, 212, 0.4);
-  padding-right: 36px;
-  color: #fff;
-  cursor: pointer;
-}
-
-.boryana-input::placeholder,
-.boryana-input {
-  font-family: 'Trebuchet MS', 'Lucida Sans Unicode', 'Lucida Grande', 'Lucida Sans', Arial, sans-serif;
-  font-size: 14px;
-}
-
-.boryana-input::placeholder {
-  color: #c4b5fd;
-}
-
-.boryana-icon {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  position: absolute;
-  right: 0px;
-  cursor: pointer;
-  width: 42px;
-  height: 42px;
-  outline: none;
-  border-style: none;
-  border-radius: 50%;
-  pointer-events: painted;
-  background-color: transparent;
-  transition: 0.2s linear;
-  z-index: 2;
-}
-
-.boryana-icon:focus-visible ~ .boryana-input,
-.boryana-input:focus,
-.boryana-input:hover,
-.boryana-input-wrapper:hover .boryana-input {
-  box-shadow: none;
-  width: 190px;
-  border-radius: 0px;
-  background-color: transparent;
-  border-bottom: 3px solid var(--fam-accent);
-  transition: all 500ms cubic-bezier(0, 0.11, 0.35, 2);
-}
-
-html.light .boryana-input:focus,
-html.light .boryana-input:hover {
-  color: #1e1b4b;
-}
-
-/* -------------------------------------------------------------
    From Uiverse.io by eslam-hany
    Cyber Offset Shadow Input Component (GPU Accelerated & Butter Smooth)
    ------------------------------------------------------------- */
@@ -4970,27 +4898,46 @@ html.light #projects .card {
     color-mix(in oklab, var(--fam-tile-2) 80%, transparent)) !important;
 }
 
-/* Navbar search and the round icon buttons. */
-.boryana-input {
-  background-color: var(--fam-accent) !important;
-  box-shadow: 0 0 8px rgba(var(--fam-accent-rgb), 0.35) !important;
-  color: var(--fam-on-accent) !important;
+/* Navbar search (Navbar.tsx): the download button's glass tile, so the two
+   read as a pair. Under 1280px it is the same square; from 1280px it widens
+   into a field-like trigger, "Search" and the shortcut in a key chip, and its
+   red tile only tilts 3 degrees, peeking out at the corners, as a 35-degree
+   turn would swing a wide tile far out. The width is fixed, so nothing moves
+   on hover; the magnifier tilts and the key chip warms instead. */
+.nav-search .nav-search__label,
+.nav-search .nav-search__kbd { display: none; }
+.nav-search .nav-search__icon { transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1); }
+.nav-search:hover .nav-search__icon,
+.nav-search:focus-visible .nav-search__icon { transform: rotate(-14deg) scale(1.08); }
+.nav-search:focus-visible { outline: 2px solid var(--fam-accent); outline-offset: 3px; }
+.nav-search:focus-visible .BG { transform: rotate(35deg); transform-origin: bottom; }
+@media (min-width: 1280px) {
+  .Btn.nav-search { width: auto; }
+  .nav-search .svgContainer { gap: 0.55rem; padding: 0 0.45rem 0 0.8rem; }
+  .nav-search .nav-search__label {
+    display: inline; font-family: 'IBM Plex Sans', sans-serif; font-size: 0.8125rem; font-weight: 500; letter-spacing: 0;
+    color: var(--fam-muted); transition: color 0.25s ease;
+  }
+  .nav-search .nav-search__kbd {
+    display: inline-block; margin-left: 0.6rem; padding: 0.28rem 0.42rem 0.24rem; border-radius: 6px; line-height: 1;
+    font-family: 'JetBrains Mono', monospace; font-size: 10px; letter-spacing: 0.06em; color: var(--fam-muted);
+    border: 1px solid var(--fam-line-strong); border-bottom-width: 2px; background: rgba(var(--fam-text-rgb), 0.04);
+    transition: color 0.25s ease, border-color 0.25s ease, background-color 0.25s ease;
+  }
+  .nav-search:hover .nav-search__label,
+  .nav-search:focus-visible .nav-search__label { color: var(--fam-text); }
+  .nav-search:hover .nav-search__kbd,
+  .nav-search:focus-visible .nav-search__kbd {
+    color: var(--fam-text); border-color: rgba(var(--fam-text-rgb), 0.32); background: rgba(var(--fam-bg-rgb), 0.45);
+  }
+  .nav-search:hover .BG,
+  .nav-search:focus-visible .BG { transform: rotate(3deg); transform-origin: bottom; }
 }
-.boryana-input::placeholder { color: var(--fam-on-accent) !important; opacity: 0.7; }
-.boryana-icon svg { color: var(--fam-on-accent) !important; }
-.boryana-input:focus, .boryana-input:hover,
-.boryana-input-wrapper:hover .boryana-input,
-.boryana-icon:focus-visible ~ .boryana-input {
-  background-color: var(--fam-surface-2) !important;
-  color: var(--fam-text) !important;
+@media (prefers-reduced-motion: reduce) {
+  .nav-search .nav-search__icon { transition: none; }
+  .nav-search:hover .nav-search__icon, .nav-search:focus-visible .nav-search__icon { transform: none; }
 }
-.boryana-input-wrapper:hover .boryana-icon svg,
-.boryana-icon:focus-visible svg { color: var(--fam-text) !important; }
-/* Opened out, the bar sits on the surface colour, so its hint turns muted
-   (white on the light theme's surface could not be read). */
-.boryana-input:focus::placeholder, .boryana-input:hover::placeholder,
-.boryana-input-wrapper:hover .boryana-input::placeholder,
-.boryana-icon:focus-visible ~ .boryana-input::placeholder { color: var(--fam-muted) !important; opacity: 1; }
+/* Icon tiles (.Btn): the red tile behind and the icon colours. */
 .BG {
   background: linear-gradient(45deg, var(--fam-accent), var(--fam-accent-hi)) !important;
   box-shadow: 0 0 10px rgba(var(--fam-accent-rgb), 0.18) !important;
@@ -5078,6 +5025,9 @@ html:is(.dark, .light) footer.site-footer {
   backdrop-filter: blur(10px) saturate(1.2);
 }
 .project-modal {
+  display: flex; flex-direction: column; border-radius: 16px;
+  max-height: calc(100vh - 3rem);
+  max-height: min(calc(100dvh - 3rem), 52rem);
   color: var(--fam-text);
   background: linear-gradient(160deg,
     color-mix(in oklab, var(--fam-surface-2) 92%, transparent),
@@ -5087,8 +5037,25 @@ html:is(.dark, .light) footer.site-footer {
     0 30px 80px -24px rgba(0, 0, 0, 0.7),
     0 0 0 1px rgba(var(--fam-accent-rgb), 0.08) inset,
     0 0 40px -10px rgba(var(--fam-accent-rgb), 0.25);
-  -webkit-backdrop-filter: blur(16px);
-  backdrop-filter: blur(16px);
+}
+/* The header and footer keep their size; only the body scrolls. */
+.project-modal .pm-head,
+.project-modal .pm-foot { flex: none; }
+.project-modal .pm-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+.project-modal .pm-grab { display: none; }
+/* Phones: a bottom sheet with a grab handle; drag the header down to close. */
+@media (max-width: 639.98px) {
+  .project-modal {
+    border-radius: 20px 20px 0 0; border-bottom: 0;
+    max-height: 92vh; max-height: 92dvh;
+  }
+  .project-modal .pm-head { position: relative; touch-action: none; cursor: grab; padding-top: 1.75rem; }
+  .project-modal .pm-head:active { cursor: grabbing; }
+  .project-modal .pm-grab {
+    display: block; position: absolute; top: 0.6rem; left: 50%; width: 2.5rem; height: 4px; margin-left: -1.25rem;
+    border-radius: 999px; background: var(--fam-line-strong);
+  }
+  .project-modal .pm-foot { padding-bottom: max(1.25rem, env(safe-area-inset-bottom)); }
 }
 html.light .project-modal {
   box-shadow: 0 30px 70px -28px rgba(52, 71, 82, 0.45), 0 0 0 1px rgba(255, 255, 255, 0.6) inset;
@@ -5122,14 +5089,95 @@ html.light .project-modal .pm-problem-label { color: #bb2410; }
   background: var(--fam-accent-soft);
   border: 1px solid var(--fam-line-strong);
 }
-.project-modal .pm-close {
-  color: var(--fam-muted);
-  background: color-mix(in oklab, var(--fam-surface) 70%, transparent);
-  border: 1px solid var(--fam-line);
-}
-.project-modal .pm-close:hover {
+/* ------------------------------------------------------------------
+   Lock button (ui/LockButton.tsx): the icon tile shared by the close
+   button and the assistant's header actions. At rest a quiet tile with the
+   icon in the text colour. Hovered or keyboard-focused, the viewfinder
+   brackets (the site's camera motif) snap in around it and it warms to the
+   accent; pressed, it fills red. Hover effects only where hovering exists.
+   ------------------------------------------------------------------ */
+.lock-btn {
+  --cb: 2.5rem; --cb-lock: -6px;
+  position: relative; display: inline-flex; align-items: center; justify-content: center; flex: none; isolation: isolate;
+  height: var(--cb); min-width: var(--cb); padding: 0; border-radius: 12px; cursor: pointer;
   color: var(--fam-text);
-  border-color: var(--fam-line-strong);
+  background: color-mix(in oklab, var(--fam-surface-2) 78%, transparent);
+  border: 1px solid var(--fam-line-strong);
+  box-shadow: 0 1px 0 rgba(var(--fam-text-rgb), 0.04) inset, 0 6px 16px -12px rgba(0, 0, 0, 0.5);
+  transition: color 0.22s ease, background-color 0.22s ease, border-color 0.22s ease, box-shadow 0.3s ease, opacity 0.2s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.lock-btn--sm { --cb: 2.15rem; --cb-lock: -4px; border-radius: 10px; }
+.lock-btn > svg { flex: none; }
+/* Viewfinder brackets: four L corners drawn with gradients, sprung in from
+   a little way out. */
+.lock-btn__lock {
+  --c: var(--fam-accent); --l: 7px; --t: 1.5px;
+  position: absolute; inset: var(--cb-lock); pointer-events: none; opacity: 0; transform: scale(1.16);
+  background:
+    linear-gradient(var(--c), var(--c)) top left / var(--l) var(--t),
+    linear-gradient(var(--c), var(--c)) top left / var(--t) var(--l),
+    linear-gradient(var(--c), var(--c)) top right / var(--l) var(--t),
+    linear-gradient(var(--c), var(--c)) top right / var(--t) var(--l),
+    linear-gradient(var(--c), var(--c)) bottom left / var(--l) var(--t),
+    linear-gradient(var(--c), var(--c)) bottom left / var(--t) var(--l),
+    linear-gradient(var(--c), var(--c)) bottom right / var(--l) var(--t),
+    linear-gradient(var(--c), var(--c)) bottom right / var(--t) var(--l);
+  background-repeat: no-repeat;
+  transition: opacity 0.18s ease, transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.lock-btn--sm .lock-btn__lock { --l: 6px; }
+.lock-btn:focus-visible { outline: none; }
+@media (hover: hover) {
+  .lock-btn:hover:not(:disabled) { color: var(--fam-accent-text); background: rgba(var(--fam-accent-rgb), 0.08); border-color: rgba(var(--fam-accent-rgb), 0.5); }
+  .lock-btn:hover:not(:disabled) .lock-btn__lock { opacity: 1; transform: scale(1); }
+}
+.lock-btn:focus-visible { color: var(--fam-accent-text); background: rgba(var(--fam-accent-rgb), 0.08); border-color: rgba(var(--fam-accent-rgb), 0.6); }
+.lock-btn:focus-visible .lock-btn__lock { opacity: 1; transform: scale(1); }
+.lock-btn:active:not(:disabled) {
+  color: var(--fam-on-accent); background: var(--fam-accent); border-color: var(--fam-accent);
+  box-shadow: 0 8px 18px -10px rgba(var(--fam-accent-rgb), 0.8);
+}
+.lock-btn:disabled { opacity: 0.4; cursor: default; box-shadow: none; }
+@media (prefers-reduced-motion: reduce) {
+  .lock-btn, .lock-btn__lock { transition: none; }
+  .lock-btn__lock { transform: none; }
+}
+
+/* Close button (ui/CloseButton.tsx), on the lock tile: the X draws in, and
+   on hover draws through once in its own direction. With `hint`, an Esc key
+   sits inside it, only where there is a keyboard and a fine pointer. */
+.close-btn__glyph { display: grid; place-items: center; flex: none; width: calc(var(--cb) - 2px); height: 100%; }
+.close-btn__x {
+  width: 1.125rem; height: 1.125rem; overflow: visible;
+  fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round;
+}
+.lock-btn--sm .close-btn__x { width: 1rem; height: 1rem; }
+.close-btn__kbd {
+  font-family: 'JetBrains Mono', monospace; font-size: 10px; line-height: 1; letter-spacing: 0.08em; text-transform: uppercase;
+  margin-left: 0.5rem; padding: 0.28rem 0.38rem 0.22rem; border-radius: 6px; color: var(--fam-muted);
+  border: 1px solid var(--fam-line); border-bottom-width: 2px; background: rgba(var(--fam-text-rgb), 0.04);
+  transition: color 0.22s ease, border-color 0.22s ease;
+}
+@media (hover: hover) {
+  .close-btn:hover .close-btn__kbd { color: var(--fam-accent-text); border-color: rgba(var(--fam-accent-rgb), 0.4); }
+  .close-btn:hover .close-btn__stroke { animation: close-btn-draw 0.6s cubic-bezier(0.65, 0, 0.35, 1) both; }
+  .close-btn:hover .close-btn__stroke--b { animation-delay: 0.08s; }
+}
+.close-btn:active .close-btn__kbd { color: var(--fam-on-accent); border-color: rgba(255, 255, 255, 0.45); }
+/* The strokes have pathLength 1 (framer's draw-in), so one dash of 1 and a
+   gap of 1: moving the offset from 0 to -2 wipes each stroke out through its
+   end and draws it back in from its start. */
+@keyframes close-btn-draw {
+  from { stroke-dashoffset: 0px; }
+  to { stroke-dashoffset: -2px; }
+}
+@media (hover: none), (pointer: coarse), (max-width: 639.98px) {
+  .close-btn__kbd { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .close-btn__kbd { transition: none; }
+  .close-btn:hover .close-btn__stroke { animation: none; }
 }
 .project-modal .pm-primary {
   color: var(--fam-on-accent);
@@ -5151,7 +5199,6 @@ html.light .project-modal .pm-problem-label { color: #bb2410; }
    "hidden sm:..." on phones; the navbar's search and download live in the
    mobile menu there. */
 @media (max-width: 639.98px) {
-  header .boryana-input-wrapper.hidden,
   header .Btn.hidden {
     display: none;
   }
@@ -5789,6 +5836,16 @@ html.light .cp-panel { box-shadow: 0 30px 80px -28px rgba(32, 51, 61, 0.45), ins
 .spot-card:hover .Btn--follow .BG { transform: rotate(35deg); transform-origin: bottom; }
 .Btn--arrow svg { transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1); }
 .spot-card:hover .Btn--arrow svg { transform: rotate(45deg); }
+/* The project card's corner arrow is a button: it opens the details. It
+   steps right under the pointer, dips when pressed, and tips its tile for a
+   keyboard too. */
+.pc-arrow { position: relative; border-radius: 12px; cursor: pointer; transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1); }
+.pc-arrow:hover { transform: translateX(3px); }
+.pc-arrow:active { transform: scale(0.9); transition-duration: 0.12s; }
+.pc-arrow:focus-visible { outline: 2px solid var(--fam-accent); outline-offset: 3px; }
+.pc-arrow:focus-visible .Btn--follow .BG { transform: rotate(35deg); transform-origin: bottom; }
+.pc-arrow:focus-visible .Btn--arrow svg { transform: rotate(45deg); }
+@media (prefers-reduced-motion: reduce) { .pc-arrow { transition: none; } .pc-arrow:hover { transform: none; } }
 /* Contact tiles: only the hovered tile's icon tips, and a little less, so it
    peeks behind the label instead of covering it. */
 .ct-tile:hover .Btn--icon .BG,
@@ -6966,7 +7023,7 @@ html.light .ai-panel { box-shadow: 0 40px 90px -40px rgba(11, 29, 38, 0.45); }
 .ai-panel.is-morph .ai-panel__inner { position: absolute; right: 0; bottom: 0; }
 
 .ai-head {
-  display: flex; align-items: center; gap: 0.75rem; padding: 0.95rem 0.9rem 0.85rem 1.05rem; border-bottom: 1px solid var(--fam-line);
+  display: flex; align-items: center; gap: 0.75rem; padding: 0.95rem 1.2rem 0.85rem 1.05rem; border-bottom: 1px solid var(--fam-line);
   background: linear-gradient(90deg, rgba(var(--fam-accent-rgb), 0.07), transparent 55%);
 }
 @media (max-width: 639px) { .ai-head { padding-top: max(0.9rem, env(safe-area-inset-top)); } }
@@ -6985,11 +7042,19 @@ html.light .ai-panel { box-shadow: 0 40px 90px -40px rgba(11, 29, 38, 0.45); }
 .ai-head__dot { width: 6px; height: 6px; border-radius: 999px; background: var(--fam-success); flex: none; }
 .ai-head__dot.is-busy { background: var(--fam-accent); animation: ai-blink 1s ease-in-out infinite; }
 @keyframes ai-blink { 50% { opacity: 0.3; } }
-.ai-icon-btn {
-  display: grid; place-items: center; width: 2.15rem; height: 2.15rem; border-radius: 10px; flex: none;
-  color: var(--fam-muted); border: 1px solid transparent; transition: color 0.2s ease, border-color 0.2s ease, background-color 0.2s ease;
+/* The header's actions: one tight group of tiles, the close button last. */
+.ai-head__actions { display: flex; align-items: center; gap: 0.35rem; flex: none; }
+/* Message Ayush and New chat sit on the same lock tile as the close button
+   (ui/LockButton.tsx); each icon keeps its own small move: the envelope
+   lifts, the plus turns. */
+.ai-icon-btn svg { transition: transform 0.45s cubic-bezier(0.34, 1.56, 0.64, 1); }
+.ai-icon-btn--mail:focus-visible:not(:disabled) svg { transform: translateY(-1.5px) scale(1.08); }
+.ai-icon-btn--new:focus-visible svg { transform: rotate(90deg) scale(1.1); }
+@media (hover: hover) {
+  .ai-icon-btn--mail:hover:not(:disabled) svg { transform: translateY(-1.5px) scale(1.08); }
+  .ai-icon-btn--new:hover svg { transform: rotate(90deg) scale(1.1); }
 }
-.ai-icon-btn:hover, .ai-icon-btn:focus-visible { color: var(--fam-accent-text); border-color: var(--fam-line); background: rgba(var(--fam-text-rgb), 0.04); outline: none; }
+@media (prefers-reduced-motion: reduce) { .ai-icon-btn svg { transition: none; transform: none !important; } }
 
 .ai-shimmer {
   background: linear-gradient(90deg, var(--fam-muted) 20%, var(--fam-text) 50%, var(--fam-muted) 80%);
@@ -7096,7 +7161,7 @@ html.light .ai-panel { box-shadow: 0 40px 90px -40px rgba(11, 29, 38, 0.45); }
 .ai-next__label { font-family: 'JetBrains Mono', monospace; font-size: 9.5px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--fam-muted); }
 .ai-next__row { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.4rem; }
 
-.ai-icon-btn:disabled { opacity: 0.35; cursor: default; }
+.ai-icon-btn:disabled { opacity: 0.35; }
 
 /* "Message Ayush": the call to action, the form, and the sent card */
 .ai-cta {

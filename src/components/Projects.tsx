@@ -1,13 +1,14 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { SectionHeader } from '@/components/ui/SectionHeader';
 import { createPortal } from 'react-dom';
-import { motion, AnimatePresence } from 'framer-motion';
-import { gridStagger, riseItem, reflow } from '@/lib/motionVariants';
-import { Github, Check, ArrowUpRight, AlertTriangle, ShieldCheck, Cpu, Copy, Layers, X, BookOpen, ExternalLink, Smartphone, LayoutGrid, Building2, Bot, Code2 } from 'lucide-react';
+import { motion, AnimatePresence, useDragControls, type Variants, type PanInfo } from 'framer-motion';
+import { gridStagger, riseItem, reflow, EASE_OUT } from '@/lib/motionVariants';
+import { Github, Check, ArrowUpRight, AlertTriangle, ShieldCheck, Cpu, Copy, Layers, BookOpen, ExternalLink, Smartphone, LayoutGrid, Building2, Bot, Code2 } from 'lucide-react';
 import { GlassIcons, GlassIconsItem } from '@/components/ui/glass-icons';
 import { GlassIcon } from '@/components/ui/GlassIcon';
 import { CreepyButton } from '@/components/ui/CreepyButton';
 import { SpotlightCard } from '@/components/ui/SpotlightCard';
+import { CloseButton } from '@/components/ui/CloseButton';
 
 interface ProjectCaseStudy {
   id: string;
@@ -33,7 +34,8 @@ interface ProjectCaseStudy {
 
 interface ProjectCardProps {
   project: ProjectCaseStudy;
-  onOpenModal: (project: ProjectCaseStudy) => void;
+  /** `from` is the control that opened it: the dialog grows out of it. */
+  onOpenModal: (project: ProjectCaseStudy, from?: HTMLElement) => void;
 }
 
 // -------------------------------------------------------------
@@ -74,7 +76,7 @@ const ProjectCard: React.FC<ProjectCardProps> = ({ project, onOpenModal }) => {
           <h3 className="font-display text-[1.75rem] md:text-[2.1rem] leading-[1.05] tracking-[-0.025em] text-fam-text">
             <button
               type="button"
-              onClick={() => onOpenModal(project)}
+              onClick={(e) => onOpenModal(project, e.currentTarget)}
               className="text-left hover:text-fam-accent transition-colors"
             >
               {project.title}
@@ -103,7 +105,7 @@ const ProjectCard: React.FC<ProjectCardProps> = ({ project, onOpenModal }) => {
 
         <div className="relative mt-auto pt-5 border-t border-fam-line flex items-center gap-2">
           <CreepyButton
-            onClick={() => onOpenModal(project)}
+            onClick={(e: React.MouseEvent<HTMLElement>) => onOpenModal(project, e.currentTarget)}
             variant="ghost"
             className="creepy-btn--sm text-[0.7rem] font-bold uppercase tracking-wider"
             coverClassName="px-4"
@@ -125,11 +127,18 @@ const ProjectCard: React.FC<ProjectCardProps> = ({ project, onOpenModal }) => {
               <Github className="w-4 h-4 text-fam-text" />
             </div>
           </a>
-          <span className="ml-auto block w-[38px] h-[38px] shrink-0" aria-hidden="true">
+          {/* The corner arrow opens the same details as More Info. */}
+          <button
+            type="button"
+            onClick={(e) => onOpenModal(project, e.currentTarget)}
+            className="pc-arrow ml-auto block w-[38px] h-[38px] shrink-0"
+            aria-label={`Open details for ${project.title}`}
+            data-tip="Project details"
+          >
             <GlassIcon className="Btn--follow Btn--arrow">
               <ArrowUpRight className="w-4 h-4" />
             </GlassIcon>
-          </span>
+          </button>
         </div>
       </div>
     </SpotlightCard>
@@ -138,26 +147,158 @@ const ProjectCard: React.FC<ProjectCardProps> = ({ project, onOpenModal }) => {
 
 // -------------------------------------------------------------
 // Detailed Project Modal Dialog
+//
+// On wider screens it grows out of the card that opened it and shrinks back
+// into it on close, after 21st "Morphing Dialog" from Motion Primitives: it
+// starts at the card's place and width (one scale, so nothing stretches) and
+// settles on a quick spring with almost no bounce, measured by how long it
+// looks (visualDuration). The sections rise one after another as it lands.
+// Closing is quicker: the contents fade first, then the clean panel glides
+// back to the card and fades into it. On phones it is a bottom sheet that
+// slides up, and down again; drag its header down to close it. Only opacity
+// and transforms move (the backdrop's blur is fixed in CSS and fades with
+// it), so it stays smooth on slower devices.
 // -------------------------------------------------------------
+/** Where the dialog comes from and goes back to, fixed when it opens/closes. */
+type From =
+  | { kind: 'card'; x: number; y: number; s: number; r: number }
+  | { kind: 'sheet'; vh: number }
+  | { kind: 'fade' };
+
+const SHEET_MQ = '(max-width: 639.98px)';
+const PANEL_MAX_W = 768; // max-w-3xl
+const PANEL_RADIUS = 16;
+
+/** Measures the card around `el` against the dialog's final place. */
+const fromCard = (el: HTMLElement | null): From => {
+  if (window.matchMedia(SHEET_MQ).matches) return { kind: 'sheet', vh: window.innerHeight };
+  const card = el?.closest('article');
+  if (!card) return { kind: 'fade' };
+  const box = card.getBoundingClientRect();
+  // The dialog sits centred, as wide as the screen allows (24px padding).
+  const panelW = Math.min(window.innerWidth - 48, PANEL_MAX_W);
+  const s = Math.min(1, Math.max(0.3, box.width / panelW));
+  const cardRadius = parseFloat(getComputedStyle(card).borderTopLeftRadius) || PANEL_RADIUS;
+  return {
+    kind: 'card',
+    x: box.left + box.width / 2 - window.innerWidth / 2,
+    y: box.top + box.height / 2 - window.innerHeight / 2,
+    s,
+    r: cardRadius / s,
+  };
+};
+
+const EASE_IN_OUT = [0.65, 0, 0.35, 1] as const;
+const EASE_IN = [0.32, 0, 0.67, 0] as const;
+const scrimV: Variants = {
+  hidden: { opacity: 0 },
+  show: { opacity: 1, transition: { duration: 0.26, ease: EASE_OUT } },
+  exit: { opacity: 0, transition: { duration: 0.28, ease: EASE_IN_OUT, delay: 0.04 } },
+};
+const panelV: Variants = {
+  hidden: (f: From) =>
+    f.kind === 'card'
+      ? { opacity: 0, x: f.x, y: f.y, scale: f.s, borderRadius: f.r }
+      : f.kind === 'sheet'
+        ? { opacity: 0, y: f.vh }
+        : { opacity: 0, y: 24, scale: 0.96 },
+  show: (f: From) => ({
+    opacity: 1,
+    x: 0,
+    y: 0,
+    scale: 1,
+    ...(f.kind === 'card' ? { borderRadius: PANEL_RADIUS } : {}),
+    transition: {
+      type: 'spring',
+      bounce: f.kind === 'sheet' ? 0 : 0.1,
+      visualDuration: f.kind === 'sheet' ? 0.36 : 0.42,
+      opacity: { duration: f.kind === 'sheet' ? 0.12 : 0.16, ease: 'linear' },
+      borderRadius: { duration: 0.3, ease: EASE_OUT },
+      delayChildren: f.kind === 'sheet' ? 0.12 : 0.16,
+      staggerChildren: 0.035,
+    },
+  }),
+  exit: (f: From) =>
+    f.kind === 'card'
+      ? {
+          opacity: 0,
+          x: f.x,
+          y: f.y,
+          scale: f.s,
+          borderRadius: f.r,
+          transition: { duration: 0.3, ease: EASE_IN_OUT, opacity: { duration: 0.12, delay: 0.18, ease: 'linear' } },
+        }
+      : f.kind === 'sheet'
+        ? { y: f.vh, transition: { duration: 0.28, ease: EASE_IN } }
+        : { opacity: 0, y: 16, scale: 0.97, transition: { duration: 0.2, ease: EASE_IN } },
+};
+const pmItem: Variants = {
+  hidden: { opacity: 0, y: 8 },
+  show: { opacity: 1, y: 0, transition: { duration: 0.32, ease: EASE_OUT } },
+  exit: { opacity: 0, transition: { duration: 0.1, ease: 'linear' } },
+};
+const pmGroup: Variants = {
+  hidden: {},
+  show: { transition: { staggerChildren: 0.04 } },
+};
+
 const ProjectDetailModal: React.FC<{
   project: ProjectCaseStudy | null;
+  from: From;
   onClose: () => void;
-}> = ({ project, onClose }) => {
+}> = ({ project, from, onClose }) => {
   const [copied, setCopied] = useState(false);
+  const panelRef = useRef<HTMLDivElement>(null);
+  const closeRef = useRef<HTMLButtonElement>(null);
+  const dragControls = useDragControls();
+  const isOpen = project !== null;
+  const isSheet = from.kind === 'sheet';
 
   useEffect(() => {
+    if (!isOpen) return undefined;
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape') {
+        onClose();
+        return;
+      }
+      // Keep Tab inside the dialog while it is open.
+      if (e.key !== 'Tab' || !panelRef.current) return;
+      const items = [...panelRef.current.querySelectorAll<HTMLElement>('a[href], button:not([disabled])')];
+      if (!items.length) return;
+      const first = items[0];
+      const last = items[items.length - 1];
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
     };
-    if (project) {
-      document.body.style.overflow = 'hidden';
-      window.addEventListener('keydown', handleKeyDown);
-    }
+    document.body.style.overflow = 'hidden';
+    window.addEventListener('keydown', handleKeyDown);
     return () => {
       document.body.style.overflow = 'unset';
       window.removeEventListener('keydown', handleKeyDown);
     };
-  }, [project, onClose]);
+  }, [isOpen, onClose]);
+
+  // Focus starts on the close button when the dialog opens.
+  useEffect(() => {
+    if (!isOpen) return undefined;
+    const frame = requestAnimationFrame(() => closeRef.current?.focus({ preventScroll: true }));
+    return () => cancelAnimationFrame(frame);
+  }, [isOpen]);
+
+  // The sheet follows a drag that starts on its header (not on its buttons),
+  // so the body still scrolls by touch; pulled far or flicked, it closes.
+  const startDrag = (e: React.PointerEvent) => {
+    if (!isSheet || (e.target as HTMLElement).closest('button, a')) return;
+    dragControls.start(e);
+  };
+  const endDrag = (_: unknown, info: PanInfo) => {
+    if (info.offset.y > 110 || info.velocity.y > 650) onClose();
+  };
 
   const handleCopyClone = () => {
     if (!project) return;
@@ -168,58 +309,66 @@ const ProjectDetailModal: React.FC<{
   };
 
   return createPortal(
-    <AnimatePresence>
+    <AnimatePresence custom={from}>
       {project && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 sm:p-6 overflow-y-auto">
+        <div className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center sm:p-6">
           <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
+            variants={scrimV}
+            initial="hidden"
+            animate="show"
+            exit="exit"
             onClick={onClose}
             className="fixed inset-0 project-modal-scrim"
           />
 
           <motion.div
-            initial={{ opacity: 0, scale: 0.95, y: 20 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.95, y: 20 }}
-            transition={{ duration: 0.3, ease: 'easeOut' }}
-            className="project-modal relative w-full max-w-3xl rounded-2xl overflow-hidden z-10 my-8"
+            ref={panelRef}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby={`pm-title-${project.id}`}
+            custom={from}
+            variants={panelV}
+            initial="hidden"
+            animate="show"
+            exit="exit"
+            drag={isSheet ? 'y' : false}
+            dragListener={false}
+            dragControls={dragControls}
+            dragConstraints={{ top: 0, bottom: 0 }}
+            dragElastic={{ top: 0, bottom: 0.75 }}
+            onDragEnd={endDrag}
+            style={{ willChange: 'transform, opacity' }}
+            className="project-modal relative w-full max-w-3xl overflow-hidden z-10"
           >
           {/* Modal Header */}
-          <div className="pm-head p-6 sm:p-8 flex items-start justify-between gap-4">
-            <div className="space-y-2">
-              <h3 className="pm-title text-2xl sm:text-3xl font-display font-medium">
+          <div className="pm-head p-6 sm:p-8 flex items-start justify-between gap-4" onPointerDown={startDrag}>
+            <span className="pm-grab" aria-hidden="true" />
+            <motion.div variants={pmItem} className="space-y-2">
+              <h3 id={`pm-title-${project.id}`} className="pm-title text-2xl sm:text-3xl font-display font-medium">
                 {project.title}
               </h3>
               <p className="pm-muted text-sm font-mono">
                 {project.subtitle}
               </p>
-            </div>
+            </motion.div>
 
-            <button
-              onClick={onClose}
-              className="pm-close p-2 rounded-xl transition-colors"
-              aria-label="Close dialog"
-            >
-              <X className="w-5 h-5" />
-            </button>
+            <CloseButton ref={closeRef} label="Close project details" tip="Close" hint delay={0.2} onClick={onClose} />
           </div>
 
           {/* Modal Content */}
-          <div className="pm-body p-6 sm:p-8 space-y-6 max-h-[60vh] overflow-y-auto overscroll-contain" data-lenis-prevent>
+          <div className="pm-body p-6 sm:p-8 space-y-6" data-lenis-prevent>
             {/* Key Metrics Grid */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <motion.div variants={pmGroup} className="grid grid-cols-2 sm:grid-cols-4 gap-3">
               {project.metrics.map((metric, i) => (
-                <div key={i} className="pm-tile p-3 rounded-xl text-center space-y-1">
+                <motion.div key={i} variants={pmItem} className="pm-tile p-3 rounded-xl text-center space-y-1">
                   <div className="pm-muted text-xs font-mono uppercase">{metric.label}</div>
                   <div className="pm-accent text-base sm:text-lg font-bold font-mono">{metric.value}</div>
-                </div>
+                </motion.div>
               ))}
-            </div>
+            </motion.div>
 
             {/* Architecture Overview */}
-            <div className="space-y-2">
+            <motion.div variants={pmItem} className="space-y-2">
               <div className="pm-muted text-xs font-mono font-semibold uppercase tracking-wider flex items-center gap-1.5">
                 <Layers className="pm-accent w-4 h-4" />
                 <span>Overview</span>
@@ -227,11 +376,11 @@ const ProjectDetailModal: React.FC<{
               <p className="pm-text text-sm leading-relaxed">
                 {project.description}
               </p>
-            </div>
+            </motion.div>
 
             {/* Problem & Engineering Solution */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="pm-problem p-4 rounded-xl space-y-2">
+            <motion.div variants={pmGroup} className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <motion.div variants={pmItem} className="pm-problem p-4 rounded-xl space-y-2">
                 <div className="pm-problem-label flex items-center gap-2 text-xs font-mono font-bold uppercase">
                   <AlertTriangle className="w-4 h-4" />
                   <span>The problem</span>
@@ -239,9 +388,9 @@ const ProjectDetailModal: React.FC<{
                 <p className="pm-text text-xs leading-relaxed">
                   {project.problem}
                 </p>
-              </div>
+              </motion.div>
 
-              <div className="pm-built p-4 rounded-xl space-y-2">
+              <motion.div variants={pmItem} className="pm-built p-4 rounded-xl space-y-2">
                 <div className="pm-accent flex items-center gap-2 text-xs font-mono font-bold uppercase">
                   <ShieldCheck className="w-4 h-4" />
                   <span>What I built</span>
@@ -249,11 +398,11 @@ const ProjectDetailModal: React.FC<{
                 <p className="pm-text text-xs leading-relaxed">
                   {project.solution}
                 </p>
-              </div>
-            </div>
+              </motion.div>
+            </motion.div>
 
             {/* Key Technical Features */}
-            <div className="space-y-3">
+            <motion.div variants={pmItem} className="space-y-3">
               <div className="pm-muted text-xs font-mono font-semibold uppercase tracking-wider flex items-center gap-1.5">
                 <Cpu className="pm-accent w-4 h-4" />
                 <span>Key features</span>
@@ -266,16 +415,16 @@ const ProjectDetailModal: React.FC<{
                   </li>
                 ))}
               </ul>
-            </div>
+            </motion.div>
 
             {/* Engineering Contribution */}
-            <div className="pm-tile pm-text p-4 rounded-xl text-xs space-y-1">
+            <motion.div variants={pmItem} className="pm-tile pm-text p-4 rounded-xl text-xs space-y-1">
               <span className="pm-accent font-mono font-semibold uppercase tracking-wider block">My role:</span>
               <p className="leading-relaxed">{project.contribution}</p>
-            </div>
+            </motion.div>
 
             {/* Technology Tags */}
-            <div className="pm-rule space-y-2 pt-2 border-t">
+            <motion.div variants={pmItem} className="pm-rule space-y-2 pt-2 border-t">
               <div className="pm-muted text-xs font-mono font-semibold uppercase tracking-wider">
                 Technology Stack
               </div>
@@ -289,18 +438,21 @@ const ProjectDetailModal: React.FC<{
                   </span>
                 ))}
               </div>
-            </div>
+            </motion.div>
           </div>
 
           {/* Modal Footer Actions */}
-          <div className="pm-foot p-6 flex flex-col sm:flex-row items-center justify-between gap-3">
-            <div className="flex items-center gap-3 w-full sm:w-auto">
+          {/* On phones the actions share one row when they fit and wrap when
+              they do not (nowrap keeps each label whole), so the body keeps
+              more room to read. */}
+          <motion.div variants={pmItem} className="pm-foot p-4 sm:p-6 flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-3 flex-1 sm:flex-none">
               <CreepyButton
                 href={project.github}
                 target="_blank"
                 rel="noreferrer"
-                className="flex-1 sm:flex-none text-xs font-bold font-mono"
-                coverClassName="px-5 py-3"
+                className="flex-1 sm:flex-none text-xs font-bold font-mono whitespace-nowrap"
+                coverClassName="px-4 sm:px-5 py-3"
               >
                 <Github className="w-4 h-4" />
                 <span>View on GitHub</span>
@@ -313,8 +465,8 @@ const ProjectDetailModal: React.FC<{
                   target="_blank"
                   rel="noreferrer"
                   variant="ghost"
-                  className="flex-1 sm:flex-none text-xs font-bold font-mono"
-                  coverClassName="px-5 py-3"
+                  className="flex-1 sm:flex-none text-xs font-bold font-mono whitespace-nowrap"
+                  coverClassName="px-4 sm:px-5 py-3"
                 >
                   <ExternalLink className="w-4 h-4" />
                   <span>Live Demo</span>
@@ -325,14 +477,14 @@ const ProjectDetailModal: React.FC<{
             <CreepyButton
               onClick={handleCopyClone}
               variant="ghost"
-              className="w-full sm:w-auto text-xs font-bold font-mono"
-              coverClassName="px-5 py-3"
+              className="flex-1 sm:flex-none text-xs font-bold font-mono whitespace-nowrap"
+              coverClassName="px-4 sm:px-5 py-3"
               aria-label="Copy git clone command"
             >
               {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
               <span aria-live="polite">{copied ? 'Copied!' : 'Copy git clone'}</span>
             </CreepyButton>
-            </div>
+            </motion.div>
           </motion.div>
         </div>
       )}
@@ -344,6 +496,22 @@ const ProjectDetailModal: React.FC<{
 export const Projects: React.FC = () => {
   const [activeFilter, setActiveFilter] = useState<string>('All');
   const [selectedProject, setSelectedProject] = useState<ProjectCaseStudy | null>(null);
+  const [modalFrom, setModalFrom] = useState<From>({ kind: 'fade' });
+  const opener = useRef<HTMLElement | null>(null);
+
+  // The dialog grows out of the card whose control opened it, and goes back
+  // into it (measured again on close, in case anything moved); focus returns
+  // to that control.
+  const openModal = useCallback((project: ProjectCaseStudy, from?: HTMLElement) => {
+    opener.current = from ?? null;
+    setModalFrom(fromCard(opener.current));
+    setSelectedProject(project);
+  }, []);
+  const closeModal = useCallback(() => {
+    setModalFrom(fromCard(opener.current));
+    setSelectedProject(null);
+    opener.current?.focus({ preventScroll: true });
+  }, []);
 
   const caseStudies: ProjectCaseStudy[] = [
     {
@@ -796,7 +964,7 @@ export const Projects: React.FC = () => {
               >
                 <ProjectCard
                   project={project}
-                  onOpenModal={(p) => setSelectedProject(p)}
+                  onOpenModal={openModal}
                 />
               </motion.div>
             ))}
@@ -807,7 +975,8 @@ export const Projects: React.FC = () => {
       {/* Detailed Blueprint & Engineering Popup Modal */}
       <ProjectDetailModal
         project={selectedProject}
-        onClose={() => setSelectedProject(null)}
+        from={modalFrom}
+        onClose={closeModal}
       />
     </section>
   );

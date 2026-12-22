@@ -9,3 +9,5 @@ const isApple = (() => {
 })();
 
 export const SEARCH_SHORTCUT = isApple ? '⌘K' : 'Ctrl K';
+// The same, for aria-keyshortcuts.
+export const SEARCH_SHORTCUT_ARIA = isApple ? 'Meta+K' : 'Control+K';

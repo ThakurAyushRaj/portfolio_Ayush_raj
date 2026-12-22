@@ -1,7 +1,9 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
-import { ArrowUp, ArrowUpRight, Briefcase, Check, CheckCircle2, Copy, Layers, Mail, RotateCcw, Send, Sparkles, UserCheck, X, Bot } from 'lucide-react';
+import { ArrowUp, ArrowUpRight, Briefcase, Check, CheckCircle2, Copy, Layers, Mail, Plus, RotateCcw, Send, Sparkles, UserCheck, X, Bot } from 'lucide-react';
 import { ARMark } from '@/components/ui/BrandMark';
+import { CloseButton } from '@/components/ui/CloseButton';
+import { LockButton } from '@/components/ui/LockButton';
 import { sendContactEmail } from '@/lib/sendEmail';
 
 // Portfolio assistant: a chat that answers questions about Ayush from the
@@ -563,17 +565,18 @@ export const AssistantBot: React.FC<{ hidden?: boolean }> = ({ hidden = false })
                   {busy ? <span className="ai-shimmer">Thinking…</span> : 'Online · from this site'}
                 </p>
               </div>
-              <button type="button" className="ai-icon-btn" onClick={openForm} aria-label="Message Ayush" data-tip="Message Ayush" disabled={writing}>
-                <Mail className="w-4 h-4" />
-              </button>
-              {turns.length > 0 && (
-                <button type="button" className="ai-icon-btn" onClick={reset} aria-label="Start a new chat" data-tip="New chat">
-                  <RotateCcw className="w-4 h-4" />
-                </button>
-              )}
-              <button type="button" className="ai-icon-btn" onClick={close} aria-label="Close the assistant" data-tip="Close">
-                <X className="w-4 h-4" />
-              </button>
+              {/* One group of tiles, the close button last, clear of the corner bracket. */}
+              <div className="ai-head__actions">
+                <LockButton size="sm" className="ai-icon-btn ai-icon-btn--mail" onClick={openForm} aria-label="Message Ayush" data-tip="Message Ayush" disabled={writing}>
+                  <Mail className="w-4 h-4" aria-hidden="true" />
+                </LockButton>
+                {turns.length > 0 && (
+                  <LockButton size="sm" className="ai-icon-btn ai-icon-btn--new" onClick={reset} aria-label="Start a new chat" data-tip="New chat">
+                    <Plus className="w-4 h-4" aria-hidden="true" />
+                  </LockButton>
+                )}
+                <CloseButton size="sm" label="Close the assistant" tip="Close" delay={0.25} onClick={close} />
+              </div>
             </header>
 
             <div ref={listRef} className="ai-list" data-lenis-prevent role="log" aria-live="polite" aria-busy={busy}>

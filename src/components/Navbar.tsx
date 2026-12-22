@@ -3,7 +3,7 @@ import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { ArrowUpRight, Code2, Briefcase, Sparkles, Mail, Download, Search, GraduationCap } from 'lucide-react';
 import { ThemeToggle } from '@/components/ui/ThemeToggle';
 import { smoothScrollTo } from '@/lib/smoothScroll';
-import { SEARCH_SHORTCUT } from '@/lib/shortcut';
+import { SEARCH_SHORTCUT, SEARCH_SHORTCUT_ARIA } from '@/lib/shortcut';
 import { BrandMark, BrandTile } from '@/components/ui/BrandMark';
 
 // Lines that take turns under the name in the navbar brand.
@@ -293,30 +293,25 @@ export const Navbar: React.FC<NavbarProps> = ({
             />
           </div>
 
-          {/* Uiverse Expandable Purple Spring Search Bar (boryanakrasteva) */}
-          <div className="boryana-input-wrapper hidden sm:flex">
-            <button
-              className="boryana-icon"
-              onClick={onOpenCommandPalette}
-              aria-label="Open search palette"
-              data-tip={`Click or press ${SEARCH_SHORTCUT} to Search`}
-            >
-              <Search className="w-4 h-4 text-fam-text" />
-            </button>
-            {/* A look-alike field for the mouse only: the button above is the
-                one keyboard stop, so Tab never lands here and opens the palette. */}
-            <input
-              placeholder={`Search... ${SEARCH_SHORTCUT}`}
-              className="boryana-input"
-              name="search"
-              type="text"
-              readOnly
-              tabIndex={-1}
-              aria-hidden="true"
-              onMouseDown={(e) => e.preventDefault()}
-              onClick={onOpenCommandPalette}
-            />
-          </div>
+          {/* Search: opens the command palette. The same glass tile as the
+              download button beside it; from 1280px it widens into a
+              field-like trigger with "Search" and the shortcut in a key chip.
+              Its width never changes on hover, so the navbar stays still. */}
+          <button
+            type="button"
+            className="Btn nav-search hidden sm:inline-flex"
+            onClick={onOpenCommandPalette}
+            aria-label="Search the portfolio"
+            aria-keyshortcuts={SEARCH_SHORTCUT_ARIA}
+            data-tip={`Search · ${SEARCH_SHORTCUT}`}
+          >
+            <span className="BG bg-download" aria-hidden="true" />
+            <span className="svgContainer">
+              <Search className="nav-search__icon w-4 h-4 text-fam-text" aria-hidden="true" />
+              <span className="nav-search__label" aria-hidden="true">Search</span>
+              <kbd className="nav-search__kbd" aria-hidden="true">{SEARCH_SHORTCUT}</kbd>
+            </span>
+          </button>
 
           {/* Uiverse Emerald Rotating Download/Resume Button (Gaurang7717) */}
           <a
