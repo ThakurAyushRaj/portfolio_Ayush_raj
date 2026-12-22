@@ -88,7 +88,7 @@ const ProjectCard: React.FC<ProjectCardProps> = ({ project, onOpenModal }) => {
             {project.metrics.slice(0, 4).map((m) => (
               <div key={m.label} className="bg-fam-surface px-3.5 py-2.5">
                 <dt className="font-mono text-[10px] uppercase tracking-[0.14em] text-fam-muted">{m.label}</dt>
-                <dd className="text-sm text-fam-text truncate">{m.value}</dd>
+                <dd className="text-sm text-fam-text leading-snug">{m.value}</dd>
               </div>
             ))}
           </dl>

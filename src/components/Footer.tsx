@@ -85,7 +85,7 @@ export const Footer: React.FC = () => {
           viewport={{ once: true, amount: 0.2 }}
         >
           {/* Brand */}
-          <motion.div variants={riseItem} className="md:col-span-5">
+          <motion.div variants={riseItem} className="md:col-span-12 lg:col-span-4 xl:col-span-5">
             <SpotlightCard reveal={false} className="h-full">
               <div className="flex flex-col h-full p-6 md:p-7 gap-5">
                 <a
@@ -117,7 +117,7 @@ export const Footer: React.FC = () => {
           </motion.div>
 
           {/* Navigation */}
-          <motion.div variants={riseItem} className="md:col-span-3">
+          <motion.div variants={riseItem} className="md:col-span-5 lg:col-span-3">
             <SpotlightCard reveal={false} className="h-full">
               <nav aria-label="Footer" className="p-6 md:p-7 space-y-4">
                 <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-fam-muted">Navigation</p>
@@ -149,7 +149,7 @@ export const Footer: React.FC = () => {
           </motion.div>
 
           {/* Connect */}
-          <motion.div variants={riseItem} className="md:col-span-4">
+          <motion.div variants={riseItem} className="md:col-span-7 lg:col-span-5 xl:col-span-4">
             <SpotlightCard reveal={false} className="h-full">
               <div className="p-6 md:p-7 space-y-4">
                 <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-fam-muted">Connect</p>

@@ -13,11 +13,13 @@ import {
   ArrowUpRight,
   RotateCcw,
   ExternalLink,
+  MessageSquareReply,
+  MapPin,
   type LucideIcon,
 } from 'lucide-react';
 import { SectionHeader } from '@/components/ui/SectionHeader';
 import { SpotlightCard } from '@/components/ui/SpotlightCard';
-import { LocalTime } from '@/components/ui/LocalTime';
+import { LocalTime, ClockGlyph } from '@/components/ui/LocalTime';
 import { GlassIcon } from '@/components/ui/GlassIcon';
 import { EASE_OUT } from '@/lib/motionVariants';
 import { sendContactEmail } from '@/lib/sendEmail';
@@ -48,6 +50,13 @@ interface Channel {
   copy?: string;
 }
 
+// On the narrowest phones the tile values may wrap (see .ct-tile__value in index.css);
+// this lets an email break cleanly after the "@" instead of mid-word.
+const softBreak = (s: string) => {
+  const at = s.indexOf('@');
+  return at < 0 ? s : <>{s.slice(0, at + 1)}<wbr />{s.slice(at + 1)}</>;
+};
+
 const CHANNELS: Channel[] = [
   { label: 'Email', value: EMAIL, href: `mailto:${EMAIL}`, icon: Mail, copy: EMAIL },
   { label: 'Phone · WhatsApp', value: PHONE, href: `tel:${PHONE.replace(/\s+/g, '')}`, icon: Phone, copy: PHONE },
@@ -61,6 +70,12 @@ const cardStagger: Variants = { hidden: {}, show: { transition: { staggerChildre
 const rise: Variants = {
   hidden: { opacity: 0, y: 18 },
   show: { opacity: 1, y: 0, transition: { duration: 0.6, ease: EASE_OUT } },
+};
+// The three quick facts rise one after another, inside the card's own stagger.
+const factStagger: Variants = { hidden: {}, show: { transition: { staggerChildren: 0.08 } } };
+const fact: Variants = {
+  hidden: { opacity: 0, y: 12 },
+  show: { opacity: 1, y: 0, transition: { duration: 0.55, ease: EASE_OUT } },
 };
 const tileStagger: Variants = { hidden: {}, show: { transition: { staggerChildren: 0.07, delayChildren: 0.05 } } };
 const tile: Variants = {
@@ -858,7 +873,7 @@ export const Contact: React.FC = () => {
           {/* ── Profile ───────────────────────────────────────────────── */}
           <SpotlightCard className="lg:col-span-5 h-full" tilt={1.2}>
             <motion.div
-              className="flex flex-col h-full p-4 sm:p-5 gap-5"
+              className="ct-profile flex flex-col h-full p-4 sm:p-5 gap-5"
               variants={cardStagger}
               initial="hidden"
               whileInView="show"
@@ -886,19 +901,20 @@ export const Contact: React.FC = () => {
                 </div>
               </motion.div>
 
-              <motion.dl variants={rise} className="grid grid-cols-3 gap-2 px-1">
-                <div className="ct-stat">
-                  <dt>Local time</dt>
+              {/* Quick facts: one strip of three readouts, the time with a live clock face. */}
+              <motion.dl variants={factStagger} className="ct-stats">
+                <motion.div variants={fact} className="ct-stat">
+                  <dt><ClockGlyph className="ct-stat__icon" />Local time</dt>
                   <dd><LocalTime /></dd>
-                </div>
-                <div className="ct-stat">
-                  <dt>Replies</dt>
-                  <dd>&lt; 24 hours</dd>
-                </div>
-                <div className="ct-stat">
-                  <dt>Based in</dt>
+                </motion.div>
+                <motion.div variants={fact} className="ct-stat">
+                  <dt><MessageSquareReply className="ct-stat__icon" aria-hidden="true" />Replies</dt>
+                  <dd>&lt; 24 <span className="ct-stat__unit">hours</span></dd>
+                </motion.div>
+                <motion.div variants={fact} className="ct-stat">
+                  <dt><MapPin className="ct-stat__icon" aria-hidden="true" />Based in</dt>
                   <dd>Greater Noida</dd>
-                </div>
+                </motion.div>
               </motion.dl>
 
               <motion.ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-2" variants={tileStagger}>
@@ -916,7 +932,7 @@ export const Contact: React.FC = () => {
                     </motion.span>
                     <span className="min-w-0">
                       <span className="ct-tile__label">{label}</span>
-                      <span className="ct-tile__value truncate">{value}</span>
+                      <span className="ct-tile__value truncate">{softBreak(value)}</span>
                     </span>
                     {copyValue ? (
                       <motion.button

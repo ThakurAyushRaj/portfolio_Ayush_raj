@@ -217,7 +217,9 @@ export const Skills: React.FC = () => {
             {filteredCategories.map((cat) => {
               const idx = categories.indexOf(cat);
               const span = selectedCategory === 'All' ? BENTO_SPANS[idx] ?? 'lg:col-span-3' : 'md:col-span-2 lg:col-span-6';
-              const wide = selectedCategory !== 'All' || span.includes('col-span-4');
+              // Two columns only where the card is wide enough for both: the 4-of-6 card on
+              // desktop, or a single filtered group spanning the full row from tablets up.
+              const cols = selectedCategory !== 'All' ? 'md:grid-cols-2' : span.includes('col-span-4') ? 'lg:grid-cols-2' : '';
               return (
                 <motion.div
                   key={cat.title}
@@ -252,7 +254,7 @@ export const Skills: React.FC = () => {
                       </div>
 
                       <motion.ul
-                        className={`relative grid grid-cols-[minmax(0,1fr)] gap-x-6 ${wide ? 'sm:grid-cols-2' : ''}`}
+                        className={`relative grid grid-cols-[minmax(0,1fr)] gap-x-6 ${cols}`}
                         variants={meterStagger}
                         initial="hidden"
                         whileInView="show"
@@ -270,7 +272,7 @@ export const Skills: React.FC = () => {
                                   className={`w-1 h-1 rounded-full shrink-0 ${skill.highlight ? 'bg-fam-accent' : 'bg-fam-line-strong'}`}
                                   aria-hidden="true"
                                 />
-                                <span className="leading-snug sm:truncate">{skill.name}</span>
+                                <span className="leading-snug">{skill.name}</span>
                               </span>
                               {skill.level && (
                                 <span className="flex items-center gap-2 shrink-0">

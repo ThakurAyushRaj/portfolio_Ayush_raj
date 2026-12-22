@@ -1,29 +1,74 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import {
+  AnimatePresence,
+  animate,
+  motion,
+  useMotionValue,
+  useMotionValueEvent,
+  useSpring,
+  useTransform,
+  type MotionStyle,
+  type MotionValue,
+  type Variants,
+} from 'framer-motion';
 import { appSignals } from '@/lib/appSignals';
+import { EASE_OUT } from '@/lib/motionVariants';
 import { ARMark } from '@/components/ui/BrandMark';
 import { BezelTicks, DIAL_CENTER, DIAL_RING_C, DIAL_RING_R } from '@/components/ui/DialBezel';
 
-// The splash is where the brass is cast. In the middle, dust gathers into
-// Ayush's portrait (after ReactHive's "Grain Dissolve" on 21st) in step with
-// real load progress (fonts, the page's own load, the WebGL scene), inside a
-// brass ring that fills with the same progress, with the monogram as a badge
-// on the ring's foot and the name rising beneath. The load gauge already sits where the scroll gauge
-// lives, bottom-left. When loading is done every piece goes to its place on
-// the page: the sphere glides into the hero (BrassSculpture), the monogram to
-// the navbar logo, the name into the headline, and the gauge simply becomes
-// the scroll gauge (ScrollDial), while an iris opens from the ring's foot.
+// The splash is an instrument coming online. Corner brackets and readouts
+// frame the screen (a live IST clock, the three real loads with their own
+// bars, a segmented progress strip); in the middle, dust gathers into Ayush's
+// portrait (BrassSculpture, after ReactHive's "Grain Dissolve" on 21st) inside
+// a ticked ring that fills with real load progress (fonts, the page's own
+// load, the WebGL scene), the monogram as a badge on the ring's foot and the
+// name rising letter by letter beneath. The load gauge already sits where the
+// scroll gauge lives, bottom-left.
 //
-// It stays at least MIN_DURATION so the casting can be seen, and never longer
-// than MAX_WAIT, even if something fails to load.
+// Framer Motion runs the choreography: one progress motion value drives the
+// ring, the gauge, the strip and a big outlined counter that rolls like an
+// odometer and fills with red; variants stage the entrance and the exit. A
+// power-on line opens it, readouts decode out of random glyphs (as the scroll
+// gauge's label does), and the frame drifts a little with the pointer. At
+// 100% the ring locks: pulses run out from it and the badge gives a beat. On
+// exit the ink lifts away in shutters, centre first, each with a red edge,
+// while every piece goes to its place on the page: the portrait glides into
+// the hero, the monogram to the navbar logo, the name into the headline, and
+// the gauge simply becomes the scroll gauge (ScrollDial).
+//
+// The dot field is live too: its dots light red in a wave that runs out from
+// the portrait at power-on and again as the ring locks, and around the
+// pointer (after 21st "Spotlight Grid" by ham7a311 and Hyperiux's "Dotted
+// Grid"). As the ring locks, the corner brackets close in and turn red like a
+// viewfinder finding focus, and the status types behind a block caret (after
+// 21st "Terminal" from thegridcn).
+//
+// It stays at least MIN_DURATION so it can be seen, and never longer than
+// MAX_WAIT, even if something fails to load.
 const MIN_DURATION = 1800;
 const MAX_WAIT = 5000;
-// How long the name takes to rise once the fonts are in (index.css,
-// splash-char-in); the reveal waits for it so it never flies half-formed.
+// How long the name takes to rise once the fonts are in; progress holds just
+// short of full until then, so the name never flies half-formed.
 const NAME_RISE_MS = 1650;
-const REVEAL_MS = 1000;
 const LOGO_FLIGHT_MS = 900;
 const NAME_FLIGHT_MS = 1000;
 const FLIGHT_EASING = 'cubic-bezier(0.65, 0, 0.25, 1)';
+// The beat on the finished portrait before it moves: long enough to see the
+// ring lock.
+const READY_BEAT_MS = 480;
+// The pointer's spotlight on the dot field, in px.
+const SPOT_R = 150;
+// Glyphs for the decode, the same set the scroll gauge's label uses.
+const GLYPHS = 'ABCDEFGHJKLMNPQRSTUVWXYZ0123456789#%&<>/';
+// An odometer column scrolls through these; the extra 0 lets 9 roll on to 0.
+const DIGITS = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9', '0'];
+
+// Exit: the ink lifts in shutters, from the middle outwards.
+const SHUTTERS = 7;
+const SHUTTER_S = 0.9;
+const SHUTTER_STAGGER_S = 0.06;
+const SHUTTER_EASE = [0.76, 0, 0.24, 1] as const;
+const REVEAL_MS = (SHUTTER_S + SHUTTER_STAGGER_S * Math.floor(SHUTTERS / 2)) * 1000;
 
 const NAME = [
   { text: 'Ayush', accent: false },
@@ -34,7 +79,18 @@ const LOGO_SRC = '/ar-mark.svg';
 // The CV headline, in two parts so it can wrap between them on phones.
 const ROLE = ['Full Stack Developer', 'AI Voice & CRM Systems'];
 
-// The ring around the sphere: an SVG in a 200-unit box.
+// The three loads the splash really waits for, in the readout's order.
+const STEPS = [
+  { key: 'fonts', label: 'Fonts' },
+  { key: 'page', label: 'Interface' },
+  { key: 'scene', label: 'Portrait' },
+] as const;
+type Loads = Record<(typeof STEPS)[number]['key'], boolean>;
+const SEGMENTS = 24;
+// The widest status, which sizes the pill so it never jumps between them.
+const STATUS_SIZER = 'Assembling interface';
+
+// The ring around the portrait: an SVG in a 200-unit box.
 const ORBIT_C = 100;
 const ORBIT_R = 94;
 const ORBIT_LEN = 2 * Math.PI * ORBIT_R;
@@ -52,6 +108,8 @@ const ORBIT_TICKS = Array.from({ length: 72 }, (_, i) => {
   };
 });
 
+type Phase = 'show' | 'exit' | 'fade';
+
 interface SplashScreenProps {
   isDark: boolean;
   onFinish: () => void;
@@ -59,55 +117,461 @@ interface SplashScreenProps {
 
 // "Ready" waits for the gauge to fill, not just for the loads, since the
 // gauge runs for at least MIN_DURATION.
-const statusFor = (fonts: boolean, page: boolean, scene: boolean, progress: number) => {
-  if (!fonts) return 'Loading type';
-  if (!page) return 'Assembling interface';
-  if (!scene || progress < 0.98) return 'Tuning the signal';
+const statusFor = (loads: Loads, progress: number) => {
+  if (!loads.fonts) return 'Loading type';
+  if (!loads.page) return 'Assembling interface';
+  if (!loads.scene || progress < 0.98) return 'Tuning the signal';
   return 'Ready';
 };
+
+// Local time in India, as the footer and the contact card show it.
+const clockFormat = (() => {
+  try {
+    return new Intl.DateTimeFormat('en-GB', {
+      timeZone: 'Asia/Kolkata',
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+      hour12: false,
+    });
+  } catch {
+    return null;
+  }
+})();
+const clockNow = () => clockFormat?.format(new Date()) ?? '';
+
+// ── Motion ───────────────────────────────────────────────────────────────
+const fadeOut = { opacity: 0, transition: { duration: 0.35, ease: 'easeOut' } };
+
+const shutterV: Variants = {
+  hidden: { y: '0%' },
+  show: { y: '0%' },
+  exit: (distance: number) => ({
+    y: '-101%',
+    transition: { duration: SHUTTER_S, ease: SHUTTER_EASE, delay: distance * SHUTTER_STAGGER_S },
+  }),
+};
+const backdropV: Variants = { hidden: { opacity: 1 }, show: { opacity: 1 }, fade: fadeOut };
+// A power-on line across the screen at the portrait's height.
+const bootV: Variants = {
+  hidden: { opacity: 0, scaleX: 0 },
+  show: {
+    opacity: [0, 1, 1, 0],
+    scaleX: [0, 1, 1, 1],
+    transition: { duration: 1.5, times: [0, 0.35, 0.65, 1], ease: EASE_OUT },
+  },
+};
+// The lit dots leave with the glow (the shutters lift past them).
+const litV: Variants = {
+  hidden: { opacity: 1 },
+  show: { opacity: 1 },
+  exit: { opacity: 0, transition: { duration: 0.35, ease: 'easeIn' } },
+};
+const glowV: Variants = {
+  hidden: { opacity: 0 },
+  show: { opacity: 1, transition: { duration: 1.2, ease: 'easeOut', delay: 0.1 } },
+  exit: { opacity: 0, transition: { duration: 0.3, ease: 'easeIn' } },
+};
+
+const hudV: Variants = {
+  hidden: {},
+  show: { transition: { staggerChildren: 0.07, delayChildren: 0.1 } },
+  exit: { transition: { staggerChildren: 0.03 } },
+  fade: fadeOut,
+};
+const cornerV: Variants = {
+  hidden: { opacity: 0, scale: 0.3 },
+  show: { opacity: 1, scale: 1, transition: { duration: 0.7, ease: EASE_OUT } },
+  exit: { opacity: 0, scale: 1.8, transition: { duration: 0.45, ease: 'easeIn' } },
+};
+const lineV: Variants = {
+  hidden: { y: '110%' },
+  show: { y: '0%', transition: { duration: 0.7, ease: EASE_OUT } },
+  exit: { y: '-110%', transition: { duration: 0.35, ease: 'easeIn' } },
+};
+const counterV: Variants = {
+  hidden: { opacity: 0, x: -24 },
+  show: { opacity: 1, x: 0, transition: { duration: 0.9, ease: EASE_OUT, delay: 0.2 } },
+  exit: { opacity: 0, x: -40, transition: { duration: 0.4, ease: 'easeIn' } },
+};
+const stepsV: Variants = {
+  hidden: {},
+  show: { transition: { staggerChildren: 0.08, delayChildren: 0.35 } },
+  exit: { opacity: 0, y: 10, transition: { duration: 0.35, ease: 'easeIn' } },
+};
+const stepV: Variants = {
+  hidden: { opacity: 0, x: 18 },
+  show: { opacity: 1, x: 0, transition: { duration: 0.6, ease: EASE_OUT } },
+};
+
+const orbitV: Variants = {
+  hidden: { opacity: 0, scale: 0.9, rotate: -24 },
+  show: { opacity: 1, scale: 1, rotate: 0, transition: { duration: 1.1, ease: EASE_OUT, delay: 0.12 } },
+  exit: { opacity: 0, scale: 1.35, transition: { duration: 0.75, ease: [0.6, 0, 0.3, 1] } },
+};
+const ticksV: Variants = {
+  hidden: {},
+  show: { transition: { staggerChildren: 0.009, delayChildren: 0.25 } },
+};
+const tickV: Variants = {
+  hidden: { opacity: 0 },
+  show: { opacity: 1, transition: { duration: 0.3 } },
+};
+const trackV: Variants = {
+  hidden: { pathLength: 0 },
+  show: { pathLength: 1, transition: { duration: 1.4, ease: EASE_OUT, delay: 0.2 } },
+};
+const markV: Variants = {
+  hidden: { opacity: 0, scale: 0.55, filter: 'blur(10px)' },
+  show: {
+    opacity: 1,
+    scale: 1,
+    filter: 'blur(0px)',
+    transition: {
+      default: { duration: 0.7, ease: EASE_OUT, delay: 0.3 },
+      scale: { type: 'spring', stiffness: 260, damping: 17, delay: 0.3 },
+    },
+  },
+  // The ring has locked: the badge gives a beat.
+  lock: { opacity: 1, scale: [1, 1.14, 1], filter: 'blur(0px)', transition: { duration: 0.45, ease: EASE_OUT } },
+};
+
+const charV: Variants = {
+  // Far enough below the slot that no part of a tilted letter peeks out.
+  hidden: { y: '160%', rotate: 8 },
+  show: (i: number) => ({ y: '0%', rotate: 0, transition: { duration: 0.95, ease: EASE_OUT, delay: 0.08 + i * 0.055 } }),
+};
+
+const roleV: Variants = {
+  hidden: {},
+  show: { transition: { delayChildren: 0.75, staggerChildren: 0.09 } },
+  exit: fadeOut,
+  fade: fadeOut,
+};
+const ruleV: Variants = {
+  hidden: { scaleX: 0 },
+  show: { scaleX: 1, transition: { duration: 0.8, ease: EASE_OUT } },
+};
+const roleWordV: Variants = {
+  hidden: { y: '110%' },
+  show: { y: '0%', transition: { duration: 0.75, ease: EASE_OUT } },
+};
+const sepV: Variants = {
+  hidden: { opacity: 0, scale: 0 },
+  show: { opacity: 1, scale: 1, transition: { type: 'spring', stiffness: 400, damping: 15 } },
+};
+
+// The gauge never moves on exit: ScrollDial takes over from it in place.
+const gaugeV: Variants = {
+  hidden: { opacity: 0, y: 8 },
+  show: { opacity: 1, y: 0, transition: { duration: 0.6, ease: EASE_OUT, delay: 0.25 } },
+  exit: { opacity: 1, y: 0 },
+  fade: fadeOut,
+};
+const pillV: Variants = {
+  hidden: { opacity: 0, x: -10 },
+  show: { opacity: 1, x: 0, transition: { duration: 0.6, ease: EASE_OUT, delay: 0.45 } },
+  exit: { opacity: 0, x: -10, transition: { duration: 0.3, ease: 'easeIn' } },
+};
+
+// Text that rolls one character at a time, like an odometer.
+const Roll: React.FC<{ text: string }> = ({ text }) => (
+  <span className="splash-roll">
+    {text.split('').map((char, i) => (
+      <span key={i} className="splash-roll__slot">
+        <AnimatePresence mode="popLayout" initial={false}>
+          <motion.span
+            key={char}
+            className="splash-roll__char"
+            initial={{ y: '-100%' }}
+            animate={{ y: '0%' }}
+            exit={{ y: '100%' }}
+            transition={{ duration: 0.4, ease: EASE_OUT }}
+          >
+            {char}
+          </motion.span>
+        </AnimatePresence>
+      </span>
+    ))}
+  </span>
+);
+
+const scramble = (text: string, settled: number) => {
+  let out = '';
+  for (let i = 0; i < text.length; i++) {
+    out += i < settled || text[i] === ' ' ? text[i] : GLYPHS[Math.floor(Math.random() * GLYPHS.length)];
+  }
+  return out;
+};
+
+// Text that decodes out of flickering glyphs, a letter every 38 ms after
+// `delay`; it decodes again whenever the text changes.
+const DecodeText: React.FC<{ text: string; delay?: number }> = ({ text, delay = 0 }) => {
+  const ref = useRef<HTMLSpanElement | null>(null);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return undefined;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      el.textContent = text;
+      return undefined;
+    }
+    let frame = 0;
+    let start = 0;
+    const run = (now: number) => {
+      if (!start) start = now;
+      const settled = Math.max(0, Math.floor((now - start - delay) / 38));
+      el.textContent = scramble(text, settled);
+      if (settled < text.length) frame = requestAnimationFrame(run);
+    };
+    el.textContent = scramble(text, 0);
+    frame = requestAnimationFrame(run);
+    return () => cancelAnimationFrame(frame);
+  }, [text, delay]);
+  return <span ref={ref} />;
+};
+
+// Where an odometer column stands for a value: it moves on only while the
+// column to its right rolls from 9 to 0.
+const rollAt = (value: number, step: number) =>
+  Math.floor(value / step) + Math.min(1, Math.max(0, (value % step) - (step - 1)));
+
+const OdoColumn: React.FC<{ pos: MotionValue<number>; cells: string[] }> = ({ pos, cells }) => {
+  const y = useTransform(pos, (v) => `${(-v).toFixed(3)}em`);
+  return (
+    <span className="odo__col">
+      <motion.span className="odo__strip" style={{ y }}>
+        {cells.map((cell, i) => (
+          <span key={i}>{cell}</span>
+        ))}
+      </motion.span>
+    </span>
+  );
+};
+
+// The big counter: outlined like the site's card numerals, and filled with
+// red from the bottom as the load completes.
+const Counter: React.FC<{ progress: MotionValue<number> }> = ({ progress }) => {
+  const hundreds = useTransform(progress, (p) => rollAt(p * 100, 100));
+  const tens = useTransform(progress, (p) => rollAt(p * 100, 10));
+  const units = useTransform(progress, (p) => (p * 100) % 10);
+  const fill = useTransform(progress, (p) => `inset(${((1 - p) * 100).toFixed(2)}% 0 0 0)`);
+  const digits = (layer: string) => (
+    <span className={`splash__count-digits ${layer}`}>
+      <OdoColumn pos={hundreds} cells={['0', '1']} />
+      <OdoColumn pos={tens} cells={DIGITS} />
+      <OdoColumn pos={units} cells={DIGITS} />
+    </span>
+  );
+  return (
+    <>
+      <span className="splash__count-label">
+        <DecodeText text="Progress" delay={350} />
+      </span>
+      <span className="splash__count-num">
+        {digits('is-outline')}
+        <motion.span className="splash__count-fill" style={{ clipPath: fill }}>
+          {digits('is-fill')}
+        </motion.span>
+        <span className="splash__count-pct">%</span>
+      </span>
+    </>
+  );
+};
+
+const Segment: React.FC<{ index: number; progress: MotionValue<number> }> = ({ index, progress }) => {
+  const fill = useTransform(progress, [index / SEGMENTS, (index + 1) / SEGMENTS], [0, 1]);
+  return (
+    <span className="splash__seg">
+      <motion.span className="splash__seg-fill" style={{ scaleX: fill, originX: 0 }} />
+    </span>
+  );
+};
+
+const Step: React.FC<{ index: number; label: string; done: boolean }> = ({ index, label, done }) => (
+  <motion.div className={`splash__step${done ? ' is-done' : ''}`} variants={stepV}>
+    <span className="splash__step-no">{String(index + 1).padStart(2, '0')}</span>
+    <span className="splash__step-label">
+      <DecodeText text={label} delay={520 + index * 140} />
+    </span>
+    <span className="splash__step-bar">
+      <motion.span
+        className="splash__step-fill"
+        style={{ originX: 0 }}
+        initial={{ scaleX: 0 }}
+        animate={{ scaleX: done ? 1 : 0.3 }}
+        transition={done ? { type: 'spring', stiffness: 120, damping: 20 } : { duration: 1.2, ease: EASE_OUT, delay: 0.5 }}
+      />
+    </span>
+    <span className="splash__step-state">
+      <AnimatePresence mode="popLayout" initial={false}>
+        <motion.span
+          key={done ? 'ok' : 'wait'}
+          initial={{ y: '100%', opacity: 0 }}
+          animate={{ y: '0%', opacity: 1 }}
+          exit={{ y: '-100%', opacity: 0 }}
+          transition={{ duration: 0.35, ease: EASE_OUT }}
+        >
+          {done ? 'OK' : '···'}
+        </motion.span>
+      </AnimatePresence>
+    </span>
+    {/* A band of light runs across the row as its load completes. */}
+    {done && (
+      <motion.span
+        className="splash__step-sweep"
+        initial={{ x: '-100%' }}
+        animate={{ x: '100%' }}
+        transition={{ duration: 0.8, ease: EASE_OUT }}
+      />
+    )}
+  </motion.div>
+);
 
 export const SplashScreen: React.FC<SplashScreenProps> = ({ isDark, onFinish }) => {
   const rootRef = useRef<HTMLDivElement | null>(null);
   const stageRef = useRef<HTMLDivElement | null>(null);
   const dialRef = useRef<HTMLDivElement | null>(null);
   const markRef = useRef<HTMLDivElement | null>(null);
-  const ringRef = useRef<SVGCircleElement | null>(null);
   const headRef = useRef<SVGGElement | null>(null);
   const ticksRef = useRef<SVGGElement | null>(null);
-  const counterRef = useRef<SVGTextElement | null>(null);
-  const statusRef = useRef<HTMLSpanElement | null>(null);
-  const nameRef = useRef<HTMLDivElement | null>(null);
-  const orbitArcRef = useRef<SVGCircleElement | null>(null);
+  const orbitTicksRef = useRef<SVGGElement | null>(null);
   const orbitHeadRef = useRef<SVGGElement | null>(null);
+  const counterRef = useRef<SVGTextElement | null>(null);
+  const nameRef = useRef<HTMLDivElement | null>(null);
   const onFinishRef = useRef(onFinish);
   onFinishRef.current = onFinish;
 
   const [fontsReady, setFontsReady] = useState(false);
-  const [exit, setExit] = useState<'none' | 'iris' | 'fade'>('none');
+  const [loads, setLoads] = useState<Loads>({ fonts: false, page: false, scene: false });
+  const [status, setStatus] = useState('Loading type');
+  const [phase, setPhase] = useState<Phase>('show');
+  const [ready, setReady] = useState(false);
+  const [clock, setClock] = useState(clockNow);
+
+  // One value, 0 to 1, drives every readout of the load.
+  const progress = useMotionValue(0);
+  const orbitOffset = useTransform(progress, (p) => ORBIT_LEN * (1 - p));
+  const ringOffset = useTransform(progress, (p) => DIAL_RING_C * (1 - p));
+
+  // The parts that are not styles: rotations about the ring's centre, the
+  // counter's digits, lit ticks and the progressbar's value.
+  const shown = useRef({ percent: -1, lit: 0, orbitLit: 0 });
+  useMotionValueEvent(progress, 'change', (p) => {
+    appSignals.loadProgress = p;
+    orbitHeadRef.current?.setAttribute('transform', `rotate(${(p * 360).toFixed(2)} ${ORBIT_C} ${ORBIT_C})`);
+    headRef.current?.setAttribute('transform', `rotate(${(p * 360).toFixed(2)} ${DIAL_CENTER} ${DIAL_CENTER})`);
+    const percent = Math.round(p * 100);
+    if (percent !== shown.current.percent) {
+      shown.current.percent = percent;
+      if (counterRef.current) counterRef.current.textContent = String(percent).padStart(2, '0');
+      rootRef.current?.setAttribute('aria-valuenow', String(percent));
+    }
+    const light = (group: SVGGElement | null, key: 'lit' | 'orbitLit') => {
+      if (!group) return;
+      const lit = Math.min(group.children.length, Math.floor(p * group.children.length + 0.001));
+      while (shown.current[key] < lit) {
+        group.children[shown.current[key]]?.classList.add('is-lit');
+        shown.current[key] += 1;
+      }
+    };
+    light(ticksRef.current, 'lit');
+    light(orbitTicksRef.current, 'orbitLit');
+  });
+
+  // The frame drifts a little against the pointer, on a spring.
+  const pointerX = useMotionValue(0);
+  const pointerY = useMotionValue(0);
+  const driftX = useSpring(pointerX, { stiffness: 60, damping: 18 });
+  const driftY = useSpring(pointerY, { stiffness: 60, damping: 18 });
+  const hudX = useTransform(driftX, (v) => v * -9);
+  const hudY = useTransform(driftY, (v) => v * -6);
+
+  // The dot field's spotlight follows the pointer on a spring; it opens on
+  // the first move, where the pointer is.
+  const spotX = useMotionValue(0);
+  const spotY = useMotionValue(0);
+  const spotR = useMotionValue(0);
+  const spotXs = useSpring(spotX, { stiffness: 220, damping: 30 });
+  const spotYs = useSpring(spotY, { stiffness: 220, damping: 30 });
+  const spotStyle = {
+    '--sx': useTransform(spotXs, (v) => `${v.toFixed(1)}px`),
+    '--sy': useTransform(spotYs, (v) => `${v.toFixed(1)}px`),
+    '--sr': useTransform(spotR, (v) => `${v.toFixed(1)}px`),
+  } as unknown as MotionStyle;
+
+  useEffect(() => {
+    const finePointer = window.matchMedia('(pointer: fine)').matches;
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (!finePointer || reduce) return undefined;
+    let opened = false;
+    const onMove = (e: PointerEvent) => {
+      pointerX.set((e.clientX / window.innerWidth) * 2 - 1);
+      pointerY.set((e.clientY / window.innerHeight) * 2 - 1);
+      if (!opened) {
+        opened = true;
+        spotXs.jump(e.clientX);
+        spotYs.jump(e.clientY);
+        animate(spotR, SPOT_R, { duration: 0.6, ease: EASE_OUT });
+      }
+      spotX.set(e.clientX);
+      spotY.set(e.clientY);
+    };
+    window.addEventListener('pointermove', onMove, { passive: true });
+    return () => window.removeEventListener('pointermove', onMove);
+  }, [pointerX, pointerY, spotX, spotY, spotXs, spotYs, spotR]);
+
+  // The wave on the dot field: a ring of lit dots, its radius in px, that
+  // runs out from the portrait at power-on and again as the ring locks,
+  // fading as it nears the screen's corners.
+  const wave = useMotionValue(0);
+  const waveReach = useRef(1);
+  const waveStyle = {
+    '--wave': useTransform(wave, (v) => `${v.toFixed(1)}px`),
+    opacity: useTransform(wave, (v) => {
+      const t = v / waveReach.current;
+      return t < 0.25 ? 1 : Math.max(0, 1 - (t - 0.25) / 0.75);
+    }),
+  } as unknown as MotionStyle;
+  useEffect(() => {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return undefined;
+    waveReach.current = Math.hypot(window.innerWidth, window.innerHeight) * 0.8;
+    wave.jump(0);
+    const controls = animate(wave, waveReach.current, {
+      duration: ready ? 1.4 : 1.9,
+      delay: ready ? 0 : 0.18,
+      ease: [0.3, 0.6, 0.4, 1],
+    });
+    return () => controls.stop();
+  }, [ready, wave]);
+
+  // The clock ticks on the second.
+  useEffect(() => {
+    if (!clockFormat) return;
+    let timer = 0;
+    const tick = () => {
+      setClock(clockNow());
+      timer = window.setTimeout(tick, 1000 - (Date.now() % 1000) + 5);
+    };
+    timer = window.setTimeout(tick, 1000 - (Date.now() % 1000) + 5);
+    return () => window.clearTimeout(timer);
+  }, []);
 
   useEffect(() => {
     const root = rootRef.current;
-    const ring = ringRef.current;
-    const head = headRef.current;
-    const ticks = ticksRef.current;
-    const counter = counterRef.current;
-    const status = statusRef.current;
-    if (!root || !ring || !head || !ticks || !counter || !status) return;
+    if (!root) return;
 
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    // The iris animates a registered custom property; without @property the
-    // splash falls back to a plain fade.
-    const canIris = !reducedMotion && typeof CSS !== 'undefined' && 'registerProperty' in CSS;
 
     let cancelled = false;
-    let fonts = false;
+    const state: Loads = {
+      fonts: false,
+      page: document.readyState === 'complete',
+      scene: appSignals.has('scene-settled'),
+    };
     let fontsAt = Infinity;
-    let page = document.readyState === 'complete';
-    let scene = appSignals.has('scene-settled');
-    let progress = 0;
-    let shownPercent = -1;
+    let value = 0;
     let shownStatus = '';
-    let litTicks = 0;
+    let shownLoads = '';
     let frame = 0;
     let flyer: HTMLDivElement | null = null;
     let brand: HTMLElement | null = null;
@@ -115,21 +579,19 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({ isDark, onFinish }) 
     const start = performance.now();
     let last = start;
 
-    // The backdrop glow is centred on the portrait; the iris opens from the
-    // ring's foot (--iy, where the monogram badge sits), not over the face.
+    // The backdrop glow is centred on the portrait.
     const centreOnStage = () => {
       const stage = stageRef.current?.getBoundingClientRect();
       if (!stage) return;
       root.style.setProperty('--cx', `${stage.left + stage.width / 2}px`);
       root.style.setProperty('--cy', `${stage.top + stage.height / 2}px`);
-      root.style.setProperty('--iy', `${stage.top + stage.height}px`);
     };
     centreOnStage();
     window.addEventListener('resize', centreOnStage);
 
     const markFontsReady = () => {
-      if (cancelled || fonts) return;
-      fonts = true;
+      if (cancelled || state.fonts) return;
+      state.fonts = true;
       fontsAt = performance.now();
       setFontsReady(true);
     };
@@ -147,38 +609,14 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({ isDark, onFinish }) 
     timers.push(window.setTimeout(markFontsReady, 700));
 
     const onLoad = () => {
-      page = true;
+      state.page = true;
     };
     window.addEventListener('load', onLoad);
     const offScene = appSignals.on('scene-settled', () => {
-      scene = true;
+      state.scene = true;
     });
 
-    const render = () => {
-      appSignals.loadProgress = progress;
-      orbitArcRef.current?.style.setProperty('stroke-dashoffset', String(ORBIT_LEN * (1 - progress)));
-      orbitHeadRef.current?.setAttribute('transform', `rotate(${(progress * 360).toFixed(2)} ${ORBIT_C} ${ORBIT_C})`);
-      ring.style.strokeDashoffset = String(DIAL_RING_C * (1 - progress));
-      head.setAttribute('transform', `rotate(${(progress * 360).toFixed(2)} ${DIAL_CENTER} ${DIAL_CENTER})`);
-      const percent = Math.round(progress * 100);
-      if (percent !== shownPercent) {
-        shownPercent = percent;
-        counter.textContent = String(percent).padStart(2, '0');
-        root.setAttribute('aria-valuenow', String(percent));
-      }
-      const text = statusFor(fonts, page, scene, progress);
-      if (text !== shownStatus) {
-        shownStatus = text;
-        status.textContent = text;
-      }
-      const lit = Math.min(ticks.children.length, Math.floor(progress * ticks.children.length + 0.001));
-      while (litTicks < lit) {
-        ticks.children[litTicks]?.classList.add('is-lit');
-        litTicks += 1;
-      }
-    };
-
-    // The monogram lifts out of the sphere and lands on the navbar logo.
+    // The monogram lifts out of its badge and lands on the navbar logo.
     const flyLogo = () => {
       const mark = markRef.current;
       brand = document.querySelector<HTMLElement>('[data-brand-logo]');
@@ -209,16 +647,12 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({ isDark, onFinish }) 
         height: `${from.height}px`,
       });
       document.body.appendChild(flyer);
-      // visibility, not opacity: the entrance animation's fill holds opacity.
       mark.style.visibility = 'hidden';
       brand.style.opacity = '0';
 
       const animation = flyer.animate(
         [
-          {
-            transform: 'translate(0, 0) scale(1)',
-            filter: 'drop-shadow(0 6px 14px rgb(0 0 0 / 0.45))',
-          },
+          { transform: 'translate(0, 0) scale(1)', filter: 'drop-shadow(0 6px 14px rgb(0 0 0 / 0.45))' },
           {
             offset: 0.3,
             transform: `translate(${dx * 0.08}px, ${dy * 0.08 - 14}px) scale(1.08)`,
@@ -277,17 +711,17 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({ isDark, onFinish }) 
     const reveal = () => {
       centreOnStage();
       // Everything that has a twin on the page goes to it: the monogram to
-      // the navbar logo, the name to the hero headline, the sphere into the
+      // the navbar logo, the name to the hero headline, the portrait into the
       // hero (BrassSculpture listens for splash-reveal). The gauge is already
       // in the scroll gauge's place; ScrollDial takes over from it there.
       flyLogo();
-      const nameFlew = canIris && flyName();
+      const nameFlew = !reducedMotion && flyName();
       if (document.querySelector('.scroll-dial') && dialRef.current) {
         dialRef.current.style.visibility = 'hidden';
       }
       appSignals.emit('splash-reveal');
-      setExit(canIris ? 'iris' : 'fade');
-      const finishIn = canIris ? Math.max(REVEAL_MS, nameFlew ? NAME_FLIGHT_MS : 0) + 40 : 380;
+      setPhase(reducedMotion ? 'fade' : 'exit');
+      const finishIn = reducedMotion ? 380 : Math.max(REVEAL_MS, nameFlew ? NAME_FLIGHT_MS : 0) + 60;
       timers.push(window.setTimeout(() => onFinishRef.current(), finishIn));
     };
 
@@ -296,18 +730,30 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({ isDark, onFinish }) 
       last = now;
       const elapsed = now - start;
 
-      const loaded = 0.12 + (fonts ? 0.2 : 0) + (page ? 0.28 : 0) + (scene ? 0.4 : 0);
+      const loaded = 0.12 + (state.fonts ? 0.2 : 0) + (state.page ? 0.28 : 0) + (state.scene ? 0.4 : 0);
       let target = Math.min(loaded, elapsed / MIN_DURATION);
       // Hold just short of full until the name has risen.
       if (now - fontsAt < NAME_RISE_MS) target = Math.min(target, 0.97);
       if (elapsed > MAX_WAIT) target = 1;
-      progress += (target - progress) * (1 - Math.exp(-(reducedMotion ? 30 : 9) * dt));
-      if (target >= 1 && 1 - progress < 0.004) progress = 1;
-      render();
+      value += (target - value) * (1 - Math.exp(-(reducedMotion ? 30 : 9) * dt));
+      if (target >= 1 && 1 - value < 0.004) value = 1;
+      progress.set(value);
 
-      if (progress >= 1) {
-        // A beat on the finished sphere before it moves.
-        timers.push(window.setTimeout(reveal, reducedMotion ? 0 : 260));
+      const loadsKey = `${+state.fonts}${+state.page}${+state.scene}`;
+      if (loadsKey !== shownLoads) {
+        shownLoads = loadsKey;
+        setLoads({ ...state });
+      }
+      const text = statusFor(state, value);
+      if (text !== shownStatus) {
+        shownStatus = text;
+        setStatus(text);
+      }
+
+      if (value >= 1) {
+        // The ring locks, and a beat later everything moves.
+        setReady(true);
+        timers.push(window.setTimeout(reveal, reducedMotion ? 0 : READY_BEAT_MS));
         return;
       }
       frame = requestAnimationFrame(tick);
@@ -326,7 +772,7 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({ isDark, onFinish }) 
         if (brand) brand.style.opacity = '';
       }
     };
-  }, []);
+  }, [progress]);
 
   let charIndex = 0;
 
@@ -337,8 +783,9 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({ isDark, onFinish }) 
         'splash',
         isDark ? 'splash--dark' : 'splash--light',
         fontsReady ? 'is-fonts-ready' : '',
-        exit === 'iris' ? 'is-revealing' : '',
-        exit === 'fade' ? 'is-fading' : '',
+        ready ? 'is-ready' : '',
+        phase === 'exit' ? 'is-exiting' : '',
+        phase === 'fade' ? 'is-fading' : '',
       ].join(' ')}
       role="progressbar"
       aria-label="Loading Ayush Raj's portfolio"
@@ -346,18 +793,102 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({ isDark, onFinish }) 
       aria-valuemax={100}
       aria-valuenow={0}
     >
-      {/* Ink backdrop: the only part the iris cuts away. The sculpture's
-          canvas sits between it and the layers below while the splash is up. */}
-      <div className="splash__backdrop" aria-hidden="true">
-        <span className="splash__scan" />
-      </div>
+      {/* Ink: shutters that lift on exit, and the glow, grain and dot grid
+          over them. The sculpture's canvas sits above this, below the rest. */}
+      <motion.div className="splash__backdrop" aria-hidden="true" initial="hidden" animate={phase} variants={backdropV}>
+        {Array.from({ length: SHUTTERS }, (_, i) => (
+          <motion.span key={i} className="splash__shutter" variants={shutterV} custom={Math.abs(i - (SHUTTERS - 1) / 2)} />
+        ))}
+        <motion.span className="splash__glow" variants={glowV}>
+          <span className="splash__scan" />
+        </motion.span>
+        {/* The same dots lit red: in the wave, and around the pointer. */}
+        <motion.span className="splash__lit-wrap" variants={litV}>
+          <motion.span className="splash__lit splash__lit--wave" style={waveStyle} />
+          <motion.span className="splash__lit splash__lit--spot" style={spotStyle} />
+        </motion.span>
+        <motion.span className="splash__boot" variants={bootV} />
+        {/* Light flares behind the portrait as the ring locks. */}
+        <motion.span
+          className="splash__flash"
+          initial={{ opacity: 0 }}
+          animate={ready ? { opacity: [0, 1, 0] } : { opacity: 0 }}
+          transition={{ duration: 1.1, times: [0, 0.16, 1], ease: 'easeOut' }}
+        />
+      </motion.div>
+
+      {/* Instrument frame: corner brackets and readouts. */}
+      <motion.div
+        className="splash__hud"
+        aria-hidden="true"
+        initial="hidden"
+        animate={phase}
+        variants={hudV}
+        style={{ x: hudX, y: hudY }}
+      >
+        <motion.span className="splash__corner splash__corner--tl" variants={cornerV} />
+        <motion.span className="splash__corner splash__corner--tr" variants={cornerV} />
+        <motion.span className="splash__corner splash__corner--br" variants={cornerV} />
+
+        <div className="splash__meta splash__meta--tl">
+          <span className="splash-mask">
+            <motion.span variants={lineV}>
+              <b>AR</b> / <DecodeText text="Portfolio" delay={250} />
+            </motion.span>
+          </span>
+          <span className="splash-mask">
+            <motion.span variants={lineV}>
+              <DecodeText text="Greater Noida, IN" delay={380} />
+            </motion.span>
+          </span>
+        </div>
+
+        <div className="splash__meta splash__meta--tr">
+          <span className="splash-mask">
+            <motion.span variants={lineV}>
+              <DecodeText text="Local time" delay={300} />
+            </motion.span>
+          </span>
+          {clock && (
+            <span className="splash-mask">
+              <motion.span variants={lineV}>
+                <b>
+                  <Roll text={clock} />
+                </b>{' '}
+                IST
+              </motion.span>
+            </span>
+          )}
+        </div>
+
+        <motion.div className="splash__count" variants={counterV}>
+          <Counter progress={progress} />
+        </motion.div>
+
+        <motion.div className="splash__steps" variants={stepsV}>
+          {STEPS.map((step, i) => (
+            <Step key={step.key} index={i} label={step.label} done={loads[step.key]} />
+          ))}
+          <motion.div className="splash__segs" variants={stepV}>
+            {Array.from({ length: SEGMENTS }, (_, i) => (
+              <Segment key={i} index={i} progress={progress} />
+            ))}
+          </motion.div>
+        </motion.div>
+      </motion.div>
 
       <div className="splash__layer">
         {/* The portrait gathers here (drawn by BrassSculpture, which measures
             this box); the monogram sits as a badge on the ring's foot. */}
         <div ref={stageRef} className="splash__stage">
-          {/* Brass ring that fills with the load, ticked like the gauge. */}
-          <svg className="splash__orbit" viewBox="0 0 200 200" aria-hidden="true">
+          <motion.svg
+            className="splash__orbit"
+            viewBox="0 0 200 200"
+            aria-hidden="true"
+            initial="hidden"
+            animate={phase}
+            variants={orbitV}
+          >
             <defs>
               <linearGradient id="splash-orbit-brass" x1="0" y1="0" x2="1" y2="1">
                 <stop offset="0%" style={{ stopColor: 'var(--dial-brass-deep)' }} />
@@ -368,35 +899,68 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({ isDark, onFinish }) 
             <g className="splash__orbit-spin">
               <circle cx={ORBIT_C} cy={ORBIT_C} r={ORBIT_R + 4.5} />
             </g>
-            <g className="splash__orbit-ticks">
+            <motion.g ref={orbitTicksRef} className="splash__orbit-ticks" variants={ticksV}>
               {ORBIT_TICKS.map((tick, i) => (
-                <line key={i} className={tick.major ? 'is-major' : undefined} x1={tick.x1} y1={tick.y1} x2={tick.x2} y2={tick.y2} />
+                <motion.line
+                  key={i}
+                  className={tick.major ? 'is-major' : undefined}
+                  variants={tickV}
+                  x1={tick.x1}
+                  y1={tick.y1}
+                  x2={tick.x2}
+                  y2={tick.y2}
+                />
               ))}
-            </g>
-            <circle className="splash__orbit-track" cx={ORBIT_C} cy={ORBIT_C} r={ORBIT_R} />
-            <circle
-              ref={orbitArcRef}
+            </motion.g>
+            <motion.circle
+              className="splash__orbit-track"
+              variants={trackV}
+              cx={ORBIT_C}
+              cy={ORBIT_C}
+              r={ORBIT_R}
+              transform={`rotate(-90 ${ORBIT_C} ${ORBIT_C})`}
+            />
+            <motion.circle
               className="splash__orbit-arc"
               cx={ORBIT_C}
               cy={ORBIT_C}
               r={ORBIT_R}
               strokeDasharray={ORBIT_LEN}
-              strokeDashoffset={ORBIT_LEN}
+              style={{ strokeDashoffset: orbitOffset }}
               transform={`rotate(-90 ${ORBIT_C} ${ORBIT_C})`}
             />
+            {/* Two pulses run out from the ring as it locks. */}
+            {[0, 0.16].map((delay) => (
+              <motion.circle
+                key={delay}
+                className="splash__orbit-pulse"
+                cx={ORBIT_C}
+                cy={ORBIT_C}
+                r={ORBIT_R}
+                initial={{ opacity: 0, scale: 1 }}
+                animate={ready ? { opacity: [0, 0.85, 0], scale: [1, 1.02, 1.26] } : { opacity: 0, scale: 1 }}
+                transition={{ duration: 1, delay, times: [0, 0.12, 1], ease: EASE_OUT }}
+              />
+            ))}
             <g ref={orbitHeadRef} className="splash__orbit-head">
               <circle cx={ORBIT_C} cy={ORBIT_C - ORBIT_R} r={5} className="splash__orbit-glow" />
               <circle cx={ORBIT_C} cy={ORBIT_C - ORBIT_R} r={1.8} />
             </g>
-          </svg>
-          <div ref={markRef} className="splash__mark">
+          </motion.svg>
+          <motion.div
+            ref={markRef}
+            className="splash__mark"
+            initial="hidden"
+            animate={ready ? 'lock' : 'show'}
+            variants={markV}
+          >
             <ARMark />
             <span
               className="splash__glint"
               aria-hidden="true"
               style={{ WebkitMaskImage: `url(${LOGO_SRC})`, maskImage: `url(${LOGO_SRC})` }}
             />
-          </div>
+          </motion.div>
         </div>
 
         <div ref={nameRef} className="splash__name" aria-hidden="true">
@@ -405,8 +969,17 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({ isDark, onFinish }) 
               {word.text.split('').map((char) => {
                 const index = charIndex++;
                 return (
-                  <span key={index} className="splash__char" style={{ '--i': index } as React.CSSProperties}>
-                    {char}
+                  <span key={index} className="splash__char-mask">
+                    <motion.span
+                      className="splash__char"
+                      style={{ '--i': index } as React.CSSProperties}
+                      custom={index}
+                      variants={charV}
+                      initial="hidden"
+                      animate={fontsReady ? 'show' : 'hidden'}
+                    >
+                      {char}
+                    </motion.span>
                   </span>
                 );
               })}
@@ -414,19 +987,25 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({ isDark, onFinish }) 
           ))}
         </div>
 
-        <p className="splash__role" aria-hidden="true">
-          <span className="splash__rule" />
+        <motion.p className="splash__role" aria-hidden="true" initial="hidden" animate={phase} variants={roleV}>
+          <motion.span className="splash__rule splash__rule--l" variants={ruleV} style={{ originX: 1 }} />
           <span className="splash__role-text">
-            <span>{ROLE[0]}</span>
-            <span className="splash__role-sep">·</span>
-            <span>{ROLE[1]}</span>
+            <span className="splash-mask">
+              <motion.span variants={roleWordV}>{ROLE[0]}</motion.span>
+            </span>
+            <motion.span className="splash__role-sep" variants={sepV}>
+              ·
+            </motion.span>
+            <span className="splash-mask">
+              <motion.span variants={roleWordV}>{ROLE[1]}</motion.span>
+            </span>
           </span>
-          <span className="splash__rule" />
-        </p>
+          <motion.span className="splash__rule splash__rule--r" variants={ruleV} style={{ originX: 0 }} />
+        </motion.p>
       </div>
 
       {/* Load gauge, drawn exactly like the scroll gauge and in its place. */}
-      <div className="splash__gauge" aria-hidden="true">
+      <motion.div className="splash__gauge" aria-hidden="true" initial="hidden" animate={phase} variants={gaugeV}>
         <div ref={dialRef} className="splash__dial">
           <svg className="splash__dial-svg dial-svg" viewBox="0 0 240 240">
             <defs>
@@ -443,15 +1022,13 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({ isDark, onFinish }) 
             </g>
             <BezelTicks ref={ticksRef} className="dial-tick splash__tick" />
             <circle className="dial-track" cx={DIAL_CENTER} cy={DIAL_CENTER} r={DIAL_RING_R} />
-            <circle
-              ref={ringRef}
+            <motion.circle
               className="dial-ring"
-              style={{ stroke: 'url(#splash-brass)' }}
               cx={DIAL_CENTER}
               cy={DIAL_CENTER}
               r={DIAL_RING_R}
               strokeDasharray={DIAL_RING_C}
-              strokeDashoffset={DIAL_RING_C}
+              style={{ stroke: 'url(#splash-brass)', strokeDashoffset: ringOffset }}
               transform={`rotate(-90 ${DIAL_CENTER} ${DIAL_CENTER})`}
             />
             <g ref={headRef} className="dial-head">
@@ -470,11 +1047,20 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({ isDark, onFinish }) 
             </text>
           </svg>
         </div>
-        <span className="splash__pill">
+        <motion.span className="splash__pill" variants={pillV}>
           <span className="splash__pill-dot" />
-          <span ref={statusRef}>Loading type</span>
-        </span>
-      </div>
+          <span className="splash__pill-text">
+            <span className="splash__pill-sizer" aria-hidden="true">
+              {STATUS_SIZER}
+              <span className="splash__caret" />
+            </span>
+            <span className="splash__pill-status">
+              <DecodeText text={status} />
+              <span className="splash__caret" />
+            </span>
+          </span>
+        </motion.span>
+      </motion.div>
     </div>
   );
 };

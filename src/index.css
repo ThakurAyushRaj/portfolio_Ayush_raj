@@ -3042,7 +3042,6 @@ textarea {
 
   footer {
     padding-top: 3.5rem !important;
-    padding-bottom: 2rem !important;
   }
 }
 
@@ -3466,66 +3465,89 @@ html.light .scroll-dial {
 }
 
 /* ------------------------------------------------------------------
-   Splash screen: the brass is cast (src/components/SplashScreen.tsx)
+   Splash screen: an instrument coming online (src/components/SplashScreen.tsx)
    The root has no box of its own. Its layers are fixed separately so the
    sculpture's canvas (z 9999, .brass-sculpture.is-intro) sits between the
-   ink backdrop (z 9998) and the monogram, name and gauge (z 10001).
+   ink (z 9998) and the frame, ring, name and gauge (z 10001). Framer Motion
+   runs the entrance and exit; CSS keeps only the loops (spin, blink, glint).
    ------------------------------------------------------------------ */
-@property --iris {
-  syntax: '<length>';
-  inherits: false;
-  initial-value: -2px;
-}
-
 .splash {
-  --splash-ink: #101010;
-  --splash-text: #e8e8e8;
-  --splash-muted: #a5a5a5;
-  --splash-face: rgba(16, 16, 16, 0.82);
-  --splash-pill: rgba(16, 16, 16, 0.9);
+  --splash-ink: var(--fam-bg);
+  --splash-text: var(--fam-text);
+  --splash-muted: var(--fam-muted);
+  --splash-face: rgba(var(--fam-bg-rgb), 0.82);
+  --splash-pill: rgba(var(--fam-bg-rgb), 0.9);
   --splash-rim: 215 215 215;
   --splash-glow: 165 165 165;
+  --splash-edge: clamp(16px, 2.4vw, 28px);
   --cx: 50%;
   --cy: 42%;
   user-select: none;
 }
 
 .splash--light {
-  --splash-ink: #edf2f5;
-  --splash-text: #1e313b;
-  --splash-muted: #535f66;
-  --splash-face: rgba(237, 242, 245, 0.88);
-  --splash-pill: rgba(237, 242, 245, 0.95);
   --splash-rim: 144 157 164;
   --splash-glow: 144 157 164;
 }
 
-/* The ink surface, lit from behind the sphere. The iris cuts only this
-   layer; everything above it is free to travel onto the page. */
+/* Ink: seven shutters, overlapping by a pixel so no seam shows, that lift
+   away centre first on exit. */
 .splash__backdrop {
-  --iris: -2px;
   position: fixed;
   inset: 0;
   z-index: 9998;
-  background-color: var(--splash-ink);
-  background-image:
-    radial-gradient(circle at var(--cx) var(--cy), rgb(var(--splash-glow) / 0.16), transparent 30%),
-    radial-gradient(ellipse at 50% 120%, rgb(var(--splash-glow) / 0.1), transparent 55%);
-  -webkit-mask-image: radial-gradient(circle at var(--cx) var(--iy, var(--cy)), transparent var(--iris), #000 calc(var(--iris) + 1px));
-  mask-image: radial-gradient(circle at var(--cx) var(--iy, var(--cy)), transparent var(--iris), #000 calc(var(--iris) + 1px));
+  display: flex;
+  overflow: hidden;
 }
 
-/* Fine grain so the ink reads as a material, not a flat fill. */
-.splash__backdrop::before {
+.splash__shutter {
+  position: relative;
+  flex: 1 0 0;
+  height: 100%;
+  margin-right: -1px;
+  background: var(--splash-ink);
+  will-change: transform;
+}
+
+/* A red edge on each shutter's foot: as they lift, the edges sweep up the
+   screen like the theme wave's front. Hidden until then (it would sit on the
+   bottom of the screen). */
+.splash__shutter::after {
   content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  background: var(--fam-accent);
+  box-shadow: 0 0 16px 1px rgb(191 46 27 / 0.6);
+  opacity: 0;
+  transition: opacity 0.15s ease;
+}
+
+.splash.is-exiting .splash__shutter::after {
+  opacity: 1;
+}
+
+/* Light from behind the portrait, fine grain, and the dot grid. */
+.splash__glow {
   position: absolute;
   inset: 0;
   pointer-events: none;
+  background-image:
+    radial-gradient(circle at var(--cx) var(--cy), rgb(var(--splash-glow) / 0.16), transparent 30%),
+    radial-gradient(ellipse at 50% 120%, rgb(var(--splash-glow) / 0.1), transparent 55%);
+}
+
+.splash__glow::before {
+  content: '';
+  position: absolute;
+  inset: 0;
   opacity: 0.06;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 
-.splash--light .splash__backdrop::before {
+.splash--light .splash__glow::before {
   opacity: 0.04;
 }
 
@@ -3534,14 +3556,356 @@ html.light .scroll-dial {
 .splash__scan {
   position: absolute;
   inset: 0;
-  pointer-events: none;
   background-image: radial-gradient(circle, rgb(var(--splash-glow) / 0.22) 1px, transparent 1.4px);
   background-size: 28px 28px;
   background-position: center;
   -webkit-mask-image: radial-gradient(circle at 50% 42%, #000 0, transparent 34vmax);
   mask-image: radial-gradient(circle at 50% 42%, #000 0, transparent 34vmax);
-  opacity: 0;
-  animation: splash-fade-in 1.2s ease-out 0.1s forwards;
+}
+
+/* The same dots lit red: in a ring that runs out from the portrait (at
+   power-on, and again as the ring locks; its radius is --wave) and in a
+   spotlight around the pointer (--sx, --sy, radius --sr). Same pitch and
+   position as .splash__scan, so it lights those very dots, a touch larger. */
+.splash__lit-wrap,
+.splash__lit {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.splash__lit {
+  --wave: 0px;
+  --sx: -999px;
+  --sy: -999px;
+  --sr: 0px;
+  background-image: radial-gradient(circle, rgb(216 70 49 / 0.9) 1.15px, transparent 1.7px);
+  background-size: 28px 28px;
+  background-position: center;
+}
+
+.splash--light .splash__lit {
+  background-image: radial-gradient(circle, rgb(191 46 27 / 0.78) 1.15px, transparent 1.7px);
+}
+
+.splash__lit--wave {
+  -webkit-mask-image: radial-gradient(circle at var(--cx) var(--cy), transparent calc(var(--wave) - 130px), #000 calc(var(--wave) - 10px), transparent var(--wave));
+  mask-image: radial-gradient(circle at var(--cx) var(--cy), transparent calc(var(--wave) - 130px), #000 calc(var(--wave) - 10px), transparent var(--wave));
+}
+
+.splash__lit--spot {
+  -webkit-mask-image: radial-gradient(circle var(--sr) at var(--sx) var(--sy), #000, rgb(0 0 0 / 0.6) 40%, transparent);
+  mask-image: radial-gradient(circle var(--sr) at var(--sx) var(--sy), #000, rgb(0 0 0 / 0.6) 40%, transparent);
+}
+
+/* Power-on line at the portrait's height, and the flare behind the portrait
+   as the ring locks. */
+.splash__boot {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: var(--cy, 42%);
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgb(216 70 49 / 0.9) 50%, transparent);
+  box-shadow: 0 0 14px rgb(216 70 49 / 0.55);
+}
+
+.splash__flash {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(circle at var(--cx) var(--cy), rgb(216 70 49 / 0.3), rgb(216 70 49 / 0.08) 18%, transparent 34%);
+}
+
+/* Text that rises out of (and back into) its own line. */
+.splash-mask {
+  display: inline-block;
+  overflow: hidden;
+  vertical-align: top;
+}
+
+.splash-mask > * {
+  display: inline-block;
+}
+
+/* Frame: corner brackets and mono readouts. */
+.splash__hud {
+  position: fixed;
+  inset: 0;
+  z-index: 10001;
+  pointer-events: none;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  line-height: 1.35;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--splash-muted);
+}
+
+.splash__hud b {
+  font-weight: 600;
+  color: var(--splash-text);
+}
+
+.splash__corner {
+  position: absolute;
+  width: 18px;
+  height: 18px;
+  border: 0 solid rgb(var(--splash-glow) / 0.55);
+}
+
+/* The bracket's vertex carries a red dot. */
+.splash__corner::after {
+  content: '';
+  position: absolute;
+  width: 3px;
+  height: 3px;
+  background: var(--fam-accent);
+}
+
+.splash__corner--tl { top: var(--splash-edge); left: var(--splash-edge); border-top-width: 1px; border-left-width: 1px; transform-origin: 0 0; }
+.splash__corner--tr { top: var(--splash-edge); right: var(--splash-edge); border-top-width: 1px; border-right-width: 1px; transform-origin: 100% 0; }
+.splash__corner--br { bottom: var(--splash-edge); right: var(--splash-edge); border-bottom-width: 1px; border-right-width: 1px; transform-origin: 100% 100%; }
+.splash__corner--tl::after { top: -2px; left: -2px; }
+.splash__corner--tr::after { top: -2px; right: -2px; }
+.splash__corner--br::after { bottom: -2px; right: -2px; }
+
+/* Locked: the brackets close in for a beat and turn red, like a viewfinder
+   finding focus. `translate` stacks on the scale Framer Motion animates. */
+.splash__corner--tl { --lock: 9px 9px; }
+.splash__corner--tr { --lock: -9px 9px; }
+.splash__corner--br { --lock: -9px -9px; }
+
+.splash.is-ready .splash__corner {
+  border-color: var(--fam-accent);
+  transition: border-color 0.2s ease;
+  animation: splash-corner-lock 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes splash-corner-lock {
+  40% { translate: var(--lock); }
+}
+
+.splash__meta {
+  position: absolute;
+  top: calc(var(--splash-edge) + 10px);
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.splash__meta--tl { left: calc(var(--splash-edge) + 12px); align-items: flex-start; }
+.splash__meta--tr { right: calc(var(--splash-edge) + 12px); align-items: flex-end; text-align: right; }
+
+/* Big counter, left of the portrait: outlined like the site's card numerals,
+   each digit a strip that rolls like an odometer, filled with red from the
+   bottom as the load completes. Only where there is room beside the ring. */
+.splash__count {
+  position: absolute;
+  left: calc(var(--splash-edge) + 12px);
+  top: var(--cy, 42%);
+  translate: 0 -50%;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.splash__count-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.splash__count-label::before {
+  content: '';
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--fam-accent);
+  animation: splash-blink 1.1s ease-in-out infinite;
+}
+
+.splash__count-num {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  font-family: 'Newsreader', Georgia, serif;
+  font-weight: 300;
+  font-size: clamp(5.5rem, min(17vh, 10vw), 11rem);
+  font-variant-numeric: lining-nums tabular-nums;
+  line-height: 1;
+  letter-spacing: -0.03em;
+}
+
+.splash__count-digits {
+  display: flex;
+}
+
+.splash__count-digits.is-outline {
+  color: transparent;
+  -webkit-text-stroke: 1px rgba(var(--fam-text-rgb), 0.24);
+}
+
+.splash__count-fill {
+  position: absolute;
+  left: 0;
+  top: 0;
+}
+
+.splash__count-digits.is-fill {
+  color: var(--dial-brass);
+  -webkit-text-stroke: 1px var(--dial-brass);
+}
+
+.splash__count-pct {
+  margin: 0.16em 0 0 0.1em;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.2em;
+  letter-spacing: 0;
+  color: var(--fam-accent-text);
+}
+
+/* The window shows only the figure's own height: the strip steps a full em,
+   but a lining figure fills just the top ~0.76em of it, so a 1em window
+   would show the next figure peeking in below. */
+.odo__col {
+  display: block;
+  height: 0.8em;
+  overflow: hidden;
+}
+
+.odo__strip {
+  display: flex;
+  flex-direction: column;
+}
+
+.odo__strip > span {
+  display: block;
+  height: 1em;
+  text-align: center;
+}
+
+@media (max-width: 1023px) {
+  .splash__count {
+    display: none;
+  }
+}
+
+/* Odometer digits for the clock. */
+.splash-roll {
+  display: inline-flex;
+  font-variant-numeric: tabular-nums;
+}
+
+.splash-roll__slot {
+  position: relative;
+  display: inline-block;
+  overflow: hidden;
+  vertical-align: top;
+}
+
+.splash-roll__char {
+  display: inline-block;
+}
+
+/* The three loads, each with its own bar, over a segmented strip. */
+.splash__steps {
+  position: absolute;
+  right: calc(var(--splash-edge) + 12px);
+  bottom: calc(var(--splash-edge) + 10px);
+  width: 232px;
+  display: grid;
+  gap: 8px;
+}
+
+.splash__step {
+  position: relative;
+  overflow: hidden;
+  display: grid;
+  grid-template-columns: 2.4em 1fr 62px 2.6em;
+  align-items: center;
+  gap: 10px;
+}
+
+.splash__step-sweep {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent, rgb(216 70 49 / 0.2), transparent);
+}
+
+.splash__step-no {
+  color: var(--fam-accent-text);
+}
+
+.splash__step-label {
+  transition: color 0.3s ease;
+}
+
+.splash__step.is-done .splash__step-label {
+  color: var(--splash-text);
+}
+
+.splash__step-bar {
+  height: 2px;
+  border-radius: 2px;
+  overflow: hidden;
+  background: rgb(var(--splash-glow) / 0.18);
+}
+
+.splash__step-fill {
+  display: block;
+  height: 100%;
+  background: var(--dial-brass);
+}
+
+/* Still loading: the bar's light breathes. */
+.splash__step:not(.is-done) .splash__step-fill {
+  animation: splash-blink 1.2s ease-in-out infinite;
+}
+
+.splash__step-state {
+  position: relative;
+  overflow: hidden;
+  text-align: right;
+}
+
+.splash__step-state > span {
+  display: block;
+}
+
+.splash__step.is-done .splash__step-state {
+  color: var(--dial-brass);
+}
+
+.splash__segs {
+  display: grid;
+  grid-template-columns: repeat(24, 1fr);
+  gap: 3px;
+  margin-top: 6px;
+}
+
+.splash__seg {
+  height: 7px;
+  border-radius: 1px;
+  overflow: hidden;
+  background: rgb(var(--splash-glow) / 0.14);
+}
+
+.splash__seg-fill {
+  display: block;
+  height: 100%;
+  background: linear-gradient(180deg, var(--dial-brass-light), var(--dial-brass));
+}
+
+/* Short screens: the readout would crowd the role line; the gauge's pill
+   says the same. */
+@media (max-height: 680px) {
+  .splash__steps,
+  .splash__corner--br {
+    display: none;
+  }
 }
 
 .splash__layer {
@@ -3557,8 +3921,8 @@ html.light .scroll-dial {
   pointer-events: none;
 }
 
-/* The sphere's footprint. BrassSculpture measures it, centres the sphere on
-   it and sizes the outer rings to its edge. */
+/* The portrait's footprint. BrassSculpture measures it, centres the figure
+   on it and sizes the outer rings to its edge. */
 .splash__stage {
   position: relative;
   display: grid;
@@ -3567,7 +3931,7 @@ html.light .scroll-dial {
   aspect-ratio: 1;
 }
 
-/* A faint mould line where the rings will close, shown while the dust is
+/* A faint mould line where the ring will close, shown while the dust is
    still loose. */
 .splash__stage::before {
   content: '';
@@ -3579,10 +3943,13 @@ html.light .scroll-dial {
   animation: splash-mould 2.4s ease-out 0.2s forwards;
 }
 
-/* Monogram: settles out of focus at the heart of the sphere, then a brass
-   glint runs across the letters. */
+.splash.is-exiting .splash__stage::before {
+  animation: splash-fade-out 0.3s ease-in forwards;
+}
+
+/* Monogram: a badge on the ring's foot, so the portrait's face stays clear;
+   a brass glint runs across the letters. */
 .splash__mark {
-  /* A badge on the ring's foot, so the portrait's face stays clear. */
   position: absolute;
   left: 39%;
   bottom: -7%;
@@ -3592,7 +3959,6 @@ html.light .scroll-dial {
   background: rgba(var(--fam-bg-rgb), 0.92);
   box-shadow: 0 0 0 1px rgb(var(--splash-glow) / 0.28), 0 10px 26px -12px rgb(0 0 0 / 0.7);
   z-index: 2;
-  animation: splash-mark-in 1s cubic-bezier(0.16, 1, 0.3, 1) 0.15s both;
 }
 
 .splash__mark .ar-mark {
@@ -3645,8 +4011,9 @@ html.light .scroll-dial {
   will-change: transform;
 }
 
-/* Name: the letters rise out of a blur one after another, then a band of
-   light runs through them. */
+/* Name: each letter rises out of its own slot, then a band of light runs
+   through them. The slot is padded (and pulled back by as much) so
+   descenders and the italic's lean are never clipped. */
 .splash__name {
   display: flex;
   gap: 0.24em;
@@ -3667,31 +4034,21 @@ html.light .scroll-dial {
   color: var(--dial-brass);
 }
 
+.splash__char-mask {
+  display: inline-block;
+  overflow: hidden;
+  padding: 0.12em 0.1em 0.22em;
+  margin: -0.12em -0.1em -0.22em;
+}
+
 .splash__char {
   display: inline-block;
-  opacity: 0;
+  transform-origin: 0 100%;
+  will-change: transform;
 }
 
 .splash.is-fonts-ready .splash__char {
-  animation:
-    splash-char-in 0.9s cubic-bezier(0.16, 1, 0.3, 1) calc(0.2s + var(--i) * 0.065s) both,
-    splash-char-shine 0.9s ease-in-out calc(1.25s + var(--i) * 0.055s) 1;
-}
-
-@keyframes splash-char-in {
-  from {
-    opacity: 0;
-    transform: translateY(0.55em) scale(0.94);
-    filter: blur(10px);
-  }
-  55% {
-    opacity: 1;
-  }
-  to {
-    opacity: 1;
-    transform: none;
-    filter: blur(0);
-  }
+  animation: splash-char-shine 0.9s ease-in-out calc(1.2s + var(--i) * 0.055s) 1;
 }
 
 @keyframes splash-char-shine {
@@ -3705,7 +4062,8 @@ html.light .scroll-dial {
   --shine: #f0462f;
 }
 
-/* Brass ring around the sphere that fills with the load. */
+/* The ticked ring around the portrait; it fills (and its ticks light) with
+   the load. */
 .splash__orbit {
   position: absolute;
   inset: -12%;
@@ -3713,8 +4071,6 @@ html.light .scroll-dial {
   height: 124%;
   overflow: visible;
   pointer-events: none;
-  opacity: 0;
-  animation: splash-orbit-in 1s cubic-bezier(0.16, 1, 0.3, 1) 0.15s forwards;
 }
 
 .splash__orbit-spin circle {
@@ -3733,6 +4089,7 @@ html.light .scroll-dial {
   stroke: rgb(var(--splash-glow) / 0.22);
   stroke-width: 0.45;
   stroke-linecap: round;
+  transition: stroke 0.3s ease;
 }
 
 .splash__orbit-ticks line.is-major {
@@ -3740,9 +4097,17 @@ html.light .scroll-dial {
   stroke-width: 0.7;
 }
 
+.splash__orbit-ticks line.is-lit {
+  stroke: rgb(216 70 49 / 0.75);
+}
+
+.splash__orbit-ticks line.is-major.is-lit {
+  stroke: var(--dial-brass-light);
+}
+
 .splash__orbit-track {
   fill: none;
-  stroke: rgb(var(--splash-glow) / 0.12);
+  stroke: rgb(var(--splash-glow) / 0.16);
   stroke-width: 0.8;
 }
 
@@ -3752,6 +4117,18 @@ html.light .scroll-dial {
   stroke-width: 1.6;
   stroke-linecap: round;
   filter: drop-shadow(0 0 2.5px rgb(var(--splash-glow) / 0.75));
+}
+
+.splash__orbit-pulse {
+  fill: none;
+  stroke: var(--dial-brass-light);
+  stroke-width: 1.2;
+}
+
+/* Locked: the arc glows a little brighter. */
+.splash.is-ready .splash__orbit-arc {
+  filter: drop-shadow(0 0 5px rgb(216 70 49 / 0.85));
+  transition: filter 0.3s ease;
 }
 
 .splash__orbit-head circle {
@@ -3771,34 +4148,11 @@ html.light .scroll-dial {
   fill: rgb(var(--splash-glow) / 0.3);
 }
 
-@keyframes splash-orbit-in {
-  from { opacity: 0; transform: scale(0.92) rotate(-20deg); }
-  to { opacity: 1; transform: none; }
-}
-
 @keyframes splash-orbit-spin {
   to { transform: rotate(360deg); }
 }
 
-@keyframes splash-orbit-out {
-  from { opacity: 1; transform: none; }
-  to { opacity: 0; transform: scale(1.35); }
-}
-
-.splash.is-revealing .splash__orbit {
-  animation: splash-orbit-out 0.75s cubic-bezier(0.6, 0, 0.3, 1) forwards;
-}
-
-.splash__role-text {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.7em;
-}
-
-.splash__role-sep {
-  color: var(--dial-brass);
-}
-
+/* The CV headline between two rules that draw out from it. */
 .splash__role {
   display: flex;
   align-items: center;
@@ -3810,34 +4164,38 @@ html.light .scroll-dial {
   letter-spacing: 0.3em;
   text-transform: uppercase;
   color: var(--splash-muted);
-  opacity: 0;
-  animation: splash-fade-up 0.7s cubic-bezier(0.16, 1, 0.3, 1) 0.8s forwards;
-  transition: opacity 0.3s ease-in;
+}
+
+.splash__role-text {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.7em;
+}
+
+.splash__role-sep {
+  display: inline-block;
+  color: var(--dial-brass);
 }
 
 .splash__rule {
   width: clamp(20px, 5vw, 52px);
   height: 1px;
-  background: linear-gradient(90deg, transparent, rgb(var(--splash-glow) / 0.65));
 }
 
-.splash__rule:last-child {
-  transform: scaleX(-1);
-}
+.splash__rule--l { background: linear-gradient(90deg, transparent, rgb(var(--splash-glow) / 0.65)); }
+.splash__rule--r { background: linear-gradient(270deg, transparent, rgb(var(--splash-glow) / 0.65)); }
 
 /* Load gauge: the scroll gauge, already parked in its corner. Same size,
    strokes and face as .scroll-dial, so the hand-over is invisible. */
 .splash__gauge {
   position: fixed;
-  left: clamp(16px, 2.4vw, 28px);
-  bottom: clamp(16px, 2.4vw, 28px);
+  left: var(--splash-edge);
+  bottom: var(--splash-edge);
   z-index: 10001;
   display: flex;
   align-items: center;
   gap: 10px;
   pointer-events: none;
-  opacity: 0;
-  animation: splash-fade-up 0.6s cubic-bezier(0.16, 1, 0.3, 1) 0.25s forwards;
 }
 
 .splash__dial {
@@ -3885,7 +4243,8 @@ html.light .scroll-dial {
   fill: var(--splash-text);
 }
 
-/* What is loading right now, in the scroll gauge's label pill. */
+/* What is loading right now, in the scroll gauge's label pill. The status
+   rolls in a slot sized by the widest one, so the pill never jumps. */
 .splash__pill {
   display: inline-flex;
   align-items: center;
@@ -3901,7 +4260,6 @@ html.light .scroll-dial {
   text-transform: uppercase;
   white-space: nowrap;
   color: var(--splash-text);
-  transition: opacity 0.3s ease-in;
 }
 
 .splash__pill-dot {
@@ -3913,58 +4271,49 @@ html.light .scroll-dial {
   animation: splash-blink 1.1s ease-in-out infinite;
 }
 
+.splash__pill-text {
+  position: relative;
+  display: grid;
+  overflow: hidden;
+}
+
+.splash__pill-sizer,
+.splash__pill-status {
+  grid-area: 1 / 1;
+}
+
+.splash__pill-sizer {
+  visibility: hidden;
+}
+
+/* A block caret after the status, as in a terminal. */
+.splash__caret {
+  display: inline-block;
+  width: 0.55em;
+  height: 1.05em;
+  margin-left: 0.35em;
+  vertical-align: -0.16em;
+  background: var(--dial-brass);
+  animation: splash-caret 1s steps(1, end) infinite;
+}
+
+@keyframes splash-caret {
+  50% { opacity: 0; }
+}
+
 /* The sculpture's canvas while it is on the splash. */
 .brass-sculpture.is-intro {
   z-index: 9999;
 }
 
-/* Exit: an iris with a brass rim opens from the sphere onto the page while
-   the sphere, monogram and name travel to their places. */
-.splash.is-revealing .splash__backdrop {
-  --iris: 150vmax;
-  pointer-events: none;
-  transition: --iris 1s cubic-bezier(0.76, 0, 0.24, 1);
-  background-image:
-    radial-gradient(
-      circle at var(--cx) var(--iy, var(--cy)),
-      transparent var(--iris),
-      rgb(var(--splash-rim) / 0.95) calc(var(--iris) + 1.5px),
-      rgb(var(--splash-glow) / 0.3) calc(var(--iris) + 12px),
-      transparent calc(var(--iris) + 80px)
-    ),
-    radial-gradient(circle at var(--cx) var(--cy), rgb(var(--splash-glow) / 0.16), transparent 30%);
-}
-
-/* Exit animations, not transitions: the entrance animations' forwards fill
-   would otherwise hold these at full opacity. */
-.splash.is-revealing .splash__role,
-.splash.is-revealing .splash__stage::before {
-  animation: splash-fade-out 0.3s ease-in forwards;
-}
-
-.splash.is-revealing .splash__pill {
-  opacity: 0;
-}
-
-.splash.is-fading .splash__backdrop,
-.splash.is-fading .splash__layer,
-.splash.is-fading .splash__gauge {
+/* Reduced motion: no shutters, everything fades together. */
+.splash.is-fading .splash__layer {
   opacity: 0;
   transition: opacity 0.35s ease;
 }
 
 @keyframes splash-fade-in {
   to { opacity: 1; }
-}
-
-@keyframes splash-fade-up {
-  from { opacity: 0; transform: translateY(6px); }
-  to { opacity: 1; transform: none; }
-}
-
-@keyframes splash-mark-in {
-  from { opacity: 0; transform: scale(0.86); filter: blur(12px); }
-  to { opacity: 1; transform: none; filter: blur(0); }
 }
 
 @keyframes splash-fade-out {
@@ -4186,6 +4535,17 @@ html.light .scroll-dial {
   .splash__rule {
     width: 16px;
   }
+
+  /* Phones: the gauge's pill already says what is loading. */
+  .splash__steps,
+  .splash__corner--br {
+    display: none;
+  }
+
+  .splash__hud {
+    font-size: 9px;
+    letter-spacing: 0.12em;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -4193,12 +4553,18 @@ html.light .scroll-dial {
   .splash__pill-dot,
   .splash__glint::before,
   .splash__orbit-spin,
-  .splash__orbit-head .splash__orbit-glow {
+  .splash__orbit-head .splash__orbit-glow,
+  .splash__step:not(.is-done) .splash__step-fill,
+  .splash.is-fonts-ready .splash__char,
+  .splash__count-label::before,
+  .splash.is-ready .splash__corner,
+  .splash__caret {
     animation: none;
   }
 
-  .splash.is-fonts-ready .splash__char {
-    animation: splash-fade-in 0.2s linear both;
+  .splash__boot,
+  .splash__lit-wrap {
+    display: none;
   }
 
   .scroll-dial .dial-tick,
@@ -5935,6 +6301,11 @@ html.light .eslam-input {
   text-transform: uppercase; color: var(--fam-muted);
 }
 .ct-tile__value { display: block; margin-top: 0.1rem; font-size: 0.875rem; color: var(--fam-text); }
+/* Below 360px an email or profile handle is wider than its tile: wrap it onto a
+   second line rather than cutting it off (same for the footer's link labels). */
+@media (max-width: 359px) {
+  .ct-tile__value, .site-footer li a > .truncate { white-space: normal; overflow-wrap: anywhere; }
+}
 .ct-tile__action {
   margin-left: auto; flex: none; display: grid; place-items: center; width: 1.75rem; height: 1.75rem; border-radius: 999px;
   border: 1px solid var(--fam-line); color: var(--fam-muted);
@@ -5988,15 +6359,73 @@ button.ct-tile__action:hover, button.ct-tile__action:focus-visible { color: var(
   background: var(--fam-success); border: 2px solid var(--fam-surface);
 }
 
-/* Quick facts under the name */
-.ct-stat { padding: 0.55rem 0.65rem; border-radius: 10px; border: 1px dashed var(--fam-line-strong); min-width: 0; }
-.ct-stat dt { font-family: 'JetBrains Mono', monospace; font-size: 9.5px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--fam-muted); }
-.ct-stat dd { margin-top: 0.15rem; font-size: 0.8125rem; color: var(--fam-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-/* Small phones: the three facts wrap instead of cutting off ("Greate…"). */
-@media (max-width: 399px) {
-  .ct-stat { padding: 0.5rem 0.5rem; }
-  .ct-stat dt { font-size: 8.5px; letter-spacing: 0.1em; }
-  .ct-stat dd { white-space: normal; overflow: visible; font-size: 0.75rem; line-height: 1.25; }
+/* Quick facts under the name: one strip of three readouts split by hairlines,
+   like the tiles below it (same line, surface and radius). Each has a mono
+   label with an icon (a live IST clock face for the time) over a larger value
+   whose unit is muted. Under the pointer a fact turns faintly red, its icon
+   red, and the logo's viewfinder brackets close on its corners. The profile
+   column is a size container, so a narrow card stacks the facts as rows
+   instead of squeezing three columns. */
+.ct-profile { container: ct-profile / inline-size; }
+.ct-stats {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 0 0.25rem; overflow: hidden;
+  border: 1px solid var(--fam-line); border-radius: 12px; background: rgba(var(--fam-text-rgb), 0.022);
+}
+.ct-stat {
+  position: relative; min-width: 0; padding: 0.75rem 0.85rem 0.8rem;
+  transition: background-color 0.3s ease;
+}
+.ct-stat + .ct-stat { border-left: 1px solid var(--fam-line); }
+.ct-stat:hover { background: rgba(var(--fam-accent-rgb), 0.045); }
+.ct-stat dt {
+  display: flex; align-items: center; gap: 0.4rem; white-space: nowrap;
+  font-family: 'JetBrains Mono', monospace; font-size: 9.5px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--fam-muted);
+}
+.ct-stat__icon { flex: none; width: 13px; height: 13px; color: var(--fam-muted); transition: color 0.25s ease; }
+.ct-stat:hover .ct-stat__icon { color: var(--fam-accent-text); }
+.ct-stat dd {
+  margin-top: 0.45rem; font-size: clamp(0.8125rem, 0.5rem + 1.7cqi, 0.95rem); font-weight: 500; line-height: 1.2;
+  letter-spacing: -0.005em; color: var(--fam-text); text-wrap: balance;
+}
+.ct-stat__unit { font-weight: 400; color: var(--fam-muted); }
+.ct-stat::after {
+  content: ''; position: absolute; inset: 5px; pointer-events: none; opacity: 0; transform: scale(1.06);
+  --c: rgba(var(--fam-accent-rgb), 0.7);
+  background:
+    linear-gradient(var(--c), var(--c)) left top / 7px 1px no-repeat,
+    linear-gradient(var(--c), var(--c)) left top / 1px 7px no-repeat,
+    linear-gradient(var(--c), var(--c)) right top / 7px 1px no-repeat,
+    linear-gradient(var(--c), var(--c)) right top / 1px 7px no-repeat,
+    linear-gradient(var(--c), var(--c)) left bottom / 7px 1px no-repeat,
+    linear-gradient(var(--c), var(--c)) left bottom / 1px 7px no-repeat,
+    linear-gradient(var(--c), var(--c)) right bottom / 7px 1px no-repeat,
+    linear-gradient(var(--c), var(--c)) right bottom / 1px 7px no-repeat;
+  transition: opacity 0.25s ease, transform 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.ct-stat:hover::after { opacity: 1; transform: scale(1); }
+@container ct-profile (max-width: 360px) {
+  .ct-stats { grid-template-columns: minmax(0, 1fr); }
+  .ct-stat { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 0.6rem 0.8rem; }
+  .ct-stat + .ct-stat { border-left: 0; border-top: 1px solid var(--fam-line); }
+  .ct-stat dd { margin-top: 0; font-size: 0.875rem; text-align: right; }
+}
+
+/* The clock face beside "Local time" (ClockGlyph in LocalTime.tsx): hands in
+   the icon's colour, a red second hand sweeping once a minute. */
+.clock-glyph { overflow: visible; }
+.clock-glyph__face { fill: none; stroke: currentColor; stroke-width: 1.7; }
+.clock-glyph__hand { stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; }
+.clock-glyph__hand--hour { stroke-width: 2.3; }
+.clock-glyph__pin { fill: var(--fam-accent); }
+.clock-glyph__sec {
+  stroke: var(--fam-accent); stroke-width: 1.1; stroke-linecap: round;
+  transform-box: view-box; transform-origin: 12px 12px;
+  animation: clock-glyph-sweep 60s linear infinite; animation-delay: var(--sec-delay, 0s);
+}
+@keyframes clock-glyph-sweep { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .clock-glyph__sec { display: none; }
+  .ct-stat, .ct-stat__icon, .ct-stat::after { transition: none; }
 }
 
 /* Chat card: a still accent edge that fades from the top-left corner, and
@@ -6481,6 +6910,15 @@ html.light .ai-nudge { box-shadow: 0 18px 40px -20px rgba(11, 29, 38, 0.35); }
   .ai-launch__text, .ai-launch__bars { display: none; }
   .ai-launch__icon { width: 2.85rem; height: 2.85rem; }
   .ai-nudge { max-width: min(250px, calc(100vw - 32px)); }
+}
+/* From 640px the footer's last row is one line with "Back to top" on the right, right where
+   the launcher pill floats. Room under that row keeps the pill clear of it at the very
+   bottom of the page (dock offset + ~54px pill + a gap). */
+@media (max-width: 639px) {
+  footer.site-footer { padding-bottom: 2rem; }
+}
+@media (min-width: 640px) {
+  footer.site-footer { padding-bottom: calc(clamp(16px, 2.4vw, 28px) + 70px); }
 }
 
 /* Panel */
