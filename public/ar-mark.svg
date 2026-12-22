@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 48">
-  <style>text{font-family:Newsreader,Georgia,'Times New Roman',serif;font-size:44px;font-weight:500}.a{fill:#f1f0ec}.r{fill:#f5624c;font-style:italic}.d{fill:#f5624c}@media (prefers-color-scheme: light){.a{fill:#0b1d26}.r,.d{fill:#bf2e1b}}</style>
+  <style>text{font-family:Newsreader,Georgia,'Times New Roman',serif;font-size:44px;font-weight:500}.a{fill:#f1f0ec}.r{fill:#bf2e1b;font-style:italic}.d{fill:#bf2e1b}@media (prefers-color-scheme: light){.a{fill:#0b1d26}.r,.d{fill:#bf2e1b}}</style>
   <text x="3" y="40.5" class="a">A</text>
   <text x="24.5" y="40.5" class="r">R</text>
   <circle cx="57.5" cy="38.6" r="2.5" class="d"/>

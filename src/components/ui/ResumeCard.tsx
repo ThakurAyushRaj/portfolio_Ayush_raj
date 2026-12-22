@@ -32,7 +32,7 @@ export const ResumeCard: React.FC<ResumeCardProps> = ({
         <CreepyButton
           href={resumeUrl}
           download="Ayush_Raj_CV.pdf"
-          title="Download Ayush Raj's Resume / CV"
+          data-tip="Download Ayush Raj's Resume / CV"
           className="resume-creepy text-[0.85rem] font-bold"
           coverClassName="px-4 py-2.5"
         >

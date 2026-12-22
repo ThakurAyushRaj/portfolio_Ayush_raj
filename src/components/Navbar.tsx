@@ -298,7 +298,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               className="boryana-icon"
               onClick={onOpenCommandPalette}
               aria-label="Open search palette"
-              title="Click or press ⌘K to Search"
+              data-tip="Click or press ⌘K to Search"
             >
               <Search className="w-4 h-4 text-fam-text" />
             </button>
@@ -319,7 +319,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             download="Ayush_Raj_CV.pdf"
             className="Btn hidden sm:inline-flex"
             aria-label="Download Official Resume"
-            title="Download Official Resume"
+            data-tip="Download Official Resume"
           >
             <div className="BG bg-download" />
             <div className="svgContainer">

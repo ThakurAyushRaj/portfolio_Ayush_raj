@@ -50,7 +50,7 @@ export const SocialButton: React.FC<SocialButtonProps> = ({
       rel={isMail ? undefined : 'noreferrer'}
       className={`Btn ${className}`}
       aria-label={getLabel()}
-      title={getLabel()}
+      data-tip={getLabel()}
     >
       <div className={`BG bg-${type}`} />
       <div className="svgContainer">

@@ -24,7 +24,7 @@ export const BB8Toggle: React.FC<BB8ToggleProps> = ({
   <label
     className={`bb8-toggle ${className}`}
     style={{ '--toggle-size': size } as React.CSSProperties}
-    title={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
+    data-tip={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
   >
     <input
       className="bb8-toggle__checkbox"

@@ -18,6 +18,7 @@ import {
 import { SectionHeader } from '@/components/ui/SectionHeader';
 import { SpotlightCard } from '@/components/ui/SpotlightCard';
 import { LocalTime } from '@/components/ui/LocalTime';
+import { GlassIcon } from '@/components/ui/GlassIcon';
 import { EASE_OUT } from '@/lib/motionVariants';
 import { sendContactEmail } from '@/lib/sendEmail';
 import { BrandMark } from '@/components/ui/BrandMark';
@@ -67,8 +68,9 @@ const tile: Variants = {
   show: { opacity: 1, x: 0, transition: { type: 'spring', stiffness: 260, damping: 24 } },
   hover: { x: 5, transition: { type: 'spring', stiffness: 400, damping: 22 } },
 };
+// The glass icon's red tile tips out on hover (CSS), so the icon itself only grows a little.
 const tileIcon: Variants = {
-  hover: { rotate: [0, -14, 10, -6, 0], scale: 1.08, transition: { duration: 0.55 } },
+  hover: { scale: 1.06, transition: { type: 'spring', stiffness: 380, damping: 20 } },
 };
 const tileArrow: Variants = {
   hover: { rotate: 45, transition: { type: 'spring', stiffness: 380, damping: 18 } },
@@ -544,18 +546,20 @@ const ChatCard: React.FC = () => {
           {canRestart && (
             <motion.button
               type="button"
-              className="ct-head__btn"
+              className="Btn ct-head__btn"
               onClick={() => restart('Start over')}
               initial={{ opacity: 0, scale: 0.6, rotate: 90 }}
               animate={{ opacity: 1, scale: 1, rotate: 0 }}
               exit={{ opacity: 0, scale: 0.6 }}
-              whileHover={reduce ? undefined : { rotate: -180 }}
               whileTap={{ scale: 0.88 }}
               transition={{ type: 'spring', stiffness: 320, damping: 20 }}
               aria-label="Start over"
-              title="Start over"
+              data-tip="Start over"
             >
-              <RotateCcw className="w-3.5 h-3.5" />
+              <span className="BG" aria-hidden="true" />
+              <span className="svgContainer">
+                <RotateCcw className="w-3.5 h-3.5" />
+              </span>
             </motion.button>
           )}
         </AnimatePresence>
@@ -790,11 +794,13 @@ const ChatCard: React.FC = () => {
             )}
             <motion.button
               type="submit"
-              className="ct-compose__send"
+              className="Btn ct-compose__send"
               disabled={!inputOpen || busy || !draft.trim()}
               whileTap={{ scale: 0.88 }}
               aria-label="Send reply"
             >
+              <span className="BG" aria-hidden="true" />
+              <span className="svgContainer">
               <AnimatePresence mode="popLayout" initial={false}>
                 <motion.span
                   key={sent}
@@ -807,6 +813,7 @@ const ChatCard: React.FC = () => {
                   <Send className="w-4 h-4" />
                 </motion.span>
               </AnimatePresence>
+              </span>
             </motion.button>
           </div>
         )}
@@ -904,7 +911,9 @@ export const Contact: React.FC = () => {
                       {...(external ? { target: '_blank', rel: 'noreferrer' } : {})}
                       {...(download ? { download } : {})}
                     />
-                    <motion.span variants={tileIcon} className="ct-tile__icon"><Icon className="w-4 h-4" /></motion.span>
+                    <motion.span variants={tileIcon} className="ct-tile__icon">
+                      <GlassIcon><Icon className="w-4 h-4" /></GlassIcon>
+                    </motion.span>
                     <span className="min-w-0">
                       <span className="ct-tile__label">{label}</span>
                       <span className="ct-tile__value truncate">{value}</span>

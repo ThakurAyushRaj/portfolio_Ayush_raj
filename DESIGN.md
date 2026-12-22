@@ -30,21 +30,24 @@ The palette and fonts were picked after looking at these sources:
 ## Colour
 
 Each theme is defined on its own. The light theme is not an inverted dark theme.
-Values are worked out in OKLCH: neutrals use hue 232 (sea-ink) and the signal
-uses hue 31 (vermilion).
+Values are worked out in OKLCH. Night neutrals are a neutral graphite (no tint),
+neither blue nor brown, so the red sits calm and long text reads easily;
+day text keeps a sea-ink hue (232). The signal uses hue 31 (vermilion). The reds (signal, hover, labels) and the form colours
+are the same in both themes, and text on red is paper in both.
 
 | Token | Night (dark) | Day (light) | Use |
 |---|---|---|---|
-| `bg` | `#03131b` | `#f5f4f0` | page |
-| `surface` | `#0a1c25` | `#fcfcf9` | raised panels |
-| `surface-2` | `#13252f` | `#e3e9ec` | inputs, tags, footer |
-| `text` | `#f1f0ec` | `#0b1d26` | primary text, 16.5:1 / 15.7:1 |
-| `muted` | `#9fadb5` | `#4c5a62` | secondary text, 8.2:1 / 6.5:1 |
+| `bg` | `#101010` | `#f5f4f0` | page |
+| `surface` | `#181818` | `#fcfcf9` | raised panels |
+| `surface-2` | `#212121` | `#e3e9ec` | inputs, tags, footer |
+| `text` | `#e8e8e8` | `#0b1d26` | primary text, 15.5:1 / 15.7:1 |
+| `muted` | `#ababab` | `#4c5a62` | secondary text, 8.2:1 / 6.5:1 |
 | `line` | paper @ 13% | `#ccd4d8` | hairlines, dividers |
-| `accent` | `#f5624c` | `#bf2e1b` | the signal: one word per headline, CTAs, active state, 6.1:1 / 5.3:1 |
-| `accent-hi` | `#fe9d8b` | `#902011` | hover and pressed accent |
-| `tile` | `#1a2e39` | `#152933` | project tiles (ink in both themes) |
-| `danger` / `success` | `#fb836f` / `#7bcba1` | `#a82514` / `#176e4a` | form states |
+| `accent` | `#bf2e1b` | `#bf2e1b` | the signal: one word per headline, CTAs, active state, 3.3:1 / 5.3:1 (paper on it: 5.6:1) |
+| `accent-hi` | `#902011` | `#902011` | hover and pressed accent |
+| `accent-text` | `#bf2e1b` | `#bf2e1b` | small accent text and icons (labels, numbers, links); a separate token so night labels can be raised alone |
+| `tile` | `#272727` | `#152933` | project tiles (dark in both themes) |
+| `danger` / `success` | `#a82514` / `#176e4a` | `#a82514` / `#176e4a` | form states (same in both themes) |
 
 Rules:
 
@@ -69,6 +72,16 @@ Corners are sharp: `--radius` is 0.3rem, and Tailwind's `xl`, `2xl` and `3xl`
 are reduced to 8, 10 and 14 px. Facts are set as ruled ledgers (see the hero),
 not as cards.
 
+## Icon tiles
+
+- One icon tile everywhere: the navbar download button (`.Btn`), the hero's mail, GitHub and LinkedIn buttons, the Projects and Skills filter rows, the project cards (GitHub, live demo and the corner arrow), the Tech Stack card icons, the Contact channel tiles, and the chat form's restart and send buttons. Decorative icons inside a bigger target use `GlassIcon` (`ui/GlassIcon.tsx`).
+- Glass over a red tile (`.svgContainer` over `.BG`). At rest the glass is solid in the theme's colour (`#e2e7ea` by day, `#1a1a1a` by night) and hides the tile; once the tile tips out (hover, the selected filter, a send button that is ready) the glass clears to 62% with a 12px blur, so the red shows softly through; the icon is red (`#902011` by day, `#cd3521` with a faint shadow by night).
+- On hover the red tile tips out from under the glass (35 degrees; 22 on Contact tiles, so it peeks behind the label). Tech Stack icons and the project cards' corner arrow (`.Btn--follow`) tip when their card is hovered, and the arrow turns to point right; Contact icons when their own tile is, and the send button's tile stays tipped while there is something to send.
+
+## Tooltips
+
+One tooltip for the whole site (`ui/Tooltip.tsx`, styled by `.tip` in index.css) replaces the browser's title box. Any control with `data-tip="…"` gets it, and every such control keeps its own `aria-label`, so the tooltip is visual only. It is a small glass label in the theme's own surface: graphite rgba(33,33,33,.94) with #e8e8e8 text by night, paper rgba(252,252,249,.94) with ink #0b1d26 by day, both with a 12px blur. The text is JetBrains Mono capitals at 0.64rem with 0.11em tracking, like the site's labels. A red hairline sits on the side away from the arrow, and the arrow points at the control's centre. It shows above the control, or below when there is no room (the navbar). It appears after 320ms on hover, at once when moving from one tipped control to the next, and on keyboard focus. It never appears on touch or in a field being typed in, and a click, a key press or scrolling hides it. Do not add a tooltip that repeats text already on screen.
+
 ## Motion
 
 - Framer Motion handles the hero stagger, the scroll-in stagger and filter
@@ -78,7 +91,7 @@ not as cards.
   handle word-by-word headline reveals, the section hairlines and the card
   spotlight.
 - One easing curve is used everywhere: `cubic-bezier(0.22, 1, 0.36, 1)`.
-- Theme switch (`src/lib/themeTransition.ts`): a wave in the new theme's exact `--fam-bg` (`#03131b` / `#f5f4f0`) spreads from the toggle with an accent edge, sun/moon, sparks and three accent ripples; on the way to dark a half moon glows at the press and four-point stars scatter from it; on the way to light a sun with turning rays pours warm light and clouds drift out (520 ms), the theme flips with colour transitions frozen (`html.theme-switching`), then a second wave uncovers it (680 ms).
+- Theme switch (`src/lib/themeTransition.ts`): a wave in the new theme's exact `--fam-bg` (`#101010` / `#f5f4f0`) spreads from the toggle with an accent edge, sun/moon, sparks and three accent ripples; on the way to dark a half moon glows at the press and four-point stars scatter from it; on the way to light a sun with turning rays pours warm light and clouds drift out (520 ms), the theme flips with colour transitions frozen (`html.theme-switching`), then a second wave uncovers it (680 ms).
 - `MotionConfig reducedMotion="user"` and the `prefers-reduced-motion` rules
   switch all of this off for visitors who ask for less motion.
 

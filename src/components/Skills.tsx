@@ -5,6 +5,7 @@ import { gridStagger, riseItem, reflow } from '@/lib/motionVariants';
 import { Code2, Server, Database, Smartphone, Cloud, AudioLines, Sparkles, Terminal, LayoutGrid } from 'lucide-react';
 import { SpotlightCard } from '@/components/ui/SpotlightCard';
 import { GlassIcons, GlassIconsItem } from '@/components/ui/glass-icons';
+import { GlassIcon } from '@/components/ui/GlassIcon';
 
 interface SkillCategory {
   title: string;
@@ -233,12 +234,12 @@ export const Skills: React.FC = () => {
                       </span>
                       <div className="relative flex items-start gap-4">
                         <motion.span
-                          className="grid place-items-center w-12 h-12 shrink-0 rounded-xl border border-fam-line bg-fam-bg/60 text-fam-accent [&_svg]:w-5 [&_svg]:h-5 [&_svg]:text-fam-accent"
-                          whileHover={{ rotate: -8, scale: 1.08 }}
+                          className="block w-12 h-12 shrink-0 [&_svg]:w-5 [&_svg]:h-5"
+                          whileHover={{ scale: 1.06 }}
                           transition={{ type: 'spring', stiffness: 300, damping: 18 }}
                           aria-hidden="true"
                         >
-                          {cat.icon}
+                          <GlassIcon className="Btn--lg Btn--follow">{cat.icon}</GlassIcon>
                         </motion.span>
                         <div className="space-y-1.5 pr-14">
                           <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-fam-muted">
@@ -272,7 +273,7 @@ export const Skills: React.FC = () => {
                                 <span className="leading-snug sm:truncate">{skill.name}</span>
                               </span>
                               {skill.level && (
-                                <span className="flex items-center gap-2 shrink-0" title={skill.level}>
+                                <span className="flex items-center gap-2 shrink-0">
                                   <span className="sr-only">{skill.level}</span>
                                   <span className="flex gap-[3px]" aria-hidden="true">
                                     {[0, 1, 2].map((seg) => (

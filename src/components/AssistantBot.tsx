@@ -158,7 +158,7 @@ const CopyButton: React.FC<{ text: string }> = ({ text }) => {
         navigator.clipboard?.writeText(text).then(() => setDone(true), () => undefined);
       }}
       aria-label={done ? 'Copied' : 'Copy answer'}
-      title={done ? 'Copied' : 'Copy'}
+      data-tip={done ? 'Copied' : 'Copy'}
     >
       {done ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
       <span>{done ? 'Copied' : 'Copy'}</span>
@@ -563,15 +563,15 @@ export const AssistantBot: React.FC<{ hidden?: boolean }> = ({ hidden = false })
                   {busy ? <span className="ai-shimmer">Thinking…</span> : 'Online · from this site'}
                 </p>
               </div>
-              <button type="button" className="ai-icon-btn" onClick={openForm} aria-label="Message Ayush" title="Message Ayush" disabled={writing}>
+              <button type="button" className="ai-icon-btn" onClick={openForm} aria-label="Message Ayush" data-tip="Message Ayush" disabled={writing}>
                 <Mail className="w-4 h-4" />
               </button>
               {turns.length > 0 && (
-                <button type="button" className="ai-icon-btn" onClick={reset} aria-label="Start a new chat" title="New chat">
+                <button type="button" className="ai-icon-btn" onClick={reset} aria-label="Start a new chat" data-tip="New chat">
                   <RotateCcw className="w-4 h-4" />
                 </button>
               )}
-              <button type="button" className="ai-icon-btn" onClick={close} aria-label="Close the assistant" title="Close">
+              <button type="button" className="ai-icon-btn" onClick={close} aria-label="Close the assistant" data-tip="Close">
                 <X className="w-4 h-4" />
               </button>
             </header>
@@ -756,8 +756,9 @@ export const AssistantBot: React.FC<{ hidden?: boolean }> = ({ hidden = false })
                 value={draft}
                 maxLength={MAX_CHARS}
                 placeholder="Ask anything about Ayush…"
-                title="Enter to send, Shift+Enter for a new line"
+                data-tip="Enter to send, Shift+Enter for a new line"
                 aria-label="Your question"
+                aria-describedby="ai-compose-hint"
                 onChange={(e) => setDraft(e.target.value)}
                 onKeyDown={(e) => {
                   if (e.key === 'Enter' && !e.shiftKey) {
@@ -771,7 +772,8 @@ export const AssistantBot: React.FC<{ hidden?: boolean }> = ({ hidden = false })
                   {draft.length}/{MAX_CHARS}
                 </span>
               )}
-              <button type="submit" className="ai-compose__send" disabled={busy || !draft.trim()} aria-label="Send" title="Send (Enter)">
+              <span id="ai-compose-hint" className="sr-only">Enter to send, Shift+Enter for a new line</span>
+              <button type="submit" className="ai-compose__send" disabled={busy || !draft.trim()} aria-label="Send" data-tip="Send (Enter)">
                 <ArrowUp className="w-4 h-4" strokeWidth={2.5} />
               </button>
             </form>

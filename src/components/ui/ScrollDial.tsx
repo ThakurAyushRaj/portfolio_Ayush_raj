@@ -266,7 +266,7 @@ export const ScrollDial: React.FC = () => {
       type="button"
       className="scroll-dial"
       aria-label="Back to top"
-      title="Back to top"
+      data-tip="Back to top"
       data-section="hero"
       onClick={() => smoothScrollTo(0)}
     >

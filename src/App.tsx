@@ -13,6 +13,7 @@ import { SplashCursor } from '@/components/ui/SplashCursor';
 import { SplashScreen } from '@/components/SplashScreen';
 import { ScrollDial } from '@/components/ui/ScrollDial';
 import { AssistantBot } from '@/components/AssistantBot';
+import { TooltipLayer } from '@/components/ui/Tooltip';
 import { PageGrid } from '@/components/ui/PageGrid';
 import { startSmoothScroll } from '@/lib/smoothScroll';
 import { startMotion } from '@/lib/motion';
@@ -191,6 +192,7 @@ function App() {
 
       {/* Portfolio assistant (Gemini via /api/chat), shown once the splash is gone */}
       <AssistantBot hidden={!appLoaded} />
+      <TooltipLayer />
 
       {/* Global Command Palette Modal */}
       {paletteMounted && (

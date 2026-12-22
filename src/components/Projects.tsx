@@ -5,6 +5,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { gridStagger, riseItem, reflow } from '@/lib/motionVariants';
 import { Github, Check, ArrowUpRight, AlertTriangle, ShieldCheck, Cpu, Copy, Layers, X, BookOpen, ExternalLink, Smartphone, LayoutGrid, Building2, Bot, Code2 } from 'lucide-react';
 import { GlassIcons, GlassIconsItem } from '@/components/ui/glass-icons';
+import { GlassIcon } from '@/components/ui/GlassIcon';
 import { CreepyButton } from '@/components/ui/CreepyButton';
 import { SpotlightCard } from '@/components/ui/SpotlightCard';
 
@@ -111,21 +112,23 @@ const ProjectCard: React.FC<ProjectCardProps> = ({ project, onOpenModal }) => {
             More Info
           </CreepyButton>
           {project.liveUrl && (
-            <a href={project.liveUrl} target="_blank" rel="noreferrer" className="Btn Btn--card" aria-label="Live demo" title="Live demo">
+            <a href={project.liveUrl} target="_blank" rel="noreferrer" className="Btn Btn--card" aria-label="Live demo" data-tip="Live demo">
               <div className="BG bg-download" />
               <div className="svgContainer">
                 <ExternalLink className="w-4 h-4 text-fam-text" />
               </div>
             </a>
           )}
-          <a href={project.github} target="_blank" rel="noreferrer" className="Btn Btn--card" aria-label="GitHub repository" title="GitHub repository">
+          <a href={project.github} target="_blank" rel="noreferrer" className="Btn Btn--card" aria-label="GitHub repository" data-tip="GitHub repository">
             <div className="BG bg-github" />
             <div className="svgContainer">
               <Github className="w-4 h-4 text-fam-text" />
             </div>
           </a>
-          <span className="spot-arrow ml-auto" aria-hidden="true">
-            <ArrowUpRight className="w-4 h-4" />
+          <span className="ml-auto block w-[38px] h-[38px] shrink-0" aria-hidden="true">
+            <GlassIcon className="Btn--follow Btn--arrow">
+              <ArrowUpRight className="w-4 h-4" />
+            </GlassIcon>
           </span>
         </div>
       </div>

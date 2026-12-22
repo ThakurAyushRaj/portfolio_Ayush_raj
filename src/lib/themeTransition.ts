@@ -24,7 +24,7 @@ const FEATHER = 110;
 const SPARKS = 18;
 // --fam-bg of each theme (index.css, "Ink & Signal"). The curtain must be
 // exactly the page colour it lands on, or the page jumps when it opens.
-const BACKGROUND = { dark: '#03131b', light: '#f5f4f0' };
+const BACKGROUND = { dark: '#101010', light: '#f5f4f0' };
 
 // Filled sun with a ring of rays, and a half moon, drawn big at the press.
 const SUN_SVG =

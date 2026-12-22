@@ -59,7 +59,7 @@ const SCATTER_SPREAD = 0.9;
 // Dark: soft glowing brass dust, added onto the ink. Light: firmer bronze
 // dots laid over the paper, like ink, since light added to paper vanishes.
 const THEMES = {
-  dark: { a: 0x5d7b8c, b: 0xeef0ec, opacity: 1, hard: 0, size: 1, blending: THREE.AdditiveBlending },
+  dark: { a: 0x787878, b: 0xeeeeee, opacity: 1, hard: 0, size: 1, blending: THREE.AdditiveBlending },
   light: { a: 0x0b1d26, b: 0xbf2e1b, opacity: 0.8, hard: 1, size: 1.1, blending: THREE.NormalBlending },
 };
 
