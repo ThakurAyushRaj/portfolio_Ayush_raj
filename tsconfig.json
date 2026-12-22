@@ -13,7 +13,9 @@
     "isolatedModules": true,
     "noEmit": true,
     "jsx": "react-jsx",
-    "baseUrl": ".",
+    /* Node globals (process, NodeJS.*) for api/ and timers; TypeScript 6 no longer
+       loads @types packages on its own, so name it. */
+    "types": ["node"],
     "paths": {
       "@/*": ["./src/*"]
     },
@@ -24,6 +26,6 @@
     "noUnusedParameters": true,
     "noFallthroughCasesInSwitch": true
   },
-  "include": ["src"],
+  "include": ["src", "api"],
   "references": [{ "path": "./tsconfig.node.json" }]
 }

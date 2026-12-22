@@ -12,6 +12,7 @@ import { Footer } from '@/components/Footer';
 import { SplashCursor } from '@/components/ui/SplashCursor';
 import { SplashScreen } from '@/components/SplashScreen';
 import { ScrollDial } from '@/components/ui/ScrollDial';
+import { AssistantBot } from '@/components/AssistantBot';
 import { PageGrid } from '@/components/ui/PageGrid';
 import { startSmoothScroll } from '@/lib/smoothScroll';
 import { startMotion } from '@/lib/motion';
@@ -187,6 +188,9 @@ function App() {
 
       {/* The splash dial lands here and becomes the scroll gauge */}
       <ScrollDial />
+
+      {/* Portfolio assistant (Gemini via /api/chat), shown once the splash is gone */}
+      <AssistantBot hidden={!appLoaded} />
 
       {/* Global Command Palette Modal */}
       {paletteMounted && (

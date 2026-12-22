@@ -139,3 +139,54 @@ Set as a messenger (`src/components/Contact.tsx`):
 ## Small screens
 
 - Checked from 320px up. Under 640px the scroll dial shrinks and fades out about 1.4 s after scrolling stops, so it never covers a card while you read. Under 360px the navbar brand tightens so the theme switch and menu fit. Skill names wrap on phones instead of pushing the level off the card, and the Contact facts wrap under 400px.
+
+## Portfolio assistant
+
+- **Launcher:**
+  - A floating pill in the bottom-right corner, with a quiet shadow and a faint accent halo: an accent sparkle disc with a soft ping, "Ask about Ayush" with an "AI assistant" mono line and green dot, and four little signal bars.
+  - On hover a sheen passes over it and the disc tilts. On phones it shrinks to the disc alone.
+  - It stays hidden until the splash ends, and sits above the scroll dial.
+  - Once per visit, about 4 s after the site appears, a small speech bubble above it offers help; it hides after 7 s or when dismissed.
+- **Morph:** the launcher and the panel are one surface.
+  - On click the panel starts at the pill's exact size, corner and radius, and grows out of that corner (spring, 0.5 s). The content is pinned to that corner, so it is revealed rather than squashed, and it fades in from a light blur.
+  - Closing shrinks the panel back into the pill.
+  - This follows Motion Primitives' Morphing Popover on 21st, built with measured sizes because a shared layoutId didn't morph these fixed elements.
+  - With reduced motion, the panel just fades.
+- **Panel:**
+  - Desktop: a 410 × 660 card. Phones: full screen, and the page stops scrolling underneath.
+  - It shares the Contact chat card's frame: a still accent edge fading from the top-left, the logo's viewfinder brackets on the four corners, and an accent wash behind the header.
+  - The thread's scrollbar is slim, with no arrow buttons.
+  - Header: the AR mark tile and a Newsreader title, with a mono status line ("Online · from this portfolio"). While an answer is coming, the status becomes a shimmering "Thinking…" with a pulsing dot, and the avatar glows.
+  - Empty state: the AR mark with two expanding rings, "Hi, I'm Ayush's *assistant.*", and five suggestion rows, each with an icon tile and an arrow that lifts on hover.
+  - Thread, after 21st's message-thread pattern:
+    - Visitor questions are accent-gradient bubbles.
+    - Answers have no bubble: plain text beside a small AR tile, with diamond accent bullets.
+    - A blinking accent caret trails the text while it streams.
+    - A Copy action sits under each answer.
+    - After an answer, an "Ask next" row offers up to three suggestions not yet asked.
+  - Composer: one row, with the send button at the end of the field. The button is neutral until there is text, then accent. A character count appears near the limit. The field gets an accent focus ring.
+- **Message Ayush:** visitors can leave their name, email and message right in the chat.
+  - It is sent through EmailJS with the same template as the Contact section (`sendContactEmail`, subject "Message via the portfolio assistant").
+  - Ways in, all visible:
+    - an accent "Leave Ayush a message" card on the welcome screen, above the suggestions
+    - a mail button in the header
+    - a "Leave a message" pill in the "Ask next" row
+    - a "Need a personal reply? Message Ayush" link in the footer
+    - a "Message Ayush" card under any answer that mentions it (the model is told to point to the button by that name)
+  - The form opens inside the thread, and the composer hides while it is open:
+    - name, email and message, checked before sending
+    - "Include this chat, so he sees what you asked" (on by default when there is a chat), which attaches the transcript
+    - Cancel and "Send to Ayush"
+  - On success a green "Message sent" card thanks the visitor and says Ayush will reply to their email, usually within 24 hours. It stays in the thread but is never sent to the model.
+  - On failure the form shows the error, "Try again", and a link to send the same message from the visitor's email app.
+- **Behaviour:**
+  - Answers stream from `/api/chat`, a Vercel Edge function that calls Gemini with the server-only `GEMINI_API_KEY`.
+  - The bot answers only from `api/_lib/knowledge.ts`, and replies in the visitor's language.
+  - The conversation is kept in sessionStorage. Esc closes the panel, and the reset button clears the chat.
+- **Model chain:** Gemini 3.8 Flash, then 3.6 Flash, then Helium, then 3.5 Flash Lite. On the free tier these allow about 20, 20, 20 and 500 requests a day. When a model runs out of quota or is overloaded, the next one answers. A model whose quota is spent is skipped until Google resets it, and one that is overloaded or slow to start is skipped for three minutes. Set `GEMINI_MODELS` to change the order.
+- **Rate limits** (`api/_lib/rateLimit.ts`):
+  - Per visitor IP: 6 a minute, 30 an hour, 60 a day. Across the whole site: 540 a day, reset at midnight Pacific along with Google's quota.
+  - Over a limit, the server returns 429 with a Retry-After header, and the chat shows a friendly message.
+  - Each limit can be changed with an env var: `CHAT_LIMIT_PER_MINUTE`, `CHAT_LIMIT_PER_HOUR`, `CHAT_LIMIT_PER_DAY`, `CHAT_LIMIT_SITE_PER_DAY`.
+  - With `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` set (or `KV_REST_API_URL` and `KV_REST_API_TOKEN`, the names Vercel's Upstash integration adds), counts are shared by every Edge instance. Without them, each instance counts in its own memory.
+- **Keep in sync:** when portfolio content changes, update `api/_lib/knowledge.ts`.

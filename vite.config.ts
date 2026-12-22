@@ -1,27 +1,74 @@
 import path from "path"
-import { defineConfig } from 'vite'
+import { defineConfig, loadEnv, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 
-export default defineConfig({
-  plugins: [react()],
-  build: {
-    // three.js alone is ~500 kB minified (one library, loaded on its own).
-    chunkSizeWarningLimit: 560,
-    rollupOptions: {
-      output: {
-        // Big libraries in their own files: they change less often than the
-        // site's code, so browsers keep them cached between deploys.
-        manualChunks: {
-          three: ['three'],
-          motion: ['framer-motion'],
-          react: ['react', 'react-dom'],
+// In dev, serve the Vercel functions in /api (only /api/chat for now) from
+// the Vite server, so the portfolio assistant works with `npm run dev`.
+// Server-only secrets (GEMINI_API_KEY) come from .env into process.env here
+// and are never exposed to the browser bundle.
+const devApi = (): Plugin => ({
+  name: 'dev-api',
+  apply: 'serve',
+  configureServer(server) {
+    server.middlewares.use('/api/chat', async (req, res) => {
+      try {
+        const chunks: Buffer[] = [];
+        for await (const chunk of req) chunks.push(chunk as Buffer);
+        const request = new Request(`http://localhost${req.originalUrl ?? '/api/chat'}`, {
+          method: req.method,
+          headers: {
+            'content-type': req.headers['content-type'] ?? 'application/json',
+            'x-forwarded-for': req.socket.remoteAddress ?? 'local',
+          },
+          body: req.method === 'POST' ? Buffer.concat(chunks) : undefined,
+        });
+        const mod = await server.ssrLoadModule('/api/chat.ts');
+        const response: Response = await mod.default(request);
+        res.statusCode = response.status;
+        response.headers.forEach((value, key) => res.setHeader(key, value));
+        if (!response.body) return res.end();
+        const reader = response.body.getReader();
+        for (;;) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          res.write(value);
+        }
+        res.end();
+      } catch (error) {
+        server.config.logger.error(`[dev-api] ${String(error)}`);
+        res.statusCode = 500;
+        res.end('Dev API error');
+      }
+    });
+  },
+});
+
+export default defineConfig(({ mode }) => {
+  const env = loadEnv(mode, process.cwd(), '');
+  for (const key of Object.keys(env).filter((k) => /^(GEMINI_|CHAT_LIMIT_|UPSTASH_REDIS_REST_|KV_REST_API_(URL|TOKEN)$)/.test(k))) {
+    if (env[key] && !process.env[key]) process.env[key] = env[key];
+  }
+  return {
+    plugins: [react(), devApi()],
+    build: {
+      // three.js alone is ~500 kB minified (one library, loaded on its own).
+      chunkSizeWarningLimit: 560,
+      rollupOptions: {
+        output: {
+          // Big libraries in their own files: they change less often than the
+          // site's code, so browsers keep them cached between deploys.
+          manualChunks: {
+            three: ['three'],
+            motion: ['framer-motion'],
+            react: ['react', 'react-dom'],
+          },
         },
       },
     },
-  },
-  resolve: {
-    alias: {
-      "@": path.resolve(__dirname, "./src"),
+    resolve: {
+      alias: {
+        "@": path.resolve(__dirname, "./src"),
+      },
     },
-  },
+  };
 })
