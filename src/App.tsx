@@ -94,17 +94,15 @@ function App() {
   const changeTheme = (dark: boolean) => {
     // Only an explicit choice is remembered.
     try { localStorage.setItem(THEME_KEY, dark ? 'dark' : 'light'); } catch { /* private mode */ }
-    setSwitchDark(dark);
     runThemeTransition(() => {
       applyThemeClass(dark);
       flushSync(() => setIsDark(dark));
     }, dark);
   };
 
-  // The switch flips at once (so its own animation plays with the press);
-  // the page follows when the curtain has covered it.
-  const [switchDark, setSwitchDark] = useState(isDark);
-  useEffect(() => setSwitchDark(isDark), [isDark]);
+  // The switch follows the page, not the press: it flips when the curtain has
+  // covered the page, and its sky plays the sun-to-moon once the waves have
+  // cleared (ThemeToggle), so the change is seen rather than hidden under them.
 
   // Eased wheel scrolling for the whole page (see src/lib/smoothScroll.ts)
   useEffect(() => startSmoothScroll(), []);
@@ -163,10 +161,10 @@ function App() {
         />
       )}
 
-      {/* Global Navbar with BB-8 Theme Switcher */}
+      {/* Global Navbar with the sky theme switch */}
       <Navbar
         onOpenCommandPalette={() => setCommandPaletteOpen(true)}
-        isDark={switchDark}
+        isDark={isDark}
         onToggleTheme={changeTheme}
       />
 

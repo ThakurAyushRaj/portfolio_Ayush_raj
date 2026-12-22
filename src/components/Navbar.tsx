@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { ArrowUpRight, Code2, Briefcase, Sparkles, Mail, Download, Search, GraduationCap } from 'lucide-react';
-import { BB8Toggle } from '@/components/ui/BB8Toggle';
+import { ThemeToggle } from '@/components/ui/ThemeToggle';
 import { smoothScrollTo } from '@/lib/smoothScroll';
 import { SEARCH_SHORTCUT } from '@/lib/shortcut';
 import { BrandMark, BrandTile } from '@/components/ui/BrandMark';
@@ -284,9 +284,9 @@ export const Navbar: React.FC<NavbarProps> = ({
 
         {/* Right CTA Actions */}
         <div className="flex items-center gap-2 min-[400px]:gap-3">
-          {/* Theme switch: BB-8 (Uiverse by Galahhad) */}
+          {/* Theme switch: a small sky (sun by day, red crescent by night) */}
           <div className="flex items-center">
-            <BB8Toggle
+            <ThemeToggle
               isDark={isDark}
               onToggle={onToggleTheme || (() => {})}
               size="6px"
@@ -388,7 +388,7 @@ export const Navbar: React.FC<NavbarProps> = ({
           <div className="mnav__foot" style={{ '--i': mobileLinks.length } as React.CSSProperties}>
             <div className="mnav__theme">
               <span>{isDark ? 'Dark mode' : 'Light mode'}</span>
-              <BB8Toggle
+              <ThemeToggle
                 isDark={isDark}
                 onToggle={onToggleTheme || (() => {})}
                 size="5px"

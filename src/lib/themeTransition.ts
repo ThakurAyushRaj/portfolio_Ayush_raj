@@ -40,6 +40,10 @@ const CLOUD_SVG =
   '<svg viewBox="0 0 64 40"><path fill="currentColor" d="M18 38h32a12 12 0 0 0 1-24A17 17 0 0 0 19 12 13 13 0 0 0 18 38z"/></svg>';
 const CLOUDS = 9;
 
+/** Fired on document once the big sun or moon at the press has faded, so the
+ *  switch under it can play its own change in view (ui/ThemeToggle). */
+export const PRESS_CLEAR_EVENT = 'themeswitch:clear';
+
 let lastPress = { x: 0, y: 0, at: -Infinity };
 if (typeof window !== 'undefined') {
   window.addEventListener(
@@ -231,7 +235,7 @@ export const runThemeTransition = (apply: () => void, dark: boolean) => {
     { duration: IN_MS + OUT_MS, easing: 'cubic-bezier(0.2, 0.6, 0.3, 1)', fill: 'both' },
   );
 
-  glyph.animate(
+  const glyphRun = glyph.animate(
     [
       { transform: 'translate(-50%, -50%) scale(0.3) rotate(-90deg)', opacity: 0 },
       { transform: 'translate(-50%, -50%) scale(1.15) rotate(8deg)', opacity: 1, offset: 0.45 },
@@ -240,6 +244,7 @@ export const runThemeTransition = (apply: () => void, dark: boolean) => {
     ],
     { duration: IN_MS + OUT_MS * 0.6, easing: 'ease-out', fill: 'forwards' },
   );
+  glyphRun.finished.catch(() => undefined).then(() => document.dispatchEvent(new Event(PRESS_CLEAR_EVENT)));
 
   const rippleScale = (reach * 0.9) / 40; // ripples are 80px across
   ripples.forEach((node, i) => {
