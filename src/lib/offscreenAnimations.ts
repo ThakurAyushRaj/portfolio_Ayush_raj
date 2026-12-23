@@ -1,5 +1,4 @@
 import { cancelFrame, frame } from 'framer-motion';
-import { onViewportResize, onViewportScroll, viewport } from '@/lib/viewport';
 
 // Looping animations (creepy-eye blinks, pings, wave bars, the avatar ring...)
 // cost a style pass per element every frame, on the screen or not. Loops far
@@ -8,64 +7,88 @@ import { onViewportResize, onViewportScroll, viewport } from '@/lib/viewport';
 // quarter off each frame's main-thread work.
 //
 // Only loops are touched (iterations: Infinity), only by distance from the
-// screen, and every pause and play happens in one pass, so loops staggered
-// against each other (two eyes, three pings) keep their offsets. A loop kept
+// screen, and the loops of one element pause and play together. A loop kept
 // in step with real time (the clock's second hand) is marked data-realtime
 // and left running.
+//
+// The distance comes from an IntersectionObserver, never from reading boxes:
+// a box read inside an off-screen section (content-visibility: auto) makes
+// the browser lay that whole section out on the spot, and right after a
+// theme switch that cost a slow laptop most of a second.
 
-// How far beyond the screen, above and below, loops keep running (screens).
-const MARGIN = 1;
-// Checked at most this often while scrolling, once more after it stops, and
-// now and then anyway for loops that started since.
-const SCROLL_CHECK_MS = 100;
-const IDLE_CHECK_MS = 1500;
+// How far beyond the screen, above and below, loops keep running: one screen.
+const ROOT_MARGIN = '100% 0px 100% 0px';
+// How often the page is searched for loops that started since.
+const COLLECT_MS = 1500;
 
 export function startOffscreenAnimations(): () => void {
-  if (typeof document.getAnimations !== 'function') return () => {};
+  if (typeof document.getAnimations !== 'function' || typeof IntersectionObserver === 'undefined') {
+    return () => {};
+  }
+  // The loops running on each observed element, and whether it is near.
+  const loops = new Map<Element, Animation[]>();
+  const near = new Map<Element, boolean>();
   const paused = new Set<Animation>();
-  let lastCheck = 0;
-  let trailing = 0;
 
-  // In framer-motion's read step, so the rects come from the frame's layout.
-  const check = () => {
-    lastCheck = performance.now();
-    const top = -viewport.height * MARGIN;
-    const bottom = viewport.height * (1 + MARGIN);
-    for (const animation of document.getAnimations()) {
-      const effect = animation.effect;
-      if (!(effect instanceof KeyframeEffect) || !effect.target) continue;
-      if (effect.getTiming().iterations !== Infinity) continue;
-      if (effect.target.closest('[data-realtime]')) continue;
-      const rect = effect.target.getBoundingClientRect();
-      const near = rect.bottom >= top && rect.top <= bottom;
-      if (near) {
+  const apply = (target: Element) => {
+    const isNear = near.get(target) ?? true;
+    for (const animation of loops.get(target) ?? []) {
+      if (isNear) {
         if (paused.delete(animation) && animation.playState === 'paused') animation.play();
       } else if (animation.playState === 'running') {
         animation.pause();
         paused.add(animation);
       }
     }
+  };
+
+  const observer = new IntersectionObserver(
+    (entries) => {
+      for (const entry of entries) {
+        near.set(entry.target, entry.isIntersecting);
+        apply(entry.target);
+      }
+    },
+    { rootMargin: ROOT_MARGIN },
+  );
+
+  // In framer-motion's read step, where the page's style is normally clean.
+  const collect = () => {
+    const found = new Map<Element, Animation[]>();
+    for (const animation of document.getAnimations()) {
+      const effect = animation.effect;
+      if (!(effect instanceof KeyframeEffect) || !effect.target) continue;
+      if (effect.getTiming().iterations !== Infinity) continue;
+      const target = effect.target;
+      if (target.closest('[data-realtime]')) continue;
+      const list = found.get(target);
+      if (list) list.push(animation);
+      else found.set(target, [animation]);
+    }
+    for (const target of loops.keys()) {
+      if (found.has(target)) continue;
+      observer.unobserve(target);
+      near.delete(target);
+    }
+    for (const target of found.keys()) if (!loops.has(target)) observer.observe(target);
+    loops.clear();
+    found.forEach((list, target) => loops.set(target, list));
+    // A loop that started on an element already known to be far away.
+    near.forEach((isNear, target) => {
+      if (!isNear) apply(target);
+    });
     // Forget loops that were cancelled or replaced meanwhile.
     for (const animation of paused) if (animation.playState !== 'paused') paused.delete(animation);
   };
-  const schedule = () => frame.read(check);
+  const schedule = () => frame.read(collect);
 
-  const onScroll = () => {
-    if (performance.now() - lastCheck >= SCROLL_CHECK_MS) schedule();
-    window.clearTimeout(trailing);
-    trailing = window.setTimeout(schedule, SCROLL_CHECK_MS);
-  };
-  const offScroll = onViewportScroll(onScroll);
-  const offResize = onViewportResize(schedule);
-  const idle = window.setInterval(schedule, IDLE_CHECK_MS);
+  const timer = window.setInterval(schedule, COLLECT_MS);
   schedule();
 
   return () => {
-    offScroll();
-    offResize();
-    window.clearInterval(idle);
-    window.clearTimeout(trailing);
-    cancelFrame(check);
+    window.clearInterval(timer);
+    cancelFrame(collect);
+    observer.disconnect();
     for (const animation of paused) if (animation.playState === 'paused') animation.play();
     paused.clear();
   };

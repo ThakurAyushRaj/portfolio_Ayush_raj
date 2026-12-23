@@ -16,12 +16,25 @@ export const config = { runtime: 'edge' };
 // (~20 each for the Flash models and Helium, 500 for Flash Lite), so the best models answer
 // first and the next one takes over once a quota runs out, or when a model
 // is overloaded. GEMINI_MODELS (comma-separated) overrides the order.
-// Flash models run with thinking off for quick, complete answers; Lite
-// rejects that setting, so it keeps its own default.
 const MODELS = (process.env.GEMINI_MODELS || 'gemini-3.8-flash,gemini-3.6-flash,gemini-helium,gemini-3.5-flash-lite')
   .split(',')
   .map((m) => m.trim())
   .filter(Boolean);
+
+// Gemini 3 models always think a little, and their thinking counts against
+// maxOutputTokens: with too little room a reply stops mid-sentence. So each
+// model thinks as little as it allows (3.8 Flash's lowest level is "low"; the
+// other Flash models, Lite included, go down to "minimal"), and the cap
+// leaves room for that thinking. The cap only stops a runaway: the system
+// prompt keeps replies to a few sentences. 2.5 models still take the older
+// thinkingBudget setting; any other model keeps its own default.
+const MAX_OUTPUT_TOKENS = 4096;
+const thinkingFor = (model: string) => {
+  if (model.startsWith('gemini-2.5-flash')) return { thinkingBudget: 0 };
+  if (model.startsWith('gemini-3.8-flash')) return { thinkingLevel: 'low' };
+  if (/^gemini-3(\.\d+)?-flash/.test(model)) return { thinkingLevel: 'minimal' };
+  return undefined;
+};
 // How long to wait for a model to start answering before moving on (the
 // last model in line gets longer). Once it starts streaming, the reply is
 // never cut off.
@@ -113,8 +126,8 @@ export default async function handler(req: Request): Promise<Response> {
         contents,
         generationConfig: {
           temperature: 0.4,
-          maxOutputTokens: 900,
-          ...(model.includes('lite') ? {} : { thinkingConfig: { thinkingBudget: 0 } }),
+          maxOutputTokens: MAX_OUTPUT_TOKENS,
+          ...(thinkingFor(model) ? { thinkingConfig: thinkingFor(model) } : {}),
         },
       }),
     }).catch((error) => {
@@ -162,33 +175,47 @@ export default async function handler(req: Request): Promise<Response> {
   const encoder = new TextEncoder();
   let buffer = '';
   let sentText = false;
+  let finishReason = '';
+  let usage: Record<string, unknown> | undefined;
+  const readLine = (line: string, controller: TransformStreamDefaultController<Uint8Array>) => {
+    if (!line.startsWith('data:')) return;
+    try {
+      const data = JSON.parse(line.slice(5));
+      const candidate = data?.candidates?.[0];
+      if (candidate?.finishReason) finishReason = candidate.finishReason;
+      if (data?.usageMetadata) usage = data.usageMetadata;
+      const parts: { text?: string; thought?: boolean }[] = candidate?.content?.parts ?? [];
+      const text = parts
+        .filter((p) => !p.thought)
+        .map((p) => p.text ?? '')
+        .join('');
+      if (text) {
+        sentText = true;
+        controller.enqueue(encoder.encode(text));
+      }
+    } catch {
+      // a partial or keep-alive line: skip it
+    }
+  };
   const stream = upstream.body.pipeThrough(
     new TransformStream<Uint8Array, Uint8Array>({
       transform(chunk, controller) {
         buffer += decoder.decode(chunk, { stream: true });
         const lines = buffer.split('\n');
         buffer = lines.pop() ?? '';
-        for (const line of lines) {
-          if (!line.startsWith('data:')) continue;
-          try {
-            const data = JSON.parse(line.slice(5));
-            const parts: { text?: string; thought?: boolean }[] = data?.candidates?.[0]?.content?.parts ?? [];
-            const text = parts
-              .filter((p) => !p.thought)
-              .map((p) => p.text ?? '')
-              .join('');
-            if (text) {
-              sentText = true;
-              controller.enqueue(encoder.encode(text));
-            }
-          } catch {
-            // a partial or keep-alive line: skip it
-          }
-        }
+        for (const line of lines) readLine(line, controller);
       },
       flush(controller) {
+        // The last event, if the stream ended without a newline after it.
+        buffer += decoder.decode();
+        if (buffer) readLine(buffer, controller);
+        if (finishReason && finishReason !== 'STOP') {
+          console.error('[chat] reply ended early', usedModel, finishReason, JSON.stringify(usage ?? {}));
+        }
         // A model can spend its whole budget thinking and return no text.
         if (!sentText) controller.enqueue(encoder.encode("Sorry, I couldn't put an answer together. Please ask again."));
+        // Cut off by the length cap: show that the answer stops there.
+        else if (finishReason === 'MAX_TOKENS') controller.enqueue(encoder.encode(' …'));
       },
     }),
   );

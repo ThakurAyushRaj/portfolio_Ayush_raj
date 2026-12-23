@@ -468,6 +468,9 @@ export const AssistantBot: React.FC<{ hidden?: boolean }> = ({ hidden = false })
           reply += decoder.decode(value, { stream: true });
           setReply(reply);
         }
+        // Any bytes of a character split across the last two chunks.
+        const tail = decoder.decode();
+        if (tail) setReply((reply += tail));
         if (!reply.trim()) throw new Error('No answer came back. Please try again.');
       } catch (error) {
         if (controller.signal.aborted) return;

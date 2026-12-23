@@ -1070,7 +1070,10 @@ body.sculpture-hover {
 .theme-glyph .tg-rays { transform-origin: 32px 32px; animation: tg-spin 3s linear infinite; }
 @keyframes tg-spin { to { transform: rotate(90deg); } }
 
-/* While the theme flips under the curtain, nothing tweens its colours. */
+/* While the theme flips under the curtain, nothing tweens its colours. <html>
+   itself too: html.light transitions its colour, which every element inherits,
+   so tweening it restyled the whole page every frame of the second wave. */
+html.theme-switching,
 html.theme-switching :not(.tt, .tt *),
 html.theme-switching :not(.tt *)::before,
 html.theme-switching :not(.tt *)::after { transition: none !important; }

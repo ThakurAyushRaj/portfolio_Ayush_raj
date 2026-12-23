@@ -9,7 +9,7 @@
  * "Theme switch (sky)". The whole switch is drawn in em, so `size` scales it.
  */
 import React, { useEffect, useId, useRef, useState } from 'react';
-import { PRESS_CLEAR_EVENT } from '@/lib/themeTransition';
+import { isThemeSwitching, PRESS_CLEAR_EVENT, SWITCH_DONE_EVENT } from '@/lib/themeTransition';
 
 interface ThemeToggleProps {
   isDark: boolean;
@@ -46,20 +46,16 @@ export const ThemeToggle: React.FC<ThemeToggleProps> = ({ isDark, onToggle, size
   const [night, setNight] = useState(isDark);
   useEffect(() => {
     if (night === isDark) return;
-    const root = document.documentElement;
-    if (!root.classList.contains('theme-switching')) {
+    if (!isThemeSwitching()) {
       setNight(isDark);
       return;
     }
     const show = () => setNight(isDark);
-    const watch = new MutationObserver(() => {
-      if (!root.classList.contains('theme-switching')) show();
-    });
-    watch.observe(root, { attributes: true, attributeFilter: ['class'] });
     document.addEventListener(PRESS_CLEAR_EVENT, show);
+    document.addEventListener(SWITCH_DONE_EVENT, show);
     return () => {
-      watch.disconnect();
       document.removeEventListener(PRESS_CLEAR_EVENT, show);
+      document.removeEventListener(SWITCH_DONE_EVENT, show);
     };
   }, [isDark, night]);
 

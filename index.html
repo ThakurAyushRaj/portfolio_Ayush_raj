@@ -17,22 +17,24 @@
     <link rel="preload" href="/models/RobotExpressive.glb" as="fetch" crossorigin />
 
     <meta name="color-scheme" content="dark light" />
-    <meta name="theme-color" content="#101010" media="(prefers-color-scheme: dark)" />
-    <meta name="theme-color" content="#f5f4f0" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#f5f4f0" />
 
     <!-- Apply the theme before the app loads, so the page never flashes the
          wrong background ahead of the splash screen. A saved choice wins;
-         on a first visit the page follows the system theme. -->
+         otherwise the page opens in light mode, whatever the system theme.
+         The browser bar colour (theme-color) follows the page, not the system. -->
     <script>
-      try {
-        var theme = localStorage.getItem('portfolio-theme');
-        if (theme !== 'light' && theme !== 'dark') {
-          theme = window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
-        }
+      (function () {
+        var theme = 'light';
+        try {
+          var saved = localStorage.getItem('portfolio-theme');
+          if (saved === 'light' || saved === 'dark') theme = saved;
+        } catch (e) {}
         document.documentElement.classList.add(theme);
-      } catch (e) {
-        document.documentElement.classList.add('dark');
-      }
+        if (theme === 'dark') {
+          document.querySelector('meta[name="theme-color"]').setAttribute('content', '#101010');
+        }
+      })();
     </script>
   </head>
   <body class="bg-fam-bg text-fam-text antialiased">

@@ -43,6 +43,8 @@ const CLOUDS = 9;
 /** Fired on document once the big sun or moon at the press has faded, so the
  *  switch under it can play its own change in view (ui/ThemeToggle). */
 export const PRESS_CLEAR_EVENT = 'themeswitch:clear';
+/** Fired on document when both waves are over. */
+export const SWITCH_DONE_EVENT = 'themeswitch:done';
 
 let lastPress = { x: 0, y: 0, at: -Infinity };
 if (typeof window !== 'undefined') {
@@ -87,6 +89,9 @@ let phase: 'idle' | 'in' | 'out' = 'idle';
 // and then runs a fresh pair of waves.
 let latestApply: (() => void) | null = null;
 let queued: { apply: () => void; dark: boolean } | null = null;
+
+/** Whether the waves are running (the theme has not finished changing). */
+export const isThemeSwitching = () => phase !== 'idle';
 
 /**
  * Switches the theme between the two waves. `apply` updates the DOM to the
@@ -178,6 +183,7 @@ export const runThemeTransition = (apply: () => void, dark: boolean) => {
 
   const finish = () => {
     document.documentElement.classList.remove('theme-switching');
+    document.dispatchEvent(new Event(SWITCH_DONE_EVENT));
     curtain.remove();
     ringIn.remove();
     ringOut.remove();
@@ -290,7 +296,14 @@ export const runThemeTransition = (apply: () => void, dark: boolean) => {
       latestApply = null;
       phase = 'out';
       // Give the new theme a frame to paint under the curtain, then open it.
-      requestAnimationFrame(() => {
+      // Two frames, not one: this runs in a frame's animation step, so a
+      // single requestAnimationFrame would still land before that frame's
+      // style pass, and the flip and the line below would be styled together.
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        // Transitions come back on while the curtain still covers the page.
+        // The colours have already changed, so none of them starts, and the
+        // page is restyled once here, unseen, not as the second wave ends.
+        document.documentElement.classList.remove('theme-switching');
         // --------------------------------------------------------- wave out
         const open = waves
           ? curtain.animate({ '--tc-h': ['0px', `${full}px`] } as PropertyIndexedKeyframes, {
@@ -310,6 +323,6 @@ export const runThemeTransition = (apply: () => void, dark: boolean) => {
           );
         }
         open.finished.catch(() => undefined).then(finish);
-      });
+      }));
     });
 };

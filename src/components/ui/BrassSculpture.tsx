@@ -658,7 +658,14 @@ const startSculpture = (host: HTMLElement) => {
     material.blending = theme.blending;
   };
   applyTheme();
+  // Classes on <html> change all the time: Lenis marks every scroll's start
+  // and end, and the theme curtain and the reveals add their own. Only a real
+  // switch between light and dark recolours the figure and ripples through it;
+  // anything else would send a ripple at random, on a still page too.
+  let shownLight = isLight();
   const themeObserver = new MutationObserver(() => {
+    if (isLight() === shownLight) return;
+    shownLight = isLight();
     applyTheme();
     if (isLight() !== portraitInk) {
       portraitInk = isLight();
@@ -827,6 +834,8 @@ const startSculpture = (host: HTMLElement) => {
   let lastX = restX();
   let mouseStrength = 0;
   let lastSettled = -1;
+  // Whether the first figure has formed (and rippled) since the page loaded.
+  let formed = false;
 
   const showPair = (from: number, to: number) => {
     if (from === shownFrom && to === shownTo) return;
@@ -966,6 +975,12 @@ const startSculpture = (host: HTMLElement) => {
       // In step with the splash's load progress; complete once it opens.
       const goal = glideStart >= 0 ? 1 : appSignals.loadProgress;
       uniforms.uReveal.value = damp(uniforms.uReveal.value, goal, glideStart >= 0 ? 5 : 3.5, dt);
+    }
+    // The first figure ripples once as it forms: the dust has all arrived and,
+    // after the splash, the portrait has glided into place.
+    if (!formed && introMix === 0 && uniforms.uReveal.value > 0.98) {
+      formed = true;
+      if (!reduceMotion) pulse(0.8);
     }
     pulseAge += dt;
     uniforms.uPulse.value = pulseGain * Math.exp(-pulseAge * 1.4) * (pulseAge < 4 ? 1 : 0);

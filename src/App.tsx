@@ -1,4 +1,4 @@
-import { useState, useEffect, lazy, Suspense } from 'react';
+import { useState, useEffect, lazy, memo, Suspense } from 'react';
 import { flushSync } from 'react-dom';
 import { MotionConfig } from 'framer-motion';
 import { Navbar } from '@/components/Navbar';
@@ -42,6 +42,66 @@ const showFluidCursor =
   !window.matchMedia('(prefers-reduced-motion: reduce)').matches &&
   window.matchMedia('(any-pointer: fine)').matches;
 
+// Kept out of App's renders. The page never reads the theme in JavaScript:
+// its colours follow the class on <html>. So switching the theme, or opening
+// the command palette, re-renders the navbar and leaves every section alone.
+// The project, skill and contact lists animate their layout with
+// framer-motion, and each re-render made them all measure themselves in the
+// middle of the theme switch: on a slow laptop that froze it for a second.
+const Backdrop = memo(function Backdrop() {
+  return (
+    <>
+      {/* The splash screen's dot grid stays behind the hero after it opens */}
+      <PageGrid />
+
+      {/* Particle sculpture (ink & signal) that changes shape with each section */}
+      <Suspense fallback={null}>
+        <BrassSculpture />
+      </Suspense>
+
+      {/* React Bits: Optimized Hardware-Accelerated Fluid Splash Cursor */}
+      {showFluidCursor && (
+        <SplashCursor
+          SIM_RESOLUTION={64}
+          DYE_RESOLUTION={512}
+          PRESSURE_ITERATIONS={10}
+          DENSITY_DISSIPATION={3.5}
+          VELOCITY_DISSIPATION={2}
+        />
+      )}
+    </>
+  );
+});
+
+const PageContent = memo(function PageContent() {
+  return (
+    <>
+      {/* Main Page Layout Container */}
+      <main id="main" tabIndex={-1} className="max-w-7xl mx-auto px-4 md:px-6 relative z-10 focus:outline-none">
+        <Hero />
+        <TechMarquee />
+        {/* One signal line runs through Experience, Projects and Skills */}
+        <ScrollConnector stops={CONNECTOR_STOPS}>
+          <Experience />
+          <Projects />
+          <Skills />
+        </ScrollConnector>
+        <Education />
+        <Contact />
+      </main>
+
+      {/* Footer */}
+      <Footer />
+
+      {/* The splash dial lands here and becomes the scroll gauge */}
+      <ScrollDial />
+    </>
+  );
+});
+
+const Assistant = memo(AssistantBot);
+const Tooltips = memo(TooltipLayer);
+
 // Kept outside App so the connector measures once, not on every render.
 const CONNECTOR_STOPS = [
   { id: 'experience', label: 'Experience' },
@@ -50,15 +110,20 @@ const CONNECTOR_STOPS = [
 ];
 
 const THEME_KEY = 'portfolio-theme';
-const systemDark = () => !window.matchMedia('(prefers-color-scheme: light)').matches;
 const savedTheme = () => {
   try { return localStorage.getItem(THEME_KEY); } catch { return null; }
 };
+// The page background in each theme, for the browser's own bar.
+const THEME_COLOR = { dark: '#101010', light: '#f5f4f0' };
 
 const applyThemeClass = (dark: boolean) => {
   const root = document.documentElement;
   root.classList.toggle('dark', dark);
   root.classList.toggle('light', !dark);
+  // The mobile address bar (and Safari's tab tint) matches the page's theme.
+  document
+    .querySelector('meta[name="theme-color"]')
+    ?.setAttribute('content', dark ? THEME_COLOR.dark : THEME_COLOR.light);
 };
 
 function App() {
@@ -69,26 +134,14 @@ function App() {
   useEffect(() => {
     if (commandPaletteOpen) setPaletteMounted(true);
   }, [commandPaletteOpen]);
-  // A saved choice wins; on a first visit the page follows the system theme.
-  const [isDark, setIsDark] = useState<boolean>(() => {
-    const saved = savedTheme();
-    return saved !== null ? saved === 'dark' : systemDark();
-  });
+  // A saved choice wins; otherwise the page opens in light mode, whatever
+  // the system theme (index.html applies the same rule before the app loads).
+  const [isDark, setIsDark] = useState<boolean>(() => savedTheme() === 'dark');
 
   // Sync theme class on <html> element
   useEffect(() => {
     applyThemeClass(isDark);
   }, [isDark]);
-
-  // Until the visitor picks a theme, follow the system when it changes.
-  useEffect(() => {
-    const mq = window.matchMedia('(prefers-color-scheme: light)');
-    const onChange = () => {
-      if (savedTheme() === null) setIsDark(!mq.matches);
-    };
-    mq.addEventListener('change', onChange);
-    return () => mq.removeEventListener('change', onChange);
-  }, []);
 
   // The theme changes under the curtain in one go: the class is applied
   // directly and React renders synchronously, so no half-switched frame shows.
@@ -144,24 +197,7 @@ function App() {
       {/* The splash tracks real loading and plays its own exit, then removes itself. */}
       {!appLoaded && <SplashScreen isDark={isDark} onFinish={() => setAppLoaded(true)} />}
 
-      {/* The splash screen's dot grid stays behind the hero after it opens */}
-      <PageGrid />
-
-      {/* Particle sculpture (ink & signal) that changes shape with each section */}
-      <Suspense fallback={null}>
-        <BrassSculpture />
-      </Suspense>
-
-      {/* React Bits: Optimized Hardware-Accelerated Fluid Splash Cursor */}
-      {showFluidCursor && (
-        <SplashCursor
-          SIM_RESOLUTION={64}
-          DYE_RESOLUTION={512}
-          PRESSURE_ITERATIONS={10}
-          DENSITY_DISSIPATION={3.5}
-          VELOCITY_DISSIPATION={2}
-        />
-      )}
+      <Backdrop />
 
       {/* Global Navbar with the sky theme switch */}
       <Navbar
@@ -170,29 +206,11 @@ function App() {
         onToggleTheme={changeTheme}
       />
 
-      {/* Main Page Layout Container */}
-      <main id="main" tabIndex={-1} className="max-w-7xl mx-auto px-4 md:px-6 relative z-10 focus:outline-none">
-        <Hero />
-        <TechMarquee />
-        {/* One signal line runs through Experience, Projects and Skills */}
-        <ScrollConnector stops={CONNECTOR_STOPS}>
-          <Experience />
-          <Projects />
-          <Skills />
-        </ScrollConnector>
-        <Education />
-        <Contact />
-      </main>
-
-      {/* Footer */}
-      <Footer />
-
-      {/* The splash dial lands here and becomes the scroll gauge */}
-      <ScrollDial />
+      <PageContent />
 
       {/* Portfolio assistant (Gemini via /api/chat), shown once the splash is gone */}
-      <AssistantBot hidden={!appLoaded} />
-      <TooltipLayer />
+      <Assistant hidden={!appLoaded} />
+      <Tooltips />
 
       {/* Global Command Palette Modal */}
       {paletteMounted && (
