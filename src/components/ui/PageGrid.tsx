@@ -1,4 +1,6 @@
 import React, { useEffect, useRef } from 'react';
+import { cancelFrame, frame } from 'framer-motion';
+import { onViewportResize, onViewportScroll, viewport } from '@/lib/viewport';
 
 // The splash screen's instrument grid, drawn again behind the page at exactly
 // the same place. When the splash opens, its own grid gives way to this one,
@@ -10,29 +12,26 @@ export const PageGrid: React.FC = () => {
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
-    let frame = 0;
     let shown = -1;
 
+    // Written in framer-motion's render step, from the shared scroll position.
     const update = () => {
-      frame = 0;
-      const opacity = Math.max(0, 1 - window.scrollY / (window.innerHeight * 0.75));
+      const opacity = Math.max(0, 1 - viewport.scrollY / (viewport.height * 0.75));
       const rounded = Math.round(opacity * 100) / 100;
       if (rounded === shown) return;
       shown = rounded;
       el.style.opacity = String(rounded);
       el.style.visibility = rounded === 0 ? 'hidden' : '';
     };
-    const schedule = () => {
-      if (!frame) frame = requestAnimationFrame(update);
-    };
+    const schedule = () => frame.render(update);
 
     update();
-    window.addEventListener('scroll', schedule, { passive: true });
-    window.addEventListener('resize', schedule);
+    const offScroll = onViewportScroll(schedule);
+    const offResize = onViewportResize(schedule);
     return () => {
-      cancelAnimationFrame(frame);
-      window.removeEventListener('scroll', schedule);
-      window.removeEventListener('resize', schedule);
+      cancelFrame(update);
+      offScroll();
+      offResize();
     };
   }, []);
 

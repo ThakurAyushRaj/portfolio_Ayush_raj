@@ -1,6 +1,10 @@
 import React, { useEffect, useRef } from 'react';
 import * as THREE from 'three';
+import { cancelFrame, frame } from 'framer-motion';
 import { appSignals } from '@/lib/appSignals';
+import { createFrameDivider } from '@/lib/frameDivider';
+import { frameTime } from '@/lib/frameTime';
+import { viewport } from '@/lib/viewport';
 import { PORTRAIT_POINTS } from '@/components/ui/portraitPoints';
 
 /*
@@ -735,7 +739,19 @@ const startSculpture = (host: HTMLElement) => {
   };
 
   let resizeFrame = 0;
+  // Phones resize the window while scrolling, as the address bar slides away
+  // and back. Laying out again then would change the figure's size mid-scroll
+  // and reallocate its canvas, a visible hitch; only a width change (rotation)
+  // or a big height change (keyboard, split view) lays it out again there.
+  const touchOnly = !window.matchMedia('(any-pointer: fine)').matches;
+  let laidOutW = window.innerWidth;
+  let laidOutH = window.innerHeight;
   const onResize = () => {
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    if (touchOnly && w === laidOutW && Math.abs(h - laidOutH) < 160) return;
+    laidOutW = w;
+    laidOutH = h;
     cancelAnimationFrame(resizeFrame);
     resizeFrame = requestAnimationFrame(layout);
   };
@@ -783,16 +799,21 @@ const startSculpture = (host: HTMLElement) => {
   window.addEventListener('click', onClick);
 
   // ------------------------------------------------------------ loop
-  // Seconds since start, advanced by the (clamped) frame time.
+  // Seconds since start, advanced by the (clamped) frame time: the frame's
+  // own time (see frameTime), so the figure turns in even steps.
   let time = 0;
-  let lastFrame = performance.now();
+  let lastFrame = 0;
   // Without the splash, the dust gathers on a timer.
   const revealStart = introMix > 0 ? -1 : REVEAL_DELAY;
   const offReveal = appSignals.on('splash-reveal', () => {
     if (introMix > 0) glideStart = time;
   });
 
-  let frame = 0;
+  // The figure moves every frame, but its particles are drawn about 60 times
+  // a second at most (see frameDivider): on a 120 Hz screen drawing every
+  // frame cost twice the GPU work for no visible gain.
+  const drawThisFrame = createFrameDivider();
+  let lastTransform = '';
   let shownFrom = -1;
   let shownTo = -1;
   let stage = stageAt(window.scrollY);
@@ -828,15 +849,16 @@ const startSculpture = (host: HTMLElement) => {
     toAttr.needsUpdate = true;
   };
 
-  const tick = () => {
-    frame = requestAnimationFrame(tick);
-    const now = performance.now();
-    const dt = Math.min((now - lastFrame) / 1000, 0.05);
+  const tick = ({ timestamp }: { timestamp: number }) => {
+    const now = frameTime(timestamp);
+    const gap = lastFrame ? Math.max(0, now - lastFrame) : 0;
     lastFrame = now;
+    const draw = drawThisFrame(gap);
+    const dt = gap ? Math.min(gap / 1000, 0.05) : 1 / 60;
     time += dt;
     if (document.hidden || anchors.length === 0) return;
 
-    const scrollY = window.scrollY;
+    const scrollY = viewport.scrollY;
     const scrollDelta = scrollY - lastScrollY;
     lastScrollY = scrollY;
 
@@ -889,7 +911,11 @@ const startSculpture = (host: HTMLElement) => {
     }
     figureScale = lerp(1, intro.scale, introMix);
     canvasY = y;
-    canvas.style.transform = `translate3d(${left.toFixed(1)}px, ${y.toFixed(1)}px, 0)`;
+    const transform = `translate3d(${left.toFixed(1)}px, ${y.toFixed(1)}px, 0)`;
+    if (transform !== lastTransform) {
+      lastTransform = transform;
+      canvas.style.transform = transform;
+    }
 
     // Scroll speed streaks the particles; sliding sideways banks the figure.
     velocity = damp(velocity, clamp(scrollDelta / Math.max(dt, 1e-3) / 2600, -1, 1), 6, dt);
@@ -946,16 +972,18 @@ const startSculpture = (host: HTMLElement) => {
     uniforms.uPulseRadius.value = pulseAge * 2.2;
     uniforms.uTime.value = time;
 
-    renderer.render(scene, camera);
+    if (draw) renderer.render(scene, camera);
   };
 
   if (introMix > 0) showIntro();
   else showPair(0, 0);
-  frame = requestAnimationFrame(tick);
+  // In framer-motion's render step: after Lenis has moved the page and every
+  // read of the frame is done, so this write never forces a layout.
+  frame.render(tick, true);
   appSignals.emit('scene-settled');
 
   return () => {
-    cancelAnimationFrame(frame);
+    cancelFrame(tick);
     cancelAnimationFrame(resizeFrame);
     window.clearTimeout(measureTimer);
     offReveal();

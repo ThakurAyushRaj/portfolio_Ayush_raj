@@ -67,11 +67,17 @@ const FlowVisual: React.FC = () => {
         </span>
       ))}
       {!reduce && (
+        // The dot rides a full-width rail moved with translateX, so its left
+        // edge goes 12% -> 86% -> 12% of the row as before, on the GPU
+        // instead of a layout of the row every frame.
         <motion.span
-          className="absolute top-1/2 -mt-1 w-2 h-2 rounded-full bg-fam-accent shadow-[0_0_12px_rgba(var(--fam-accent-rgb),0.9)]"
-          animate={{ left: ['12%', '86%', '12%'] }}
+          className="absolute inset-x-0 top-1/2 h-0"
+          initial={{ transform: 'translateX(12%)' }}
+          animate={{ transform: ['translateX(12%)', 'translateX(86%)', 'translateX(12%)'] }}
           transition={{ duration: 3.2, repeat: Infinity, ease: 'easeInOut' }}
-        />
+        >
+          <span className="absolute left-0 -top-1 w-2 h-2 rounded-full bg-fam-accent shadow-[0_0_12px_rgba(var(--fam-accent-rgb),0.9)]" />
+        </motion.span>
       )}
     </div>
   );
@@ -87,9 +93,9 @@ const WaveVisual: React.FC = () => {
         <motion.span
           key={i}
           className="w-[4px] rounded-full bg-fam-accent origin-center"
-          style={{ height: 56, opacity: 0.45 + h * 0.55 }}
-          initial={{ scaleY: h }}
-          animate={reduce ? { scaleY: h } : { scaleY: [h, 0.15 + (1 - h) * 0.8, h] }}
+          // Transform strings (not scaleY) run as browser animations on the GPU.
+          style={{ height: 56, opacity: 0.45 + h * 0.55, transform: `scaleY(${h})` }}
+          animate={reduce ? undefined : { transform: [`scaleY(${h})`, `scaleY(${0.15 + (1 - h) * 0.8})`, `scaleY(${h})`] }}
           transition={{ duration: 1.1 + (i % 4) * 0.18, repeat: Infinity, ease: 'easeInOut', delay: i * 0.06 }}
         />
       ))}
@@ -152,8 +158,8 @@ const ExperienceEntry: React.FC<{ exp: ExperienceItem; index: number }> = ({ exp
               <p className="inline-flex items-center gap-2 rounded-full border border-fam-accent/40 px-2.5 py-1 text-[10px] uppercase tracking-[0.16em] text-fam-accent">
                 <motion.span
                   className="w-1.5 h-1.5 rounded-full bg-fam-accent"
-                  animate={{ scale: [1, 1.6, 1], opacity: [1, 0.4, 1] }}
-                  transition={{ duration: 1.8, repeat: Infinity }}
+                  animate={{ transform: ['scale(1)', 'scale(1.6)', 'scale(1)'], opacity: [1, 0.4, 1] }}
+                  transition={{ duration: 1.8, repeat: Infinity, ease: 'easeInOut' }}
                   aria-hidden="true"
                 />
                 Current

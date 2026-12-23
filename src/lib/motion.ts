@@ -10,6 +10,8 @@
 // Only transform and opacity animate, and pointer work is batched to one
 // update per frame, so scrolling stays at the display's frame rate.
 
+import { cancelFrame, frame } from 'framer-motion';
+
 const REVEAL_SELECTOR = '[data-reveal]';
 const SPOTLIGHT_SELECTOR = '.glass-panel, .edu-card';
 
@@ -52,17 +54,24 @@ function startReveals(): () => void {
 function startSpotlight(): () => void {
   if (reducedMotion() || !window.matchMedia('(any-pointer: fine)').matches) return () => {};
 
-  let frame = 0;
   let lastX = 0;
   let lastY = 0;
+  let mx = '';
+  let my = '';
   let card: HTMLElement | null = null;
 
-  const update = () => {
-    frame = 0;
+  // The card's box is read in framer-motion's read step and the light is
+  // written in its render step, so the pair never forces a layout mid-frame.
+  const write = () => {
+    card?.style.setProperty('--mx', mx);
+    card?.style.setProperty('--my', my);
+  };
+  const measure = () => {
     if (!card) return;
     const r = card.getBoundingClientRect();
-    card.style.setProperty('--mx', `${Math.round(lastX - r.left)}px`);
-    card.style.setProperty('--my', `${Math.round(lastY - r.top)}px`);
+    mx = `${Math.round(lastX - r.left)}px`;
+    my = `${Math.round(lastY - r.top)}px`;
+    frame.render(write);
   };
 
   const onMove = (event: PointerEvent) => {
@@ -76,7 +85,7 @@ function startSpotlight(): () => void {
     if (!card) return;
     lastX = event.clientX;
     lastY = event.clientY;
-    if (!frame) frame = requestAnimationFrame(update);
+    frame.read(measure);
   };
 
   const onLeave = () => {
@@ -87,7 +96,8 @@ function startSpotlight(): () => void {
   document.addEventListener('pointermove', onMove, { passive: true });
   document.documentElement.addEventListener('pointerleave', onLeave);
   return () => {
-    cancelAnimationFrame(frame);
+    cancelFrame(measure);
+    cancelFrame(write);
     document.removeEventListener('pointermove', onMove);
     document.documentElement.removeEventListener('pointerleave', onLeave);
   };

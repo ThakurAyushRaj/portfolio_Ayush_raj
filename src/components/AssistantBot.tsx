@@ -302,41 +302,44 @@ export const AssistantBot: React.FC<{ hidden?: boolean }> = ({ hidden = false })
   // its box never moves; it comes back once the page scrolls on, or on focus.
   useEffect(() => {
     if (open || hidden) return undefined;
-    let frame = 0;
-    let tucked = false;
-    const check = () => {
-      frame = 0;
-      const el = launcherRef.current;
-      const dock = el?.closest<HTMLElement>('.ai-dock');
-      if (!el || !dock) return;
+    const el = launcherRef.current;
+    const dock = el?.closest<HTMLElement>('.ai-dock');
+    if (!el || !dock || !('IntersectionObserver' in window)) return undefined;
+    // An observer whose root is shrunk to the launcher's box reports when a
+    // marked control enters or leaves it, so scrolling reads no layout at all.
+    // The box is measured again on resize and once the entrance has settled.
+    const covered = new Set<Element>();
+    let observer: IntersectionObserver | null = null;
+    const watch = () => {
+      observer?.disconnect();
+      covered.clear();
       const r = el.getBoundingClientRect();
-      let hit = false;
-      for (const a of document.querySelectorAll('[data-dial-avoid]')) {
-        const b = a.getBoundingClientRect();
-        if (b.width && b.left < r.right && b.right > r.left && b.top < r.bottom && b.bottom > r.top) {
-          hit = true;
-          break;
-        }
-      }
-      if (hit !== tucked) {
-        tucked = hit;
-        dock.classList.toggle('is-tucked', hit);
-      }
+      if (!r.width) return;
+      const vw = document.documentElement.clientWidth;
+      const vh = window.innerHeight;
+      const px = (n: number) => `${-Math.max(0, Math.round(n))}px`;
+      observer = new IntersectionObserver(
+        (entries) => {
+          for (const entry of entries) {
+            if (entry.intersectionRatio > 0) covered.add(entry.target);
+            else covered.delete(entry.target);
+          }
+          dock.classList.toggle('is-tucked', covered.size > 0);
+        },
+        // 0.001 also reports a control that first touched the edge moving in.
+        { rootMargin: `${px(r.top)} ${px(vw - r.right)} ${px(vh - r.bottom)} ${px(r.left)}`, threshold: [0, 0.001] },
+      );
+      document.querySelectorAll('[data-dial-avoid]').forEach((node) => observer?.observe(node));
     };
-    const kick = () => {
-      if (!frame) frame = requestAnimationFrame(check);
-    };
-    kick();
-    // The hero's buttons rise in after the splash; look again once they settle.
-    const late = window.setTimeout(kick, 1400);
-    window.addEventListener('scroll', kick, { passive: true });
-    window.addEventListener('resize', kick);
+    watch();
+    // The hero's buttons rise in after the splash; measure again once they settle.
+    const late = window.setTimeout(watch, 1400);
+    window.addEventListener('resize', watch);
     return () => {
-      cancelAnimationFrame(frame);
       window.clearTimeout(late);
-      window.removeEventListener('scroll', kick);
-      window.removeEventListener('resize', kick);
-      launcherRef.current?.closest('.ai-dock')?.classList.remove('is-tucked');
+      window.removeEventListener('resize', watch);
+      observer?.disconnect();
+      dock.classList.remove('is-tucked');
     };
   }, [open, hidden]);
 

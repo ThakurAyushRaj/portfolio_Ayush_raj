@@ -156,9 +156,11 @@ const Avatar: React.FC<{ size?: 'lg' | 'sm' }> = ({ size = 'lg' }) => {
   const reduce = useReducedMotion();
   return (
     <span className={`ct-avatar ct-avatar--${size}`}>
+      {/* A transform string (not rotate) runs as a browser animation on the GPU. */}
       <motion.span
         className="ct-avatar__ring"
-        animate={reduce ? undefined : { rotate: 360 }}
+        style={{ transform: 'rotate(0deg)' }}
+        animate={reduce ? undefined : { transform: 'rotate(360deg)' }}
         transition={{ duration: 6, repeat: Infinity, ease: 'linear' }}
         aria-hidden="true"
       />
@@ -211,17 +213,26 @@ const INPUT_LABEL: Record<Step, string> = {
   failed: 'Reply',
 };
 
-const TypingDots: React.FC = () => (
-  <span className="ct-typing" aria-label="Ayush is typing">
-    {[0, 1, 2].map((i) => (
-      <motion.span
-        key={i}
-        animate={{ y: [0, -4, 0], opacity: [0.4, 1, 0.4] }}
-        transition={{ duration: 0.9, repeat: Infinity, delay: i * 0.15, ease: 'easeInOut' }}
-      />
-    ))}
-  </span>
-);
+// Transform strings (not y) run as browser animations on the GPU. Reduced
+// motion keeps the dots in place and only fades them, as before.
+const TypingDots: React.FC = () => {
+  const reduce = useReducedMotion();
+  return (
+    <span className="ct-typing" aria-label="Ayush is typing">
+      {[0, 1, 2].map((i) => (
+        <motion.span
+          key={i}
+          animate={
+            reduce
+              ? { opacity: [0.4, 1, 0.4] }
+              : { transform: ['translateY(0px)', 'translateY(-4px)', 'translateY(0px)'], opacity: [0.4, 1, 0.4] }
+          }
+          transition={{ duration: 0.9, repeat: Infinity, delay: i * 0.15, ease: 'easeInOut' }}
+        />
+      ))}
+    </span>
+  );
+};
 
 // A ring of sparks thrown off the "Message sent" check.
 const SentBurst: React.FC = () => (

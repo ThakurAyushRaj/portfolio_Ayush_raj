@@ -28,6 +28,8 @@ export const ClockGlyph: React.FC<{ className?: string }> = ({ className }) => {
       ref={ref}
       viewBox="0 0 24 24"
       className={className ? `clock-glyph ${className}` : 'clock-glyph'}
+      // The second hand keeps real time: never paused off screen (offscreenAnimations).
+      data-realtime=""
       style={{ '--sec-delay': `${-(secs % 60).toFixed(2)}s` } as React.CSSProperties}
       aria-hidden="true"
     >

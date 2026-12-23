@@ -1,10 +1,19 @@
 import Lenis from 'lenis';
+import { cancelFrame, frame } from 'framer-motion';
+import { frameTime } from '@/lib/frameTime';
+import { setExternalScroll, setScrollY } from '@/lib/viewport';
 
 // Wheel and trackpad scrolling eased with Lenis, so a mouse wheel glides
 // instead of jumping ~100px per notch. Touch keeps the browser's own native
 // scrolling, which is already smooth, and reduced motion turns it all off.
 // Every scripted scroll on the site goes through smoothScrollTo, so clicks
 // on nav links use the same easing as the wheel instead of fighting it.
+//
+// Trackpads go through Lenis too. Scrolled natively, the page moves on the
+// compositor while the dial, the beam, the sculpture and the marquee follow
+// it from the main thread a frame later, so they shake against the page;
+// and a Windows touchpad's uneven deltas reach the screen unsmoothed. With
+// Lenis the page and everything tied to it move together, in one frame.
 
 const NAV_OFFSET = 75;
 const easeOutExpo = (t: number) => (t === 1 ? 1 : 1 - Math.pow(2, -10 * t));
@@ -24,11 +33,21 @@ export function startSmoothScroll(): () => void {
     syncTouch: false,
     // Arrow keys, Space and Page Up/Down glide the same way as the wheel.
     smoothKeyboard: true,
-    autoRaf: true,
+    // Driven from framer-motion's frame loop below, not a rAF of its own.
+    autoRaf: false,
     // Scrollable panels (command palette list, project dialog) scroll natively.
     allowNestedScroll: true,
   });
   lenis = instance;
+
+  // Lenis moves the page first thing in each frame, in the read step, before
+  // anything writes a style: scrolling then needs no extra style or layout
+  // pass. The position it sets is what every per-frame loop reads. It eases
+  // by the frame's own time (see frameTime), so each step is even.
+  const step = ({ timestamp }: { timestamp: number }) => instance.raf(frameTime(timestamp));
+  frame.read(step, true);
+  setExternalScroll(true);
+  const offScroll = instance.on('scroll', () => setScrollY(instance.animatedScroll));
 
   // Modals lock the page by setting overflow: hidden on <body>; Lenis must
   // stop too, or the wheel would keep scrolling the page behind the modal.
@@ -54,8 +73,11 @@ export function startSmoothScroll(): () => void {
   return () => {
     document.removeEventListener('click', onClick);
     lockObserver.disconnect();
+    cancelFrame(step);
+    offScroll();
     instance.destroy();
     lenis = null;
+    setExternalScroll(false);
   };
 }
 

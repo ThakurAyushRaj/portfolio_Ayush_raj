@@ -1,5 +1,8 @@
 import React, { useEffect, useRef } from 'react';
+import { cancelFrame, frame } from 'framer-motion';
 import { appSignals } from '@/lib/appSignals';
+import { frameTime } from '@/lib/frameTime';
+import { onViewportScroll, viewport } from '@/lib/viewport';
 import { smoothScrollTo } from '@/lib/smoothScroll';
 import { BezelTicks, DIAL_CENTER, DIAL_RING_C, DIAL_RING_R } from '@/components/ui/DialBezel';
 
@@ -48,7 +51,7 @@ export const ScrollDial: React.FC = () => {
     let litTicks = 0;
     let shownPercent = -1;
     let lambda = 14;
-    let frame = 0;
+    let running = false;
     let last = 0;
     let visible = false;
     let flying = false;
@@ -59,7 +62,7 @@ export const ScrollDial: React.FC = () => {
 
     const measure = () => {
       maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
-      target = Math.min(1, Math.max(0, window.scrollY / maxScroll));
+      target = Math.min(1, Math.max(0, viewport.scrollY / maxScroll));
     };
 
     const render = (p: number) => {
@@ -76,29 +79,36 @@ export const ScrollDial: React.FC = () => {
       }
     };
 
-    // Ease the needle toward the scroll position; runs only while it moves.
-    const step = (now: number) => {
-      const dt = last ? Math.min((now - last) / 1000, 0.1) : 1 / 60;
+    // Ease the needle toward the scroll position; runs only while it moves,
+    // in framer-motion's render step (after the frame's reads), by the
+    // frame's own time so each step is even.
+    const step = ({ timestamp }: { timestamp: number }) => {
+      const now = frameTime(timestamp);
+      const dt = last ? Math.min(Math.max(0, now - last) / 1000, 0.1) : 1 / 60;
       last = now;
       shown += (target - shown) * (1 - Math.exp(-lambda * dt));
       if (Math.abs(target - shown) < 0.0005) shown = target;
       render(shown);
-      if (shown !== target) {
-        frame = requestAnimationFrame(step);
-      } else {
-        frame = 0;
+      if (shown === target) {
+        running = false;
         last = 0;
+        cancelFrame(step);
       }
     };
     const kick = () => {
-      if (!frame) frame = requestAnimationFrame(step);
+      if (running) return;
+      running = true;
+      frame.render(step, true);
     };
 
     // On short screens the dial can sit on top of a main control (the hero
     // buttons at 1280x800, say). Anything marked data-dial-avoid makes the
     // dial fade out while they overlap. Opacity only, so its box never moves.
+    // Boxes are read in framer-motion's read step and the class is written in
+    // its render step, so the check never forces a layout mid-frame.
     let tucked = false;
-    const checkTuck = () => {
+    const applyTuck = () => root.classList.toggle('is-tucked', tucked);
+    const readTuck = () => {
       if (!visible || flying) return;
       const r = root.getBoundingClientRect();
       let hit = false;
@@ -111,18 +121,22 @@ export const ScrollDial: React.FC = () => {
       }
       if (hit !== tucked) {
         tucked = hit;
-        root.classList.toggle('is-tucked', hit);
+        frame.render(applyTuck);
       }
     };
+    const checkTuck = () => frame.read(readTuck);
 
     // On phones the dial sits over the content, so it shows while the page
     // moves and steps aside once reading stops (.is-rest, phones only).
     let restTimer = 0;
-    const onScroll = () => {
+    const wake = () => {
       root.classList.remove('is-rest');
       window.clearTimeout(restTimer);
       restTimer = window.setTimeout(() => root.classList.add('is-rest'), 1400);
-      target = Math.min(1, Math.max(0, window.scrollY / maxScroll));
+    };
+    const onScroll = () => {
+      frame.render(wake);
+      target = Math.min(1, Math.max(0, viewport.scrollY / maxScroll));
       if (visible) kick();
       checkTuck();
     };
@@ -179,7 +193,7 @@ export const ScrollDial: React.FC = () => {
       checkTuck();
     });
     resizeObserver.observe(document.body);
-    window.addEventListener('scroll', onScroll, { passive: true });
+    const offScroll = onViewportScroll(onScroll);
 
     const show = () => {
       visible = true;
@@ -249,12 +263,15 @@ export const ScrollDial: React.FC = () => {
 
     return () => {
       offReveal();
-      cancelAnimationFrame(frame);
+      cancelFrame(step);
+      cancelFrame(readTuck);
+      cancelFrame(applyTuck);
+      cancelFrame(wake);
       cancelAnimationFrame(decodeFrame);
       window.clearTimeout(announceTimer);
       window.clearTimeout(restTimer);
       timers.forEach((id) => window.clearTimeout(id));
-      window.removeEventListener('scroll', onScroll);
+      offScroll();
       resizeObserver.disconnect();
       sectionObserver.disconnect();
     };

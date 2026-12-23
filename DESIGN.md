@@ -96,6 +96,34 @@ One tooltip for the whole site (`ui/Tooltip.tsx`, styled by `.tip` in index.css)
 - `MotionConfig reducedMotion="user"` and the `prefers-reduced-motion` rules
   switch all of this off for visitors who ask for less motion.
 
+## Scrolling and frame budget
+
+These rules keep scrolling, and everything that moves with it, smooth on any laptop, phone and refresh rate.
+
+- **Scrolling.** Lenis (`src/lib/smoothScroll.ts`) eases every wheel and trackpad scroll, the keyboard and scripted scrolls. The page and everything tied to it (the dial, the beam, the sculpture, the marquee) then move in the same frame.
+  - Never hand trackpads back to native scrolling. The page would move on the compositor while those follow from the main thread a frame later, and they would shake against it. A Windows touchpad's uneven deltas would also reach the screen unsmoothed.
+  - Touch-only devices and reduced motion get no Lenis at all: phones keep native momentum scrolling.
+- **One frame loop.** Everything per-frame runs on framer-motion's loop (`frame` / `cancelFrame`), not its own `requestAnimationFrame`.
+  - Lenis steps in `frame.read`, first thing in the frame.
+  - Layout reads go in `frame.read`; style writes go in `frame.render`, so a frame never forces an extra layout.
+- **Frame time.** Anything eased or moved by elapsed time takes it from `frameTime()` (`src/lib/frameTime.ts`): the frame's own start time, the one `requestAnimationFrame` passes. This covers Lenis, the dial needle, the marquee and the sculpture.
+  - Never use framer-motion's `timestamp` / `delta` or `performance.now()` for this. They land 0 to 6 ms after the frame starts, so each step comes out a different size, which reads as jitter on a steady screen.
+  - A speed measured from the scroll position (the marquee's skew and boost) is smoothed over about 70 ms. On phones the page's per-frame steps are uneven, and a raw speed would make it shake.
+- **Scroll and size.** Read them from `src/lib/viewport.ts` (`viewport.scrollY / width / height`, `onViewportScroll`, `onViewportResize`), never from `window.scrollY`, `innerHeight` or `getBoundingClientRect` inside a per-frame loop. Lenis feeds the cache while it runs.
+- **Animate on the GPU.** A looping animation moves `transform` or `opacity` only.
+  - In framer-motion, use a transform string (`transform: 'scale(1.6)'`), not `scale` / `x` / `rotate` / `left`. A transform string runs as a browser animation off the main thread; independent transform values run in JavaScript every frame.
+  - Never animate `height`, `width`, `left`, `top` or an SVG `pathLength` in a loop. Examples: the creepy-eye blink is `scaleY`; the hero pulse line is a CSS `stroke-dashoffset` animation on a `pathLength="1"` path; the Experience pipeline dot rides a full-width rail moved with `translateX`.
+- **Canvas.** The sculpture (`ui/BrassSculpture.tsx`) and the fluid cursor (`ui/SplashCursor.tsx`) draw about 60 times a second at most, at an even rhythm, through `src/lib/frameDivider.ts`.
+  - Every frame on 60 to 119 Hz screens, every 2nd frame at 120 to 179 Hz, every 4th at 240 Hz.
+  - Never skip frames by a time threshold: on 90, 100 or 165 Hz screens that gives an uneven 1-2-1-2 rhythm, which reads as judder.
+  - The sculpture still moves every frame; only its particles are drawn less often.
+  - Their resolution never changes with load, so they look the same on every machine.
+- **Phones.** The address bar sliding away resizes the window mid-scroll. Anything costly that runs on `resize` (the sculpture's layout, section measuring) ignores height-only changes under 160 px on touch-only devices.
+- **Off-screen loops.** `src/lib/offscreenAnimations.ts` pauses infinite animations more than one screen above or below the viewport and plays them again before they arrive, all in one pass so staggered loops keep their offsets.
+  - A loop that must keep real time goes inside `[data-realtime]`, like the clock's second hand.
+  - Never pause by opacity or visibility: things fading in would look frozen.
+- **Tucking.** The AI launcher tucks with an IntersectionObserver whose root margin is the launcher's own box, not with rect reads on scroll.
+
 ## Cards
 
 All section cards use `SpotlightCard` (`src/components/ui/SpotlightCard.tsx`), adapted from the 21st.dev

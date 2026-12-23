@@ -1,8 +1,12 @@
 import React, { useEffect, useRef } from 'react';
+import { cancelFrame, frame } from 'framer-motion';
+import { frameTime } from '@/lib/frameTime';
+import { onViewportResize, viewport } from '@/lib/viewport';
 
 // A band of the tools from the CV that drifts sideways. Scrolling speeds it
 // up and turns it to follow the scroll direction, then it eases back to its
-// own pace. It only animates while on screen.
+// own pace. It only animates while on screen, in framer-motion's render step
+// (after the frame's reads), from the shared scroll position.
 
 const ROW = [
   'React.js',
@@ -24,6 +28,7 @@ const ROW = [
 const BASE_SPEED = 40; // px per second at rest
 const BOOST = 0.9; // how strongly scroll speed adds to it
 const MAX_SPEED = 900;
+const FLOW_LAMBDA = 14; // smoothing of the scroll speed it reacts to (~70 ms)
 
 export const TechMarquee: React.FC = () => {
   const bandRef = useRef<HTMLDivElement>(null);
@@ -35,58 +40,72 @@ export const TechMarquee: React.FC = () => {
     if (!band || !track) return;
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
-    let frame = 0;
     let running = false;
     let last = 0;
     let offset = 0;
     let direction = 1;
     let speed = BASE_SPEED;
-    let lastScroll = window.scrollY;
+    let lastScroll = viewport.scrollY;
+    let flow = 0;
     let half = 1;
+    let skew = '';
     const measure = () => {
       half = track.scrollWidth / 2 || 1;
     };
 
-    const tick = (now: number) => {
-      const dt = Math.min(0.05, (now - last) / 1000 || 0);
+    const tick = ({ timestamp }: { timestamp: number }) => {
+      // By the frame's own time, so the drift moves in even steps.
+      const now = frameTime(timestamp);
+      const gap = last ? Math.max(0, now - last) / 1000 : 0;
+      const dt = Math.min(0.05, gap);
       last = now;
 
-      const scrollY = window.scrollY;
-      const scrollSpeed = dt > 0 ? (scrollY - lastScroll) / dt : 0;
+      // Scroll speed, smoothed over a few frames: the page's per-frame steps
+      // are uneven (touch scrolling, a frame the phone dropped), and the skew
+      // and the boost would shake with them.
+      const scrollY = viewport.scrollY;
+      if (gap > 0) {
+        const scrollSpeed = (scrollY - lastScroll) / gap;
+        flow += (scrollSpeed - flow) * (1 - Math.exp(-FLOW_LAMBDA * gap));
+      }
       lastScroll = scrollY;
-      if (Math.abs(scrollSpeed) > 20) direction = scrollSpeed > 0 ? 1 : -1;
+      if (Math.abs(flow) > 20) direction = flow > 0 ? 1 : -1;
 
-      const target = Math.min(MAX_SPEED, BASE_SPEED + Math.abs(scrollSpeed) * BOOST);
+      const target = Math.min(MAX_SPEED, BASE_SPEED + Math.abs(flow) * BOOST);
       speed += (target - speed) * Math.min(1, dt * 6);
 
       // One copy of the row is half the track; wrap within it.
       offset = (offset + direction * speed * dt) % half;
       if (offset < 0) offset += half;
       track.style.transform = `translate3d(${-offset}px, 0, 0)`;
-      band.style.setProperty('--mq-skew', `${Math.max(-8, Math.min(8, -scrollSpeed / 260)).toFixed(2)}deg`);
-
-      if (running) frame = requestAnimationFrame(tick);
+      // A custom property restyles every item in the band: set it only when it moves.
+      const nextSkew = `${Math.max(-8, Math.min(8, -flow / 260)).toFixed(2)}deg`;
+      if (nextSkew !== skew) {
+        skew = nextSkew;
+        band.style.setProperty('--mq-skew', skew);
+      }
     };
 
     const observer = new IntersectionObserver(([entry]) => {
       if (entry.isIntersecting && !running) {
         running = true;
         measure();
-        last = performance.now();
-        lastScroll = window.scrollY;
-        frame = requestAnimationFrame(tick);
+        last = 0;
+        lastScroll = viewport.scrollY;
+        flow = 0;
+        frame.render(tick, true);
       } else if (!entry.isIntersecting && running) {
         running = false;
-        cancelAnimationFrame(frame);
+        cancelFrame(tick);
       }
     });
     observer.observe(band);
-    window.addEventListener('resize', measure);
+    const offResize = onViewportResize(measure);
 
     return () => {
-      window.removeEventListener('resize', measure);
+      offResize();
       observer.disconnect();
-      cancelAnimationFrame(frame);
+      cancelFrame(tick);
     };
   }, []);
 

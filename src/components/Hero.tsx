@@ -33,15 +33,17 @@ const PulseVisual: React.FC = () => {
       </span>
       <svg viewBox="0 0 160 32" className="w-full h-8 overflow-visible" fill="none">
         <path d="M0 16 H46 L54 6 L62 27 L70 3 L78 22 L84 16 H160" stroke="rgba(var(--fam-text-rgb),0.12)" strokeWidth="1.5" />
-        <motion.path
+        {/* Redrawn by a CSS animation (.hero-pulse-line in index.css): the same
+            draw and fade framer-motion did, without a script and a layout of
+            the path every frame. */}
+        <path
+          className="hero-pulse-line"
           d="M0 16 H46 L54 6 L62 27 L70 3 L78 22 L84 16 H160"
           stroke="var(--fam-accent)"
           strokeWidth="1.5"
           strokeLinecap="round"
           strokeLinejoin="round"
-          initial={{ pathLength: reduce ? 1 : 0, opacity: 1 }}
-          animate={reduce ? { pathLength: 1 } : { pathLength: [0, 1, 1], opacity: [1, 1, 0] }}
-          transition={{ duration: 2.6, repeat: reduce ? 0 : Infinity, ease: 'easeInOut', times: [0, 0.7, 1] }}
+          pathLength={1}
         />
       </svg>
     </div>
@@ -96,8 +98,9 @@ const SignalVisual: React.FC = () => {
           <motion.span
             key={i}
             className="absolute w-8 h-8 rounded-full border border-fam-accent/50"
-            initial={{ scale: 0.6, opacity: 0.9 }}
-            animate={{ scale: 2.1, opacity: 0 }}
+            // A transform string (not scale) runs as a browser animation on the GPU.
+            initial={{ transform: 'scale(0.6)', opacity: 0.9 }}
+            animate={{ transform: 'scale(2.1)', opacity: 0 }}
             transition={{ duration: 2.4, repeat: Infinity, delay: i * 0.8, ease: 'easeOut' }}
           />
         ))}

@@ -293,121 +293,6 @@ body:has(.dark) {
 }
 
 /* -------------------------------------------------------------
-   Parallax Starfield Background — Performance Optimized
-   Reduced star count, removed :after duplicates, GPU-promoted
-   ------------------------------------------------------------- */
-
-#stars {
-  width: 1px;
-  height: 1px;
-  background: transparent;
-  will-change: transform;
-  box-shadow:
-    501px 811px #fff, 1450px 1324px #fff, 1093px 1780px #fff, 1469px 678px #fff,
-    904px 741px #fff, 1160px 781px #fff, 1630px 1667px #fff, 367px 1734px #fff,
-    1343px 156px #fff, 1283px 1142px #fff, 1395px 467px #fff, 137px 1114px #fff,
-    1543px 11px #fff, 1189px 1574px #fff, 439px 472px #fff, 1364px 599px #fff,
-    1221px 1584px #fff, 1266px 1499px #fff, 659px 18px #fff, 1731px 1959px #fff,
-    332px 1216px #fff, 80px 712px #fff, 574px 1502px #fff, 404px 975px #fff,
-    425px 1321px #fff, 731px 647px #fff, 1523px 109px #fff, 865px 1064px #fff,
-    624px 1380px #fff, 1630px 767px #fff, 62px 729px #fff, 1256px 896px #fff,
-    661px 1628px #fff, 1734px 413px #fff, 1771px 1678px #fff, 1879px 549px #fff,
-    89px 701px #fff, 1597px 1576px #fff, 554px 1471px #fff, 887px 106px #fff,
-    1651px 741px #fff, 24px 1152px #fff, 1262px 652px #fff, 1077px 421px #fff,
-    1986px 1561px #fff, 1227px 395px #fff, 890px 607px #fff, 1582px 1285px #fff,
-    952px 747px #fff, 1500px 1250px #fff, 1705px 1464px #fff, 594px 510px #fff,
-    1117px 966px #fff, 810px 1092px #fff, 1665px 1860px #fff, 1183px 463px #fff,
-    1482px 1472px #fff, 1362px 244px #fff, 374px 1309px #fff, 1725px 1086px #fff,
-    596px 903px #fff, 729px 1364px #fff, 677px 1442px #fff, 123px 33px #fff,
-    1945px 792px #fff, 695px 687px #fff, 1521px 1212px #fff, 1393px 348px #fff,
-    1446px 856px #fff, 736px 999px #fff, 469px 850px #fff, 1278px 664px #fff;
-  animation: animStar 50s linear infinite;
-}
-
-#stars2 {
-  width: 2px;
-  height: 2px;
-  background: transparent;
-  will-change: transform;
-  box-shadow:
-    1925px 1320px #fff, 693px 1778px #fff, 1016px 711px #fff, 1171px 563px #fff,
-    661px 1919px #fff, 1275px 140px #fff, 1473px 1587px #fff, 853px 1757px #fff,
-    1353px 428px #fff, 258px 1404px #fff, 286px 561px #fff, 147px 881px #fff,
-    1425px 1278px #fff, 1252px 561px #fff, 1371px 1980px #fff, 1424px 89px #fff,
-    939px 1922px #fff, 1757px 50px #fff, 1938px 1001px #fff, 72px 1475px #fff,
-    804px 1671px #fff, 1216px 511px #fff, 704px 1318px #fff, 1962px 296px #fff,
-    1157px 1236px #fff, 1389px 1169px #fff, 1286px 522px #fff, 428px 1805px #fff,
-    1689px 1058px #fff, 1349px 1664px #fff, 1841px 504px #fff, 827px 1765px #fff,
-    1454px 1234px #fff, 742px 1214px #fff, 699px 475px #fff, 980px 1253px #fff,
-    1498px 1251px #fff, 1409px 1263px #fff, 1674px 676px #fff, 1623px 563px #fff,
-    886px 239px #fff, 1767px 430px #fff, 1189px 877px #fff, 1560px 324px #fff,
-    1273px 1255px #fff, 1004px 456px #fff, 1298px 941px #fff, 1491px 258px #fff,
-    1134px 1382px #fff, 1249px 1842px #fff, 1665px 831px #fff, 1994px 523px #fff,
-    1730px 867px #fff, 1454px 725px #fff, 1040px 450px #fff, 857px 1471px #fff,
-    1326px 1730px #fff, 1224px 358px #fff, 1810px 1536px #fff, 731px 1388px #fff,
-    1744px 1119px #fff, 1358px 1437px #fff, 1355px 1648px #fff, 1164px 1681px #fff,
-    1880px 1354px #fff, 1377px 883px #fff, 1312px 407px #fff, 1198px 1709px #fff;
-  animation: animStar 100s linear infinite;
-}
-
-#stars3 {
-  width: 3px;
-  height: 3px;
-  background: transparent;
-  will-change: transform;
-  box-shadow:
-    200px 981px #fff, 1731px 521px #fff, 132px 1039px #fff, 1888px 1547px #fff,
-    899px 1226px #fff, 1548px 1092px #fff, 1626px 689px #fff, 1684px 1211px #fff,
-    939px 668px #fff, 1126px 983px #fff, 476px 876px #fff, 1364px 1846px #fff,
-    1507px 1120px #fff, 1833px 832px #fff, 1424px 285px #fff, 1377px 1596px #fff,
-    1348px 1410px #fff, 1529px 954px #fff, 811px 977px #fff, 1734px 978px #fff,
-    1197px 1400px #fff, 1103px 822px #fff, 1057px 1763px #fff, 1312px 1236px #fff,
-    1017px 1602px #fff, 1306px 132px #fff, 1358px 1618px #fff, 1447px 940px #fff,
-    1704px 1765px #fff, 1555px 1120px #fff, 627px 1514px #fff, 1221px 500px #fff,
-    1397px 1775px #fff, 1550px 763px #fff, 890px 281px #fff, 589px 1262px #fff,
-    1900px 1132px #fff, 1864px 1517px #fff, 859px 787px #fff, 996px 1729px #fff,
-    703px 562px #fff, 968px 1136px #fff, 1287px 846px #fff, 1885px 432px #fff,
-    345px 1769px #fff, 1140px 1612px #fff, 920px 471px #fff, 689px 986px #fff,
-    1250px 870px #fff, 785px 1654px #fff;
-  animation: animStar 150s linear infinite;
-}
-
-@keyframes animStar {
-  from { transform: translateY(0px); }
-  to { transform: translateY(-2000px); }
-}
-
-/* Interaction Logic */
-#cyber-opt-1:checked ~ [for="cyber-opt-1"] .icon {
-  color: #fff;
-  filter: drop-shadow(0 0 8px var(--primary-glow));
-}
-#cyber-opt-1:checked ~ [for="cyber-opt-1"] .icon {
-  transform: scale(1.1);
-}
-#cyber-opt-2:checked ~ [for="cyber-opt-2"] .icon {
-  color: #fff;
-  filter: drop-shadow(0 0 8px var(--primary-glow));
-}
-#cyber-opt-2:checked ~ [for="cyber-opt-2"] .icon {
-  transform: scale(1.1);
-}
-#cyber-opt-3:checked ~ [for="cyber-opt-3"] .icon {
-  color: #fff;
-  filter: drop-shadow(0 0 8px var(--primary-glow));
-}
-#cyber-opt-3:checked ~ [for="cyber-opt-3"] .icon {
-  transform: scale(1.1);
-}
-#cyber-opt-4:checked ~ [for="cyber-opt-4"] .icon {
-  color: #fff;
-  filter: drop-shadow(0 0 8px var(--primary-glow));
-}
-#cyber-opt-4:checked ~ [for="cyber-opt-4"] .icon {
-  transform: scale(1.1);
-}
-
-/* -------------------------------------------------------------
    From Uiverse.io by vinodjangid07
    Rotating Gradient Social Buttons (Email, GitHub, LinkedIn)
    ------------------------------------------------------------- */
@@ -579,14 +464,6 @@ html.light body,
   background-color: #f4f6fc !important;
   color: var(--fam-text) !important;
   transition: background-color 0.4s ease, color 0.4s ease;
-}
-
-/* Starfield background in light mode */
-
-html.light #stars,
-html.light #stars2,
-html.light #stars3 {
-  opacity: 0.18 !important;
 }
 
 /* Light mode glass panels & cards */
@@ -3476,14 +3353,17 @@ html.light .creepy-btn { --cb-back: #13262f; }
 .resume-creepy .creepy-btn__cover { min-height: 40px; }
 html.light .resume-creepy { --cb-face: #fbfdff; --cb-face-hover: #e4e9ec; --cb-ink: #2d404b; }
 
+/* The lids close by scaling the eye from its centre (where the old height
+   blink closed to, too): a transform runs on the GPU, while animating height
+   restyled and re-laid out every eye on screen every frame. */
 @keyframes cb-eye-blink {
   0%, 92%, 100% {
     animation-timing-function: cubic-bezier(0.32, 0, 0.67, 0);
-    height: 0.85em;
+    transform: scaleY(1);
   }
   96% {
     animation-timing-function: cubic-bezier(0.33, 1, 0.68, 1);
-    height: 0;
+    transform: scaleY(0);
   }
 }
 
@@ -3962,6 +3842,20 @@ html.light .edu-card::after {
   line-height: 1.2;
   letter-spacing: -0.01em;
   margin-bottom: 0.35rem;
+}
+
+/* Hero "Now" card: the pulse line draws in over 70% of the beat, then fades,
+   and redraws. The path has pathLength=1, so the dash values are fractions of
+   it. Same timing and easing framer-motion used, without a script and a
+   layout of the path every frame; still drawn in full for reduced motion. */
+.hero-pulse-line { stroke-dasharray: 1 1; stroke-dashoffset: 0; }
+@media (prefers-reduced-motion: no-preference) {
+  .hero-pulse-line { animation: hero-pulse-draw 2.6s ease-in-out infinite; }
+}
+@keyframes hero-pulse-draw {
+  0% { stroke-dashoffset: 1; opacity: 1; }
+  70% { stroke-dashoffset: 0; opacity: 1; }
+  100% { stroke-dashoffset: 0; opacity: 0; }
 }
 .sec-head__title {
   font-size: clamp(2.6rem, 6.6vw, 5.5rem);

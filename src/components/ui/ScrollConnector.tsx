@@ -4,10 +4,10 @@ import {
   useMotionValue,
   useMotionValueEvent,
   useReducedMotion,
-  useScroll,
   useSpring,
   useTransform,
 } from 'framer-motion';
+import { onViewportResize, onViewportScroll, viewport } from '@/lib/viewport';
 
 // A beam down the left gutter of the sections it wraps, after Aceternity's
 // "Timeline" and "Tracing Beam" on 21st
@@ -93,15 +93,33 @@ export function ScrollConnector({ children, stops }: ScrollConnectorProps) {
     return () => ro.disconnect();
   }, [stops]);
 
-  // Distance of the viewport's head line below the wrapper top, from the
-  // live rect: offscreen sections change height as they render.
-  const { scrollY } = useScroll();
+  // Distance of the viewport's head line below the wrapper top. The wrapper's
+  // page offset is measured whenever it or the page resizes (offscreen
+  // sections change height as they render), so scrolling reads no layout:
+  // only the shared scroll position.
   const reach = useMotionValue(0);
-  const read = () => {
+  const topRef = useRef(0);
+  const read = () => viewport.height * HEAD_LINE - (topRef.current - viewport.scrollY);
+  useEffect(() => {
     const root = ref.current;
-    return root ? window.innerHeight * HEAD_LINE - root.getBoundingClientRect().top : 0;
-  };
-  useMotionValueEvent(scrollY, 'change', () => reach.set(read()));
+    if (!root) return;
+    const update = () => reach.set(read());
+    const measureTop = () => {
+      topRef.current = root.getBoundingClientRect().top + window.scrollY;
+      update();
+    };
+    measureTop();
+    const ro = new ResizeObserver(measureTop);
+    ro.observe(root);
+    ro.observe(document.body);
+    const offScroll = onViewportScroll(update);
+    const offResize = onViewportResize(measureTop);
+    return () => {
+      ro.disconnect();
+      offScroll();
+      offResize();
+    };
+  }, [reach]);
   useEffect(() => {
     const v = read();
     // New geometry with an unchanged scroll still has to re-run the transforms.

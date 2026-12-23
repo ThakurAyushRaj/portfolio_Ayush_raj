@@ -19,6 +19,7 @@ import { startSmoothScroll } from '@/lib/smoothScroll';
 import { startMotion } from '@/lib/motion';
 import { TechMarquee } from '@/components/ui/TechMarquee';
 import { ScrollConnector } from '@/components/ui/ScrollConnector';
+import { startOffscreenAnimations } from '@/lib/offscreenAnimations';
 import { startOffscreenSections } from '@/lib/offscreenSections';
 import { runThemeTransition } from '@/lib/themeTransition';
 
@@ -110,6 +111,7 @@ function App() {
   // Once the splash is gone, sections far off screen stop rendering until
   // they come near, so each scroll frame stays cheap.
   useEffect(() => (appLoaded ? startOffscreenSections() : undefined), [appLoaded]);
+  useEffect(() => (appLoaded ? startOffscreenAnimations() : undefined), [appLoaded]);
 
   // Scroll reveals and the card spotlight start once the splash has gone,
   // so headings animate when they are reached, not behind the splash.

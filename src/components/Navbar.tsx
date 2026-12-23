@@ -4,6 +4,7 @@ import { ArrowUpRight, Code2, Briefcase, Sparkles, Mail, Download, Search, Gradu
 import { ThemeToggle } from '@/components/ui/ThemeToggle';
 import { smoothScrollTo } from '@/lib/smoothScroll';
 import { SEARCH_SHORTCUT, SEARCH_SHORTCUT_ARIA } from '@/lib/shortcut';
+import { onViewportScroll, viewport } from '@/lib/viewport';
 import { BrandMark, BrandTile } from '@/components/ui/BrandMark';
 
 // Lines that take turns under the name in the navbar brand.
@@ -73,19 +74,14 @@ export const Navbar: React.FC<NavbarProps> = ({
   const scrollTimeoutRef = React.useRef<NodeJS.Timeout | null>(null);
 
   useEffect(() => {
-    // 1. Lightweight requestAnimationFrame scroll listener ONLY for header backdrop
-    let ticking = false;
+    // 1. Header backdrop: from the shared scroll position, so nothing reads
+    //    layout; React only re-renders when the state actually flips.
     const onScroll = () => {
-      if (!ticking) {
-        window.requestAnimationFrame(() => {
-          const scrolled = window.scrollY > 20;
-          setIsScrolled((prev) => (prev !== scrolled ? scrolled : prev));
-          ticking = false;
-        });
-        ticking = true;
-      }
+      const scrolled = viewport.scrollY > 20;
+      setIsScrolled((prev) => (prev !== scrolled ? scrolled : prev));
     };
-    window.addEventListener('scroll', onScroll, { passive: true });
+    onScroll();
+    const offScroll = onViewportScroll(onScroll);
 
     // 2. High-performance IntersectionObserver for Section Scroll-Spy (zero layout reflows)
     const sections: Array<'hero' | 'experience' | 'projects' | 'skills' | 'education' | 'contact'> = [
@@ -124,7 +120,7 @@ export const Navbar: React.FC<NavbarProps> = ({
     });
 
     return () => {
-      window.removeEventListener('scroll', onScroll);
+      offScroll();
       observer.disconnect();
       if (scrollTimeoutRef.current) clearTimeout(scrollTimeoutRef.current);
     };

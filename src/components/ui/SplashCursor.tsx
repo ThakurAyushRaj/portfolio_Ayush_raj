@@ -2,6 +2,8 @@
 'use client';
 import React, { useEffect, useRef } from 'react';
 import { appSignals } from '@/lib/appSignals';
+import { createFrameDivider } from '@/lib/frameDivider';
+import { viewport } from '@/lib/viewport';
 
 export interface SplashCursorProps {
   SIM_RESOLUTION?: number;
@@ -30,6 +32,9 @@ const DEFAULT_BACK_COLOR = { r: 0.5, g: 0, b: 0 };
 // The fluid is soft by nature, so rendering it at full device pixel ratio
 // (4x the pixels on a 2x screen) costs a lot of GPU time for no visible gain.
 const MAX_FLUID_PIXEL_RATIO = 1;
+// Drawn about 60 times a second at most, at an even rhythm (see
+// frameDivider): on a 120 Hz screen the simulation would otherwise run twice
+// as often for the same look (its step is time-based).
 
 // The trail wears the site's metals instead of a rainbow: each splat picks
 // one of these. Dark mode shows them as they are, glowing on ink; light mode
@@ -108,7 +113,7 @@ export const SplashCursor: React.FC<SplashCursorProps> = ({
       this.color = [0, 0, 0];
     }
 
-    let config = {
+    const config = {
       SIM_RESOLUTION,
       DYE_RESOLUTION,
       CAPTURE_RESOLUTION,
@@ -128,7 +133,7 @@ export const SplashCursor: React.FC<SplashCursorProps> = ({
       COLOR
     };
 
-    let pointers = [new (PointerPrototype as any)()];
+    const pointers = [new (PointerPrototype as any)()];
 
     const { gl, ext } = getWebGLContext(canvas);
     if (!gl || !ext) {
@@ -248,7 +253,7 @@ export const SplashCursor: React.FC<SplashCursorProps> = ({
         for (let i = 0; i < keywords.length; i++) hash += hashCode(keywords[i]);
         let program = this.programs[hash];
         if (program == null) {
-          let fragmentShader = compileShader(gl.FRAGMENT_SHADER, this.fragmentShaderSource, keywords);
+          const fragmentShader = compileShader(gl.FRAGMENT_SHADER, this.fragmentShaderSource, keywords);
           program = createProgram(this.vertexShader, fragmentShader);
           this.programs[hash] = program;
         }
@@ -276,7 +281,7 @@ export const SplashCursor: React.FC<SplashCursorProps> = ({
     }
 
     function createProgram(vertexShader: any, fragmentShader: any) {
-      let program = gl.createProgram();
+      const program = gl.createProgram();
       if (!program) return null;
       gl.attachShader(program, vertexShader);
       gl.attachShader(program, fragmentShader);
@@ -286,12 +291,12 @@ export const SplashCursor: React.FC<SplashCursorProps> = ({
     }
 
     function getUniforms(program: any) {
-      let uniforms: any = [];
-      let uniformCount = gl.getProgramParameter(program, gl.ACTIVE_UNIFORMS);
+      const uniforms: any = [];
+      const uniformCount = gl.getProgramParameter(program, gl.ACTIVE_UNIFORMS);
       for (let i = 0; i < uniformCount; i++) {
-        let activeUniform = gl.getActiveUniform(program, i);
+        const activeUniform = gl.getActiveUniform(program, i);
         if (activeUniform) {
-          let uniformName = activeUniform.name;
+          const uniformName = activeUniform.name;
           uniforms[uniformName] = gl.getUniformLocation(program, uniformName);
         }
       }
@@ -650,8 +655,8 @@ export const SplashCursor: React.FC<SplashCursorProps> = ({
     const displayMaterial = new Material(baseVertexShader, displayShaderSource);
 
     function initFramebuffers() {
-      let simRes = getResolution(config.SIM_RESOLUTION);
-      let dyeRes = getResolution(config.DYE_RESOLUTION);
+      const simRes = getResolution(config.SIM_RESOLUTION);
+      const dyeRes = getResolution(config.DYE_RESOLUTION);
       const texType = ext.halfFloatTexType;
       const rgba = ext.formatRGBA;
       const rg = ext.formatRG;
@@ -684,7 +689,7 @@ export const SplashCursor: React.FC<SplashCursorProps> = ({
 
     function createFBO(w: number, h: number, internalFormat: number, format: number, type: number, param: number) {
       gl.activeTexture(gl.TEXTURE0);
-      let texture = gl.createTexture();
+      const texture = gl.createTexture();
       gl.bindTexture(gl.TEXTURE_2D, texture);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, param);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, param);
@@ -692,14 +697,14 @@ export const SplashCursor: React.FC<SplashCursorProps> = ({
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
       gl.texImage2D(gl.TEXTURE_2D, 0, internalFormat, w, h, 0, format, type, null);
 
-      let fbo = gl.createFramebuffer();
+      const fbo = gl.createFramebuffer();
       gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
       gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, texture, 0);
       gl.viewport(0, 0, w, h);
       gl.clear(gl.COLOR_BUFFER_BIT);
 
-      let texelSizeX = 1.0 / w;
-      let texelSizeY = 1.0 / h;
+      const texelSizeX = 1.0 / w;
+      const texelSizeY = 1.0 / h;
       return {
         texture,
         fbo,
@@ -736,7 +741,7 @@ export const SplashCursor: React.FC<SplashCursorProps> = ({
           fbo2 = value;
         },
         swap() {
-          let temp = fbo1;
+          const temp = fbo1;
           fbo1 = fbo2;
           fbo2 = temp;
         }
@@ -744,7 +749,7 @@ export const SplashCursor: React.FC<SplashCursorProps> = ({
     }
 
     function resizeFBO(target: any, w: number, h: number, internalFormat: number, format: number, type: number, param: number) {
-      let newFBO = createFBO(w, h, internalFormat, format, type, param);
+      const newFBO = createFBO(w, h, internalFormat, format, type, param);
       copyProgram.bind();
       gl.uniform1i(copyProgram.uniforms.uTexture, target.attach(0));
       blit(newFBO);
@@ -763,7 +768,7 @@ export const SplashCursor: React.FC<SplashCursorProps> = ({
     }
 
     function updateKeywords() {
-      let displayKeywords: string[] = [];
+      const displayKeywords: string[] = [];
       if (config.SHADING) displayKeywords.push('SHADING');
       displayMaterial.setKeywords(displayKeywords);
     }
@@ -785,12 +790,22 @@ export const SplashCursor: React.FC<SplashCursorProps> = ({
       }
     }
 
-    function updateFrame() {
+    const drawThisFrame = createFrameDivider();
+    let lastTs = 0;
+    function updateFrame(ts) {
       const now = Date.now();
       if (now - lastInteractionTime > 3000) {
         isAnimating = false;
         animId = 0;
         return;
+      }
+      if (ts !== undefined) {
+        const delta = lastTs ? ts - lastTs : 0;
+        lastTs = ts;
+        if (!drawThisFrame(delta)) {
+          animId = requestAnimationFrame(updateFrame);
+          return;
+        }
       }
       const dt = calcDeltaTime();
       if (resizeCanvas()) initFramebuffers();
@@ -802,16 +817,18 @@ export const SplashCursor: React.FC<SplashCursorProps> = ({
     }
 
     function calcDeltaTime() {
-      let now = Date.now();
+      const now = Date.now();
       let dt = (now - lastUpdateTime) / 1000;
       dt = Math.min(dt, 0.016666);
       lastUpdateTime = now;
       return dt;
     }
 
+    // The canvas fills the window (w-screen h-screen): its size comes from the
+    // shared viewport instead of clientWidth, which would force a layout here.
     function resizeCanvas() {
-      let width = scaleByPixelRatio(canvas.clientWidth);
-      let height = scaleByPixelRatio(canvas.clientHeight);
+      const width = scaleByPixelRatio(viewport.width);
+      const height = scaleByPixelRatio(viewport.height);
       if (canvas.width !== width || canvas.height !== height) {
         canvas.width = width;
         canvas.height = height;
@@ -886,7 +903,7 @@ export const SplashCursor: React.FC<SplashCursorProps> = ({
       gl.uniform2f(advectionProgram.uniforms.texelSize, velocity.texelSizeX, velocity.texelSizeY);
       if (!ext.supportLinearFiltering)
         gl.uniform2f(advectionProgram.uniforms.dyeTexelSize, velocity.texelSizeX, velocity.texelSizeY);
-      let velocityId = velocity.read.attach(0);
+      const velocityId = velocity.read.attach(0);
       gl.uniform1i(advectionProgram.uniforms.uVelocity, velocityId);
       gl.uniform1i(advectionProgram.uniforms.uSource, velocityId);
       gl.uniform1f(advectionProgram.uniforms.dt, dt);
@@ -910,8 +927,8 @@ export const SplashCursor: React.FC<SplashCursorProps> = ({
     }
 
     function drawDisplay(target: any) {
-      let width = target == null ? gl.drawingBufferWidth : target.width;
-      let height = target == null ? gl.drawingBufferHeight : target.height;
+      const width = target == null ? gl.drawingBufferWidth : target.width;
+      const height = target == null ? gl.drawingBufferHeight : target.height;
       displayMaterial.bind();
       if (config.SHADING) gl.uniform2f(displayMaterial.uniforms.texelSize, 1.0 / width, 1.0 / height);
       gl.uniform1i(displayMaterial.uniforms.uTexture, dye.read.attach(0));
@@ -920,8 +937,8 @@ export const SplashCursor: React.FC<SplashCursorProps> = ({
     }
 
     function splatPointer(pointer: any) {
-      let dx = pointer.deltaX * config.SPLAT_FORCE;
-      let dy = pointer.deltaY * config.SPLAT_FORCE;
+      const dx = pointer.deltaX * config.SPLAT_FORCE;
+      const dy = pointer.deltaY * config.SPLAT_FORCE;
       splat(pointer.texcoordX, pointer.texcoordY, dx, dy, pointer.color);
     }
 
@@ -930,8 +947,8 @@ export const SplashCursor: React.FC<SplashCursorProps> = ({
       color.r *= 10.0;
       color.g *= 10.0;
       color.b *= 10.0;
-      let dx = 10 * (Math.random() - 0.5);
-      let dy = 30 * (Math.random() - 0.5);
+      const dx = 10 * (Math.random() - 0.5);
+      const dy = 30 * (Math.random() - 0.5);
       splat(pointer.texcoordX, pointer.texcoordY, dx, dy, color);
     }
 
@@ -952,7 +969,7 @@ export const SplashCursor: React.FC<SplashCursorProps> = ({
     }
 
     function correctRadius(radius: number) {
-      let aspectRatio = canvas.width / canvas.height;
+      const aspectRatio = canvas.width / canvas.height;
       if (aspectRatio > 1) radius *= aspectRatio;
       return radius;
     }
@@ -986,13 +1003,13 @@ export const SplashCursor: React.FC<SplashCursorProps> = ({
     }
 
     function correctDeltaX(delta: number) {
-      let aspectRatio = canvas.width / canvas.height;
+      const aspectRatio = canvas.width / canvas.height;
       if (aspectRatio < 1) delta *= aspectRatio;
       return delta;
     }
 
     function correctDeltaY(delta: number) {
-      let aspectRatio = canvas.width / canvas.height;
+      const aspectRatio = canvas.width / canvas.height;
       if (aspectRatio > 1) delta /= aspectRatio;
       return delta;
     }
@@ -1011,7 +1028,7 @@ export const SplashCursor: React.FC<SplashCursorProps> = ({
         if (config.COLOR) return hexToRGB(config.COLOR);
         return hexToRGB(FLUID_PALETTE[Math.floor(Math.random() * FLUID_PALETTE.length)]);
       }
-      let c = HSVtoRGB(Math.random(), 1.0, 1.0);
+      const c = HSVtoRGB(Math.random(), 1.0, 1.0);
       c.r *= 0.15;
       c.g *= 0.15;
       c.b *= 0.15;
@@ -1019,12 +1036,12 @@ export const SplashCursor: React.FC<SplashCursorProps> = ({
     }
 
     function HSVtoRGB(h: number, s: number, v: number) {
-      let r = 0, g = 0, b = 0, i: number, f: number, p: number, q: number, t: number;
-      i = Math.floor(h * 6);
-      f = h * 6 - i;
-      p = v * (1 - s);
-      q = v * (1 - f * s);
-      t = v * (1 - (1 - f) * s);
+      let r = 0, g = 0, b = 0;
+      const i = Math.floor(h * 6);
+      const f = h * 6 - i;
+      const p = v * (1 - s);
+      const q = v * (1 - f * s);
+      const t = v * (1 - (1 - f) * s);
       switch (i % 6) {
         case 0:
           r = v;
@@ -1094,28 +1111,28 @@ export const SplashCursor: React.FC<SplashCursorProps> = ({
 
     const handleMouseDown = (e: MouseEvent) => {
       startAnimation();
-      let pointer = pointers[0];
-      let posX = scaleByPixelRatio(e.clientX);
-      let posY = scaleByPixelRatio(e.clientY);
+      const pointer = pointers[0];
+      const posX = scaleByPixelRatio(e.clientX);
+      const posY = scaleByPixelRatio(e.clientY);
       updatePointerDownData(pointer, -1, posX, posY);
       clickSplat(pointer);
     };
 
     const handleFirstMouseMove = (e: MouseEvent) => {
       startAnimation();
-      let pointer = pointers[0];
-      let posX = scaleByPixelRatio(e.clientX);
-      let posY = scaleByPixelRatio(e.clientY);
-      let color = generateColor();
+      const pointer = pointers[0];
+      const posX = scaleByPixelRatio(e.clientX);
+      const posY = scaleByPixelRatio(e.clientY);
+      const color = generateColor();
       updatePointerMoveData(pointer, posX, posY, color);
       document.body.removeEventListener('mousemove', handleFirstMouseMove);
     };
 
     const handleMouseMove = (e: MouseEvent) => {
-      let pointer = pointers[0];
-      let posX = scaleByPixelRatio(e.clientX);
-      let posY = scaleByPixelRatio(e.clientY);
-      let color = pointer.color;
+      const pointer = pointers[0];
+      const posX = scaleByPixelRatio(e.clientX);
+      const posY = scaleByPixelRatio(e.clientY);
+      const color = pointer.color;
       updatePointerMoveData(pointer, posX, posY, color);
       // Chrome sends a mousemove after every scroll to refresh hover state,
       // with the cursor where it was. Only real movement wakes the simulation,
@@ -1126,10 +1143,10 @@ export const SplashCursor: React.FC<SplashCursorProps> = ({
     const handleFirstTouchStart = (e: TouchEvent) => {
       startAnimation();
       const touches = e.targetTouches;
-      let pointer = pointers[0];
+      const pointer = pointers[0];
       for (let i = 0; i < touches.length; i++) {
-        let posX = scaleByPixelRatio(touches[i].clientX);
-        let posY = scaleByPixelRatio(touches[i].clientY);
+        const posX = scaleByPixelRatio(touches[i].clientX);
+        const posY = scaleByPixelRatio(touches[i].clientY);
         updatePointerDownData(pointer, touches[i].identifier, posX, posY);
       }
       document.body.removeEventListener('touchstart', handleFirstTouchStart);
@@ -1138,10 +1155,10 @@ export const SplashCursor: React.FC<SplashCursorProps> = ({
     const handleTouchStart = (e: TouchEvent) => {
       startAnimation();
       const touches = e.targetTouches;
-      let pointer = pointers[0];
+      const pointer = pointers[0];
       for (let i = 0; i < touches.length; i++) {
-        let posX = scaleByPixelRatio(touches[i].clientX);
-        let posY = scaleByPixelRatio(touches[i].clientY);
+        const posX = scaleByPixelRatio(touches[i].clientX);
+        const posY = scaleByPixelRatio(touches[i].clientY);
         updatePointerDownData(pointer, touches[i].identifier, posX, posY);
       }
     };
@@ -1149,10 +1166,10 @@ export const SplashCursor: React.FC<SplashCursorProps> = ({
     const handleTouchMove = (e: TouchEvent) => {
       startAnimation();
       const touches = e.targetTouches;
-      let pointer = pointers[0];
+      const pointer = pointers[0];
       for (let i = 0; i < touches.length; i++) {
-        let posX = scaleByPixelRatio(touches[i].clientX);
-        let posY = scaleByPixelRatio(touches[i].clientY);
+        const posX = scaleByPixelRatio(touches[i].clientX);
+        const posY = scaleByPixelRatio(touches[i].clientY);
         updatePointerMoveData(pointer, posX, posY, pointer.color);
       }
     };
@@ -1160,7 +1177,7 @@ export const SplashCursor: React.FC<SplashCursorProps> = ({
     const handleTouchEnd = (e: TouchEvent) => {
       startAnimation();
       const touches = e.changedTouches;
-      let pointer = pointers[0];
+      const pointer = pointers[0];
       for (let i = 0; i < touches.length; i++) {
         updatePointerUpData(pointer);
       }
