@@ -4,6 +4,7 @@ import { ArrowUp, ArrowUpRight, Briefcase, Check, CheckCircle2, Copy, Layers, Ma
 import { ARMark } from '@/components/ui/BrandMark';
 import { CloseButton } from '@/components/ui/CloseButton';
 import { LockButton } from '@/components/ui/LockButton';
+import { watchCovering } from '@/lib/covering';
 import { sendContactEmail } from '@/lib/sendEmail';
 
 // Portfolio assistant: a chat that answers questions about Ayush from the
@@ -304,41 +305,16 @@ export const AssistantBot: React.FC<{ hidden?: boolean }> = ({ hidden = false })
     if (open || hidden) return undefined;
     const el = launcherRef.current;
     const dock = el?.closest<HTMLElement>('.ai-dock');
-    if (!el || !dock || !('IntersectionObserver' in window)) return undefined;
-    // An observer whose root is shrunk to the launcher's box reports when a
-    // marked control enters or leaves it, so scrolling reads no layout at all.
-    // The box is measured again on resize and once the entrance has settled.
-    const covered = new Set<Element>();
-    let observer: IntersectionObserver | null = null;
-    const watch = () => {
-      observer?.disconnect();
-      covered.clear();
-      const r = el.getBoundingClientRect();
-      if (!r.width) return;
-      const vw = document.documentElement.clientWidth;
-      const vh = window.innerHeight;
-      const px = (n: number) => `${-Math.max(0, Math.round(n))}px`;
-      observer = new IntersectionObserver(
-        (entries) => {
-          for (const entry of entries) {
-            if (entry.intersectionRatio > 0) covered.add(entry.target);
-            else covered.delete(entry.target);
-          }
-          dock.classList.toggle('is-tucked', covered.size > 0);
-        },
-        // 0.001 also reports a control that first touched the edge moving in.
-        { rootMargin: `${px(r.top)} ${px(vw - r.right)} ${px(vh - r.bottom)} ${px(r.left)}`, threshold: [0, 0.001] },
-      );
-      document.querySelectorAll('[data-dial-avoid]').forEach((node) => observer?.observe(node));
-    };
-    watch();
+    if (!el || !dock) return undefined;
+    const { measure, stop } = watchCovering(el, (covering) => dock.classList.toggle('is-tucked', covering));
+    measure();
     // The hero's buttons rise in after the splash; measure again once they settle.
-    const late = window.setTimeout(watch, 1400);
-    window.addEventListener('resize', watch);
+    const late = window.setTimeout(measure, 1400);
+    window.addEventListener('resize', measure);
     return () => {
       window.clearTimeout(late);
-      window.removeEventListener('resize', watch);
-      observer?.disconnect();
+      window.removeEventListener('resize', measure);
+      stop();
       dock.classList.remove('is-tucked');
     };
   }, [open, hidden]);

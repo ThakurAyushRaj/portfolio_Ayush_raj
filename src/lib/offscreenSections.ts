@@ -16,11 +16,21 @@ const CLASS = 'cv-auto';
 const supported = () =>
   typeof CSS !== 'undefined' && CSS.supports('content-visibility', 'auto');
 
+// The placeholder stands in for the content box only: the browser adds the
+// section's padding and border on top of it. Measured with them included, each
+// section came out ~130px too tall until it was first rendered, so the page
+// got shorter while it was being scrolled, most of all near its end.
+function contentHeight(el: HTMLElement): number {
+  const style = getComputedStyle(el);
+  const edges = [style.paddingTop, style.paddingBottom, style.borderTopWidth, style.borderBottomWidth];
+  return edges.reduce((height, edge) => height - (parseFloat(edge) || 0), el.getBoundingClientRect().height);
+}
+
 function measureAndSkip(sections: HTMLElement[]) {
   // All reads first, then all writes: one layout, no thrashing.
-  const heights = sections.map((el) => el.getBoundingClientRect().height);
+  const heights = sections.map(contentHeight);
   sections.forEach((el, i) => {
-    el.style.containIntrinsicSize = `auto ${Math.max(1, Math.round(heights[i]))}px`;
+    el.style.containIntrinsicSize = `auto ${Math.max(1, heights[i]).toFixed(2)}px`;
     el.classList.add(CLASS);
   });
 }

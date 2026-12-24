@@ -16,8 +16,10 @@ import { cancelFrame, frame } from 'framer-motion';
 // the browser lay that whole section out on the spot, and right after a
 // theme switch that cost a slow laptop most of a second.
 
-// How far beyond the screen, above and below, loops keep running: one screen.
-const ROOT_MARGIN = '100% 0px 100% 0px';
+// How far beyond the screen, above and below, loops keep running: a fifth of
+// a screen, enough to be moving again before they come into view. Every loop
+// counts in every frame of a scroll, so none is kept going further out.
+const ROOT_MARGIN = '20% 0px 20% 0px';
 // How often the page is searched for loops that started since.
 const COLLECT_MS = 1500;
 

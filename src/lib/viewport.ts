@@ -22,9 +22,46 @@ const resizeListeners = new Set<Listener>();
 // While Lenis runs it owns the position: it reads native scrolls itself.
 let external = false;
 
+// Whether the page is moving: from the first step of a scroll until this long
+// after the last one, so the notches of one turn of the wheel count as one.
+const REST_MS = 140;
+let moving = false;
+let lastMove = 0;
+const waiting = new Set<Listener>();
+
+function checkRest() {
+  const left = lastMove + REST_MS - performance.now();
+  if (left > 1) {
+    window.setTimeout(checkRest, left);
+    return;
+  }
+  moving = false;
+  const ready = [...waiting];
+  waiting.clear();
+  ready.forEach((fn) => fn());
+}
+
+/** True while the page scrolls. */
+export const isPageMoving = () => moving;
+
+/** Runs fn now, or once the page has come to rest if it is scrolling. Returns a cancel. */
+export function whenAtRest(fn: Listener): () => void {
+  if (!moving) {
+    fn();
+    return () => {};
+  }
+  waiting.add(fn);
+  return () => waiting.delete(fn);
+}
+
 export function setScrollY(y: number) {
   if (y === viewport.scrollY) return;
   viewport.scrollY = y;
+  lastMove = performance.now();
+  if (!moving) {
+    moving = true;
+    window.setTimeout(checkRest, REST_MS);
+  }
   scrollListeners.forEach((fn) => fn());
 }
 

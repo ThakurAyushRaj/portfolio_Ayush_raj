@@ -104,9 +104,10 @@ These rules keep scrolling, and everything that moves with it, smooth on any lap
 - **Scrolling.** Lenis (`src/lib/smoothScroll.ts`) eases every wheel and trackpad scroll, the keyboard and scripted scrolls. The page and everything tied to it (the dial, the beam, the sculpture, the marquee) then move in the same frame.
   - Never hand trackpads back to native scrolling. The page would move on the compositor while those follow from the main thread a frame later, and they would shake against it. A Windows touchpad's uneven deltas would also reach the screen unsmoothed.
   - Touch-only devices and reduced motion get no Lenis at all: phones keep native momentum scrolling.
+  - Every scroll lands. Once it has slowed to one device pixel a frame it keeps that speed and stops (`glide()`). A plain lerp never arrives: its last dozen pixels came one at a time over half a second, which read as a slow, shaky end.
 - **One frame loop.** Everything per-frame runs on framer-motion's loop (`frame` / `cancelFrame`), not its own `requestAnimationFrame`.
-  - Lenis steps in `frame.read`, first thing in the frame.
-  - Layout reads go in `frame.read`; style writes go in `frame.render`, so a frame never forces an extra layout.
+  - Lenis works out the position in `frame.read`, first thing in the frame. The page itself is moved in `frame.postRender`, last: `scrollTo` makes the browser bring style and layout up to date, so it must run once, after every write.
+  - Style writes go in `frame.render`. While the page scrolls, read no boxes at all: one read before the page moves makes the browser do style and layout twice in that frame.
 - **Frame time.** Anything eased or moved by elapsed time takes it from `frameTime()` (`src/lib/frameTime.ts`): the frame's own start time, the one `requestAnimationFrame` passes. This covers Lenis, the dial needle, the marquee and the sculpture.
   - Never use framer-motion's `timestamp` / `delta` or `performance.now()` for this. They land 0 to 6 ms after the frame starts, so each step comes out a different size, which reads as jitter on a steady screen.
   - A speed measured from the scroll position (the marquee's skew and boost) is smoothed over about 70 ms. On phones the page's per-frame steps are uneven, and a raw speed would make it shake.
@@ -120,10 +121,23 @@ These rules keep scrolling, and everything that moves with it, smooth on any lap
   - The sculpture still moves every frame; only its particles are drawn less often.
   - Their resolution never changes with load, so they look the same on every machine.
 - **Phones.** The address bar sliding away resizes the window mid-scroll. Anything costly that runs on `resize` (the sculpture's layout, section measuring) ignores height-only changes under 160 px on touch-only devices.
-- **Off-screen loops.** `src/lib/offscreenAnimations.ts` pauses infinite animations more than one screen above or below the viewport, or clipped out of sight (the hidden menu toggle's stars), and plays them again before they arrive; the loops of one element pause and play together. Where they are comes from an IntersectionObserver, never from reading boxes: a box read inside a `content-visibility: auto` section lays that whole section out on the spot.
+- **Off-screen loops.** `src/lib/offscreenAnimations.ts` pauses infinite animations more than a fifth of a screen above or below the viewport, or clipped out of sight (the hidden menu toggle's stars), and plays them again before they arrive; the loops of one element pause and play together. Where they are comes from an IntersectionObserver, never from reading boxes: a box read inside a `content-visibility: auto` section lays that whole section out on the spot.
   - A loop that must keep real time goes inside `[data-realtime]`, like the clock's second hand.
   - Never pause by opacity or visibility: things fading in would look frozen.
-- **Tucking.** The AI launcher tucks with an IntersectionObserver whose root margin is the launcher's own box, not with rect reads on scroll.
+- **Tucking.** The AI launcher and the scroll dial tuck with an IntersectionObserver whose root margin is the control's own box (`src/lib/covering.ts`), not with rect reads on scroll.
+- **Off-screen sections.** `src/lib/offscreenSections.ts` gives each skipped section a placeholder the height of its content box. Padding and border are added on top by the browser; counted twice, they make the page change length mid-scroll.
+- **Blur.** A `backdrop-filter` or `filter: blur()` is redone in every frame, as the canvases behind the page move. Laptop graphics have little to spare at the end of the page.
+  - Never put one behind a solid or nearly solid surface. The icon tiles turn theirs on only while the glass is clear.
+  - A large one goes on an empty `::before` sheet, not on the element with the content (the footer).
+  - A moving blurred shape is a radial gradient with the blur's own fade (the Contact cover).
+- **Hover waits for the scroll.** While the page moves, every card passes under a pointer that is not moving. Anything costly to light up (the card's light, ring, lift and tilt, the contact tiles, the footer wordmark) starts only once the page is at rest, through `useLitAtRest` (`src/lib/litAtRest.ts`), and is styled with `[data-lit]` instead of `:hover`.
+  - Never block pointer events during a scroll to get this: clicks and links must work while the page still glides.
+  - Work that a section starts on arrival and that renders again (the chat's first lines) waits with `whenAtRest` (`src/lib/viewport.ts`).
+- **Entrances near the end** (Contact, the footer) move with transform strings, so they play on the GPU while the scroll goes on. framer-motion does not drop those under reduced motion: give it the `calm()` variants (`src/lib/motionVariants.ts`).
+- **Masks.** A `mask` on a box with something moving inside, or the size of a card, is drawn in passes of its own in every frame. The chat thread has its fade only while it is long enough to scroll (`[data-scrolls]`), and the chat card's edge is painted as a background under a clear border.
+- **The scroll dial** is four stacked drawings. While its needle moves, the bezel and the head only turn, each on a layer of its own (`.is-turning`), and the 60 ticks are left alone.
+- **Per-frame style.** A custom property set on a container restyles everything inside it. Set it on the elements that use it (the card light), or use a transform on the whole (the marquee's lean).
+  - A part that keeps turning inside an SVG lays out the page around it in every frame. Give it an `<svg>` of its own (the clock's second hand).
 
 ## Cards
 
@@ -132,7 +146,7 @@ All section cards use `SpotlightCard` (`src/components/ui/SpotlightCard.tsx`), a
 Education follow the 21st.dev [bento grid 01](https://21st.dev/@avanishverma4/components/bento-grid-01) idea of mixed spans.
 
 - Surface `--fam-surface`, 1px `--fam-line` border, 14px radius, soft shadow.
-- On hover, a vermilion light follows the pointer across the face (`.spot-card__light`) and lights the edge nearest to it (`.spot-card__ring`). The card lifts 4px and tilts at most 1.5 to 4 degrees (framer-motion springs). Tilt and lift are off under reduced motion.
+- On hover, a vermilion light follows the pointer across the face (`.spot-card__light`) and lights the edge nearest to it (`.spot-card__ring`). The card lifts 4px (CSS `translate`) and tilts at most 1.5 to 4 degrees (framer-motion springs), once the page is at rest. Tilt and lift are off under reduced motion.
 - Supporting pieces: `.spot-numeral` (outlined serif index that warms on hover), `.spot-chip` (mono tag), `.spot-arrow` (turns 45 degrees and fills with accent on hover).
 - Live visuals stay decorative (`aria-hidden`) and pause under reduced motion. They are: the Experience focus cards (modules, request flow, waveform), the Skills level meters (Advanced = 3, Proficient = 2), and the Education year track.
 - Project cards open their details from three places: More Info, the title and the corner arrow (`.pc-arrow`, a real button that steps right on hover, dips when pressed and tips its tile for a keyboard too).

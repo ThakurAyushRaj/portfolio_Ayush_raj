@@ -18,6 +18,36 @@ import { setExternalScroll, setScrollY } from '@/lib/viewport';
 const NAV_OFFSET = 75;
 const easeOutExpo = (t: number) => (t === 1 ? 1 : 1 - Math.pow(2, -10 * t));
 
+// How a wheel, trackpad or key scroll glides to its target: it covers the same
+// share of what is left in every frame (Lenis's own easing at lerp 0.1) until
+// it has slowed to one device pixel a frame, then keeps that speed and stops.
+//
+// Without the second part the easing never arrives: the screen can only show
+// whole pixels, so the last dozen came one at a time with longer and longer
+// waits between them, over half a second. That crawl is what read as a slow,
+// shaky end to every scroll, most of all at the top and bottom of the page,
+// where there is no further scroll to cover it.
+const EASE_RATE = 6; // share of the distance per second (lerp 0.1 at 60 Hz)
+// The shortest glide, in seconds. A slow trackpad pan sends a pixel at a time;
+// it stays one motion instead of stopping after each.
+const MIN_GLIDE = 0.08;
+
+function glide(distance: number, landingSpeed: number) {
+  const slowDown = landingSpeed / EASE_RATE; // the distance left where the speed gets there
+  const left = Math.max(distance, 0.01);
+  if (left <= slowDown) return { duration: Math.max(MIN_GLIDE, left / landingSpeed), easing: (t: number) => t };
+  const easeTime = Math.log(left / slowDown) / EASE_RATE;
+  const duration = easeTime + slowDown / landingSpeed;
+  return {
+    duration,
+    easing: (t: number) => {
+      const time = t * duration;
+      const rest = time < easeTime ? left * Math.exp(-EASE_RATE * time) : (duration - time) * landingSpeed;
+      return 1 - rest / left;
+    },
+  };
+}
+
 let lenis: Lenis | null = null;
 
 const prefersReducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -27,8 +57,23 @@ export function startSmoothScroll(): () => void {
   // Touch-only devices: nothing to smooth, native momentum scrolling wins.
   if (!window.matchMedia('(any-pointer: fine)').matches) return () => {};
 
+  // Time between frames, in ms: the shortest recent one, so a late frame does
+  // not count. The landing moves one device pixel every frame at 60 Hz, every
+  // second frame at 120 Hz, and so on: always an even step.
+  let framePeriod = 1000 / 60;
+  let lastFrame = 0;
+  const landingSpeed = () => {
+    const framesPerPixel = Math.max(1, Math.round(1000 / 60 / framePeriod));
+    return 1000 / (framePeriod * framesPerPixel) / (window.devicePixelRatio || 1);
+  };
+
   const instance = new Lenis({
-    lerp: 0.1,
+    // Set for each gesture, just before Lenis starts moving for it.
+    virtualScroll: ({ deltaY }) => {
+      const target = Math.min(instance.limit, Math.max(0, instance.targetScroll + deltaY));
+      Object.assign(instance.options, glide(Math.abs(target - instance.animatedScroll), landingSpeed()));
+      return true;
+    },
     smoothWheel: true,
     syncTouch: false,
     // Arrow keys, Space and Page Up/Down glide the same way as the wheel.
@@ -40,11 +85,34 @@ export function startSmoothScroll(): () => void {
   });
   lenis = instance;
 
-  // Lenis moves the page first thing in each frame, in the read step, before
-  // anything writes a style: scrolling then needs no extra style or layout
-  // pass. The position it sets is what every per-frame loop reads. It eases
-  // by the frame's own time (see frameTime), so each step is even.
-  const step = ({ timestamp }: { timestamp: number }) => instance.raf(frameTime(timestamp));
+  // Lenis works out the new position first thing in each frame, in the read
+  // step, and every per-frame loop follows that position. The page itself is
+  // moved last, once they have all written their styles: moving it makes the
+  // browser bring style and layout up to date on the spot, and done first that
+  // was repeated at the end of the frame, for everything written since. The
+  // last step of a scroll is written at once, as Lenis reads it back.
+  let pendingY: number | null = null;
+  const movePage = () => {
+    if (pendingY === null) return;
+    const top = pendingY;
+    pendingY = null;
+    window.scrollTo({ top, behavior: 'instant' });
+  };
+  const internals = instance as unknown as { setScroll: (y: number) => void; readonly isAnimating: boolean };
+  internals.setScroll = (y) => {
+    pendingY = y;
+    if (internals.isAnimating) frame.postRender(movePage);
+    else movePage();
+  };
+
+  // It eases by the frame's own time (see frameTime), so each step is even.
+  const step = ({ timestamp }: { timestamp: number }) => {
+    const now = frameTime(timestamp);
+    const gap = now - lastFrame;
+    if (gap > 2) framePeriod = Math.min(gap, framePeriod * 1.02);
+    lastFrame = now;
+    instance.raf(now);
+  };
   frame.read(step, true);
   setExternalScroll(true);
   const offScroll = instance.on('scroll', () => setScrollY(instance.animatedScroll));
@@ -74,6 +142,7 @@ export function startSmoothScroll(): () => void {
     document.removeEventListener('click', onClick);
     lockObserver.disconnect();
     cancelFrame(step);
+    cancelFrame(movePage);
     offScroll();
     instance.destroy();
     lenis = null;

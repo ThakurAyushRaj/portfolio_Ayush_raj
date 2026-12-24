@@ -21,9 +21,11 @@ import { SectionHeader } from '@/components/ui/SectionHeader';
 import { SpotlightCard } from '@/components/ui/SpotlightCard';
 import { LocalTime, ClockGlyph } from '@/components/ui/LocalTime';
 import { GlassIcon } from '@/components/ui/GlassIcon';
-import { EASE_OUT } from '@/lib/motionVariants';
+import { EASE_OUT, calm } from '@/lib/motionVariants';
 import { sendContactEmail } from '@/lib/sendEmail';
 import { BrandMark } from '@/components/ui/BrandMark';
+import { whenAtRest } from '@/lib/viewport';
+import { useLitAtRest } from '@/lib/litAtRest';
 
 // Contact, set as a messenger: a profile card (animated cover, avatar with a
 // turning ring and online dot, quick facts, channels) beside a chat. The chat
@@ -66,29 +68,20 @@ const CHANNELS: Channel[] = [
 ];
 
 // ── Variants ──────────────────────────────────────────────────────────
+// Entrances move with transform strings, so they run on the GPU:
+// they play while the page is still scrolling, and as separate x / y values
+// they restyled a dozen elements in every frame of it. Reduced motion gets the
+// calm() ones.
 const cardStagger: Variants = { hidden: {}, show: { transition: { staggerChildren: 0.09, delayChildren: 0.1 } } };
 const rise: Variants = {
-  hidden: { opacity: 0, y: 18 },
-  show: { opacity: 1, y: 0, transition: { duration: 0.6, ease: EASE_OUT } },
+  hidden: { opacity: 0, transform: 'translateY(18px)' },
+  show: { opacity: 1, transform: 'translateY(0px)', transition: { duration: 0.6, ease: EASE_OUT } },
 };
 // The three quick facts rise one after another, inside the card's own stagger.
 const factStagger: Variants = { hidden: {}, show: { transition: { staggerChildren: 0.08 } } };
 const fact: Variants = {
-  hidden: { opacity: 0, y: 12 },
-  show: { opacity: 1, y: 0, transition: { duration: 0.55, ease: EASE_OUT } },
-};
-const tileStagger: Variants = { hidden: {}, show: { transition: { staggerChildren: 0.07, delayChildren: 0.05 } } };
-const tile: Variants = {
-  hidden: { opacity: 0, x: -18 },
-  show: { opacity: 1, x: 0, transition: { type: 'spring', stiffness: 260, damping: 24 } },
-  hover: { x: 5, transition: { type: 'spring', stiffness: 400, damping: 22 } },
-};
-// The glass icon's red tile tips out on hover (CSS), so the icon itself only grows a little.
-const tileIcon: Variants = {
-  hover: { scale: 1.06, transition: { type: 'spring', stiffness: 380, damping: 20 } },
-};
-const tileArrow: Variants = {
-  hover: { rotate: 45, transition: { type: 'spring', stiffness: 380, damping: 18 } },
+  hidden: { opacity: 0, transform: 'translateY(12px)' },
+  show: { opacity: 1, transform: 'translateY(0px)', transition: { duration: 0.55, ease: EASE_OUT } },
 };
 const replyStagger: Variants = { hidden: {}, show: { transition: { staggerChildren: 0.06 } } };
 const reply: Variants = {
@@ -115,22 +108,38 @@ const CopiedBubble: React.FC<{ show: boolean }> = ({ show }) => (
 );
 
 // Slow drifting colour fields behind a dot grid; runs only while on screen.
+// Transform strings, so the browser moves them on the GPU: as separate x / y /
+// scale values they were redrawn, gradients and all, in every frame of a scroll.
+const DRIFT_A = [
+  'translate(0px, 0px) scale(1)',
+  'translate(60px, -14px) scale(1.2)',
+  'translate(-20px, 12px) scale(0.9)',
+  'translate(0px, 0px) scale(1)',
+];
+const DRIFT_B = [
+  'translate(0px, 0px) scale(1)',
+  'translate(-50px, 16px) scale(0.9)',
+  'translate(20px, -10px) scale(1.15)',
+  'translate(0px, 0px) scale(1)',
+];
 const ProfileCover: React.FC = () => {
   const ref = useRef<HTMLDivElement>(null);
   const inView = useInView(ref);
   const reduce = useReducedMotion();
   const run = inView && !reduce;
-  const loop = (duration: number) => (run ? { duration, repeat: Infinity, ease: 'easeInOut' as const } : { duration: 0 });
+  // One ease per leg of the drift.
+  const ease = ['easeInOut' as const, 'easeInOut' as const, 'easeInOut' as const];
+  const loop = (duration: number) => (run ? { duration, repeat: Infinity, ease } : { duration: 0 });
   return (
     <div ref={ref} className="ct-cover" aria-hidden="true">
       <motion.span
         className="ct-cover__blob ct-cover__blob--a"
-        animate={run ? { x: [0, 60, -20, 0], y: [0, -14, 12, 0], scale: [1, 1.2, 0.9, 1] } : {}}
+        animate={run ? { transform: DRIFT_A } : {}}
         transition={loop(11)}
       />
       <motion.span
         className="ct-cover__blob ct-cover__blob--b"
-        animate={run ? { x: [0, -50, 20, 0], y: [0, 16, -10, 0], scale: [1, 0.9, 1.15, 1] } : {}}
+        animate={run ? { transform: DRIFT_B } : {}}
         transition={loop(13)}
       />
       <span className="ct-cover__grid" />
@@ -140,8 +149,18 @@ const ProfileCover: React.FC = () => {
           key={k}
           className="ct-cover__msg"
           style={{ left: `${58 + k * 13}%` }}
-          animate={run ? { y: [40, -70], opacity: [0, 1, 1, 0] } : { opacity: 0 }}
-          transition={run ? { duration: 4.2, repeat: Infinity, delay: k * 1.4, ease: 'easeOut', times: [0, 0.2, 0.75, 1] } : { duration: 0 }}
+          animate={run ? { transform: ['translateY(40px)', 'translateY(-70px)'], opacity: [0, 1, 1, 0] } : { opacity: 0 }}
+          transition={
+            run
+              ? {
+                  duration: 4.2,
+                  repeat: Infinity,
+                  delay: k * 1.4,
+                  ease: 'easeOut',
+                  opacity: { duration: 4.2, repeat: Infinity, delay: k * 1.4, ease: 'easeOut', times: [0, 0.2, 0.75, 1] },
+                }
+              : { duration: 0 }
+          }
         >
           <span />
           <span />
@@ -254,14 +273,18 @@ const SentBurst: React.FC = () => (
 
 const STEP_LABELS = ['Name', 'Email', 'Topic', 'Message'];
 
+const introItem: Variants = {
+  hidden: { opacity: 0, transform: 'translateY(12px)' },
+  show: { opacity: 1, transform: 'translateY(0px)', transition: { duration: 0.5, ease: EASE_OUT } },
+};
+
+const CALM = { rise: calm(rise), fact: calm(fact), introItem: calm(introItem) };
+
 // The start of the conversation, as messengers show it: who you are
 // writing to. Fills the top of an empty thread; scrolls away as it grows.
 const ThreadIntro: React.FC = () => {
   const reduce = useReducedMotion();
-  const item: Variants = {
-    hidden: { opacity: 0, y: reduce ? 0 : 12 },
-    show: { opacity: 1, y: 0, transition: { duration: 0.5, ease: EASE_OUT } },
-  };
+  const item = reduce ? CALM.introItem : introItem;
   return (
     <motion.div
       className="ct-intro"
@@ -357,8 +380,10 @@ const ChatCard: React.FC = () => {
       'name',
     );
 
+  // The first lines are typed once the visitor has stopped here: each one
+  // renders the chat again, which would show in a scroll still going on.
   useEffect(() => {
-    if (started) greet();
+    if (started) return whenAtRest(greet);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [started]);
 
@@ -367,6 +392,19 @@ const ChatCard: React.FC = () => {
     const el = threadRef.current;
     if (el) el.scrollTo({ top: el.scrollHeight, behavior: reduce ? 'auto' : 'smooth' });
   }, [msgs, typing, step, reduce]);
+
+  // The thread fades under the header and the compose bar only once it is long
+  // enough to scroll. Until then nothing reaches those edges, and the fade made
+  // the browser redraw the whole thread in every frame, as rings turn inside it.
+  useEffect(() => {
+    const el = threadRef.current;
+    const content = el?.firstElementChild;
+    if (!el || !content) return;
+    const observer = new ResizeObserver(() => el.toggleAttribute('data-scrolls', el.scrollHeight - el.clientHeight > 1));
+    observer.observe(el);
+    observer.observe(content);
+    return () => observer.disconnect();
+  }, []);
 
   // The thread scrolls first; once it can't move further that way, the
   // wheel goes on to the page. Lenis listens on window, so a wheel the
@@ -865,6 +903,8 @@ const ChatCard: React.FC = () => {
 // ── Section ───────────────────────────────────────────────────────────
 export const Contact: React.FC = () => {
   const reduce = useReducedMotion();
+  const moves = reduce ? CALM : { rise, fact };
+  const tileHover = useLitAtRest();
   const [copied, setCopied] = useState<string | null>(null);
 
   const copy = (value: string) => {
@@ -890,11 +930,11 @@ export const Contact: React.FC = () => {
               whileInView="show"
               viewport={{ once: true, amount: 0.25 }}
             >
-              <motion.div variants={rise} className="relative">
+              <motion.div variants={moves.rise} className="relative">
                 <ProfileCover />
                 <div className="absolute inset-x-0 top-0 flex items-center justify-between gap-3 p-3">
                   <p className="font-mono text-[10.5px] uppercase tracking-[0.16em] text-fam-text/80">Reach me directly</p>
-                  <span className="spot-chip !text-fam-text !bg-fam-bg/70 backdrop-blur-sm whitespace-nowrap">
+                  <span className="spot-chip !text-fam-text !bg-fam-bg/85 whitespace-nowrap">
                     <span className="relative flex h-1.5 w-1.5" aria-hidden="true">
                       <span className="motion-safe:animate-ping absolute inline-flex h-full w-full rounded-full bg-fam-success opacity-60" />
                       <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-fam-success" />
@@ -904,7 +944,7 @@ export const Contact: React.FC = () => {
                 </div>
               </motion.div>
 
-              <motion.div variants={rise} className="-mt-14 px-2 space-y-3">
+              <motion.div variants={moves.rise} className="-mt-14 px-2 space-y-3">
                 <Avatar />
                 <div>
                   <h3 className="font-display text-[1.9rem] leading-none tracking-[-0.02em] text-fam-text">Ayush Raj</h3>
@@ -914,23 +954,23 @@ export const Contact: React.FC = () => {
 
               {/* Quick facts: one strip of three readouts, the time with a live clock face. */}
               <motion.dl variants={factStagger} className="ct-stats">
-                <motion.div variants={fact} className="ct-stat">
+                <motion.div variants={moves.fact} className="ct-stat">
                   <dt><ClockGlyph className="ct-stat__icon" />Local time</dt>
                   <dd><LocalTime /></dd>
                 </motion.div>
-                <motion.div variants={fact} className="ct-stat">
+                <motion.div variants={moves.fact} className="ct-stat">
                   <dt><MessageSquareReply className="ct-stat__icon" aria-hidden="true" />Replies</dt>
                   <dd>&lt; 24 <span className="ct-stat__unit">hours</span></dd>
                 </motion.div>
-                <motion.div variants={fact} className="ct-stat">
+                <motion.div variants={moves.fact} className="ct-stat">
                   <dt><MapPin className="ct-stat__icon" aria-hidden="true" />Based in</dt>
                   <dd>Greater Noida</dd>
                 </motion.div>
               </motion.dl>
 
-              <motion.ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-2" variants={tileStagger}>
+              <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-2">
                 {CHANNELS.map(({ label, value, href, icon: Icon, external, download, copy: copyValue }) => (
-                  <motion.li key={label} variants={tile} whileHover={reduce ? undefined : 'hover'} className="ct-tile">
+                  <li key={label} {...tileHover} className="ct-tile">
                     <a
                       href={href}
                       className="ct-tile__link"
@@ -938,9 +978,9 @@ export const Contact: React.FC = () => {
                       {...(external ? { target: '_blank', rel: 'noreferrer' } : {})}
                       {...(download ? { download } : {})}
                     />
-                    <motion.span variants={tileIcon} className="ct-tile__icon">
+                    <span className="ct-tile__icon">
                       <GlassIcon><Icon className="w-4 h-4" /></GlassIcon>
-                    </motion.span>
+                    </span>
                     <span className="min-w-0">
                       <span className="ct-tile__label">{label}</span>
                       <span className="ct-tile__value truncate">{softBreak(value)}</span>
@@ -957,13 +997,13 @@ export const Contact: React.FC = () => {
                         {copied === copyValue ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
                       </motion.button>
                     ) : (
-                      <motion.span variants={tileArrow} className="ct-tile__action ct-tile__arrow" aria-hidden="true">
+                      <span className="ct-tile__action ct-tile__arrow" aria-hidden="true">
                         <ArrowUpRight className="w-3.5 h-3.5" />
-                      </motion.span>
+                      </span>
                     )}
-                  </motion.li>
+                  </li>
                 ))}
-              </motion.ul>
+              </ul>
             </motion.div>
           </SpotlightCard>
 

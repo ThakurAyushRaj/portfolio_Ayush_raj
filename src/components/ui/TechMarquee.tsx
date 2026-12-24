@@ -48,7 +48,6 @@ export const TechMarquee: React.FC = () => {
     let lastScroll = viewport.scrollY;
     let flow = 0;
     let half = 1;
-    let skew = '';
     const measure = () => {
       half = track.scrollWidth / 2 || 1;
     };
@@ -77,13 +76,11 @@ export const TechMarquee: React.FC = () => {
       // One copy of the row is half the track; wrap within it.
       offset = (offset + direction * speed * dt) % half;
       if (offset < 0) offset += half;
-      track.style.transform = `translate3d(${-offset}px, 0, 0)`;
-      // A custom property restyles every item in the band: set it only when it moves.
-      const nextSkew = `${Math.max(-8, Math.min(8, -flow / 260)).toFixed(2)}deg`;
-      if (nextSkew !== skew) {
-        skew = nextSkew;
-        band.style.setProperty('--mq-skew', skew);
-      }
+      // The row leans as one: every word is as tall as the row, so this looks
+      // the same as leaning each of them. Set per word, all the text in the
+      // band was restyled and redrawn in every frame of a scroll.
+      const skew = Math.max(-8, Math.min(8, -flow / 260));
+      track.style.transform = `translate3d(${-offset}px, 0, 0) skewX(${skew.toFixed(2)}deg)`;
     };
 
     const observer = new IntersectionObserver(([entry]) => {

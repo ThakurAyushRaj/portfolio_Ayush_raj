@@ -133,8 +133,7 @@ section[id] {
   --classic-brass: var(--fam-accent);
 }
 
-.dark body,
-body:has(.dark) {
+.dark body {
   background-color: var(--classic-ink);
   background-image:
     radial-gradient(ellipse at 14% -8%, rgba(113, 113, 113, 0.14), transparent 33rem),
@@ -892,20 +891,39 @@ html.dark .glass-panel:hover { border-color: #797979; box-shadow: 0 16px 34px -2
 /* Icon glass, the same in both themes. At rest it is solid, in the theme's
    own colour, and hides the red tile. Once the tile tips out (hover, the
    selected filter, a send button with something to send) the glass clears
-   to 62% with a 12px blur, so the red shows softly through it. */
+   to 62% with a 12px blur, so the red shows softly through it.
+   The blur is on only while the glass is clear. Behind solid glass it cannot
+   be seen, but the graphics card still redid it for every tile in every frame,
+   as the canvases behind the page move. It comes on at once and goes off when
+   the glass is solid again, so the change itself never shows. */
 html.dark .svgContainer,
-html.light .svgContainer { -webkit-backdrop-filter: blur(12px) saturate(1.5); backdrop-filter: blur(12px) saturate(1.5); }
+html.light .svgContainer {
+  position: relative; z-index: 0;
+  -webkit-backdrop-filter: none; backdrop-filter: none;
+  transition: all 0.3s ease, -webkit-backdrop-filter 0s linear 0.3s, backdrop-filter 0s linear 0.3s;
+}
+html:is(.dark, .light) :is(
+  .Btn:not(:disabled):hover,
+  .Btn--filter.is-active,
+  .ct-compose__send:not(:disabled),
+  .ct-tile[data-lit] .Btn--icon,
+  .ct-tile:focus-within .Btn--icon,
+  .spot-card[data-lit] .Btn--follow
+) .svgContainer {
+  -webkit-backdrop-filter: blur(12px) saturate(1.5); backdrop-filter: blur(12px) saturate(1.5);
+  transition: all 0.3s ease, -webkit-backdrop-filter 0s, backdrop-filter 0s;
+}
 html.dark .svgContainer { background-color: #1a1a1a !important; border-color: rgba(255, 255, 255, 0.12) !important; }
 html.dark .Btn:not(:disabled):hover .svgContainer,
 html.dark .Btn--filter.is-active .svgContainer,
 html.dark .ct-compose__send:not(:disabled) .svgContainer,
-html.dark .ct-tile:hover .Btn--icon .svgContainer,
+html.dark .ct-tile[data-lit] .Btn--icon .svgContainer,
 html.dark .ct-tile:focus-within .Btn--icon .svgContainer,
-html.dark .spot-card:hover .Btn--follow .svgContainer { background-color: rgba(34, 34, 34, 0.62) !important; }
+html.dark .spot-card[data-lit] .Btn--follow .svgContainer { background-color: rgba(34, 34, 34, 0.62) !important; }
 html.dark .Btn:not(.is-active):not(:disabled):hover .svgContainer,
-html.dark .ct-tile:hover .Btn--icon .svgContainer,
+html.dark .ct-tile[data-lit] .Btn--icon .svgContainer,
 html.dark .ct-tile:focus-within .Btn--icon .svgContainer,
-html.dark .spot-card:hover .Btn--follow .svgContainer { border-color: rgba(255, 255, 255, 0.24) !important; }
+html.dark .spot-card[data-lit] .Btn--follow .svgContainer { border-color: rgba(255, 255, 255, 0.24) !important; }
 html.dark .BG { box-shadow: 0 0 10px rgba(165, 165, 165, .12); }
 html.dark .resume-3d-card {
   background: linear-gradient(135deg, #454545, #242424 65%, #1b1b1b);
@@ -953,13 +971,13 @@ html.light .svgContainer { background-color: #e2e7ea !important; border-color: #
 html.light .Btn:not(:disabled):hover .svgContainer,
 html.light .Btn--filter.is-active .svgContainer,
 html.light .ct-compose__send:not(:disabled) .svgContainer,
-html.light .ct-tile:hover .Btn--icon .svgContainer,
+html.light .ct-tile[data-lit] .Btn--icon .svgContainer,
 html.light .ct-tile:focus-within .Btn--icon .svgContainer,
-html.light .spot-card:hover .Btn--follow .svgContainer { background-color: rgba(236, 240, 242, 0.62) !important; }
+html.light .spot-card[data-lit] .Btn--follow .svgContainer { background-color: rgba(236, 240, 242, 0.62) !important; }
 html.light .Btn:not(.is-active):not(:disabled):hover .svgContainer,
-html.light .ct-tile:hover .Btn--icon .svgContainer,
+html.light .ct-tile[data-lit] .Btn--icon .svgContainer,
 html.light .ct-tile:focus-within .Btn--icon .svgContainer,
-html.light .spot-card:hover .Btn--follow .svgContainer { border-color: rgba(255, 255, 255, 0.85) !important; }
+html.light .spot-card[data-lit] .Btn--follow .svgContainer { border-color: rgba(255, 255, 255, 0.85) !important; }
 html.light input, html.light textarea { color: #1e313b; }
 html.light ::selection { background: #c2c7ca; color: #1e313b; }
 html.light ::-webkit-scrollbar-track { background: #edf2f5; }
@@ -2126,6 +2144,7 @@ html.light .scroll-dial {
 }
 
 .scroll-dial__flight {
+  position: relative;
   display: block;
   width: var(--scroll-dial-size);
   height: var(--scroll-dial-size);
@@ -2139,6 +2158,11 @@ html.light .scroll-dial {
   width: 100%;
   height: 100%;
 }
+.scroll-dial__part {
+  position: absolute;
+  inset: 0;
+}
+.scroll-dial.is-turning .scroll-dial__part { will-change: transform; }
 
 .scroll-dial__face {
   fill: var(--scroll-dial-face);
@@ -2157,7 +2181,9 @@ html.light .scroll-dial {
 .scroll-dial .dial-head-dot { r: 5; }
 .scroll-dial .dial-head-glow { r: 12; }
 
-.scroll-dial .dial-tick,
+/* The ticks change colour at once: one that fades redraws the whole face in
+   every frame of the fade. */
+.scroll-dial .dial-tick { transition: stroke-width 1s cubic-bezier(0.65, 0, 0.25, 1); }
 .scroll-dial .dial-track,
 .scroll-dial .dial-ring,
 .scroll-dial .dial-orbit circle {
@@ -2780,8 +2806,16 @@ html:is(.dark, .light) :is(main, footer) .edu-card {
   -webkit-backdrop-filter: var(--fam-glass-blur);
   backdrop-filter: var(--fam-glass-blur);
 }
+/* The footer's glass is a sheet of its own under the content. With the blur on
+   the footer itself, everything in it was drawn into a second full-screen
+   picture first, in every frame: a third of the graphics card's work there. */
 html:is(.dark, .light) footer.site-footer {
-  background: color-mix(in oklab, var(--fam-bg) 45%, transparent) !important;
+  background: none !important;
+  isolation: isolate;
+}
+footer.site-footer::before {
+  content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background: color-mix(in oklab, var(--fam-bg) 45%, transparent);
   -webkit-backdrop-filter: var(--fam-glass-blur);
   backdrop-filter: var(--fam-glass-blur);
 }
@@ -3601,9 +3635,9 @@ html.light .cp-panel { box-shadow: 0 30px 80px -28px rgba(32, 51, 61, 0.45), ins
 .Btn.Btn--icon { width: 100%; height: 100%; cursor: inherit; }
 .Btn.Btn--icon:active { transform: none; }
 .Btn--lg .svgContainer, .Btn--lg .BG { border-radius: 12px; }
-.spot-card:hover .Btn--follow .BG { transform: rotate(35deg); transform-origin: bottom; }
+.spot-card[data-lit] .Btn--follow .BG { transform: rotate(35deg); transform-origin: bottom; }
 .Btn--arrow svg { transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1); }
-.spot-card:hover .Btn--arrow svg { transform: rotate(45deg); }
+.spot-card[data-lit] .Btn--arrow svg { transform: rotate(45deg); }
 /* The project card's corner arrow is a button: it opens the details. It
    steps right under the pointer, dips when pressed, and tips its tile for a
    keyboard too. */
@@ -3616,7 +3650,7 @@ html.light .cp-panel { box-shadow: 0 30px 80px -28px rgba(32, 51, 61, 0.45), ins
 @media (prefers-reduced-motion: reduce) { .pc-arrow { transition: none; } .pc-arrow:hover { transform: none; } }
 /* Contact tiles: only the hovered tile's icon tips, and a little less, so it
    peeks behind the label instead of covering it. */
-.ct-tile:hover .Btn--icon .BG,
+.ct-tile[data-lit] .Btn--icon .BG,
 .ct-tile:focus-within .Btn--icon .BG { transform: rotate(22deg); transform-origin: bottom; }
 .ct-tile__icon + span { position: relative; z-index: 0; }
 
@@ -3739,7 +3773,6 @@ html.light .edu-card::after {
 
 /* Tech band under the hero. */
 .tech-marquee {
-  --mq-skew: 0deg;
   position: relative;
   left: 50%;
   width: 100vw;
@@ -3768,7 +3801,6 @@ html.light .edu-card::after {
   white-space: nowrap;
   color: transparent;
   -webkit-text-stroke: 1px rgba(var(--fam-accent-rgb), 0.55);
-  transform: skewX(var(--mq-skew));
   transition: color 0.3s ease;
 }
 .tech-marquee__item:nth-child(3n + 1) {
@@ -4011,7 +4043,8 @@ html.light .brand-tile { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 6
    Ink & Signal — section interiors
    ================================================================== */
 /* Spotlight card (adapted from 21st.dev Spotlight Card): a face light
-   and an edge ring that follow the pointer. --sx/--sy are set per card. */
+   and an edge ring that follow the pointer. --sx/--sy are set on those two.
+   [data-lit] is hover that waits for a scroll to end (src/lib/litAtRest.ts). */
 .spot-card {
   position: relative;
   isolation: isolate;
@@ -4021,6 +4054,10 @@ html.light .brand-tile { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 6
   box-shadow: 0 1px 0 rgba(var(--fam-text-rgb), 0.04), 0 24px 48px -36px rgba(16, 16, 16, 0.55);
   transform-style: preserve-3d;
   will-change: transform;
+  transition: translate 0.36s cubic-bezier(0.3, 1.25, 0.5, 1);
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .spot-card[data-lit] { translate: 0 -4px; }
 }
 html.light .spot-card { box-shadow: 0 1px 0 rgba(11, 29, 38, 0.04), 0 22px 44px -30px rgba(11, 29, 38, 0.28); }
 .spot-card__light,
@@ -4039,8 +4076,8 @@ html.light .spot-card { box-shadow: 0 1px 0 rgba(11, 29, 38, 0.04), 0 22px 44px 
   -webkit-mask-composite: xor;
   mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
 }
-.spot-card:hover .spot-card__light,
-.spot-card:hover .spot-card__ring,
+.spot-card[data-lit] .spot-card__light,
+.spot-card[data-lit] .spot-card__ring,
 .spot-card:focus-within .spot-card__ring { opacity: 1; }
 .spot-card__body { position: relative; z-index: 1; height: 100%; }
 
@@ -4053,19 +4090,19 @@ html.light .spot-card { box-shadow: 0 1px 0 rgba(11, 29, 38, 0.04), 0 22px 44px 
   background: rgba(var(--fam-text-rgb), 0.025);
   transition: border-color 0.3s ease, color 0.3s ease;
 }
-.spot-card:hover .spot-chip { border-color: rgba(var(--fam-accent-rgb), 0.35); }
+.spot-card[data-lit] .spot-chip { border-color: rgba(var(--fam-accent-rgb), 0.35); }
 .spot-arrow {
   display: inline-grid; place-items: center; width: 2.25rem; height: 2.25rem; border-radius: 999px;
   border: 1px solid var(--fam-line); color: var(--fam-text);
   transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.3s ease, color 0.3s ease, border-color 0.3s ease;
 }
-.spot-card:hover .spot-arrow { transform: rotate(45deg); background: var(--fam-accent); border-color: var(--fam-accent); color: var(--fam-on-accent); }
+.spot-card[data-lit] .spot-arrow { transform: rotate(45deg); background: var(--fam-accent); border-color: var(--fam-accent); color: var(--fam-on-accent); }
 .spot-numeral {
   font-family: Newsreader, Georgia, serif; font-weight: 300; line-height: 0.8; letter-spacing: -0.05em;
   color: transparent; -webkit-text-stroke: 1px rgba(var(--fam-text-rgb), 0.16);
   transition: -webkit-text-stroke-color 0.5s ease;
 }
-.spot-card:hover .spot-numeral { -webkit-text-stroke-color: rgba(var(--fam-accent-rgb), 0.55); }
+.spot-card[data-lit] .spot-numeral { -webkit-text-stroke-color: rgba(var(--fam-accent-rgb), 0.55); }
 @media (prefers-reduced-motion: reduce) {
   .spot-arrow, .spot-card__light, .spot-card__ring { transition: none; }
 }
@@ -4089,7 +4126,7 @@ html :is(main, footer) .glitch-card::after { display: none !important; }
   -webkit-text-stroke: 1px rgba(var(--fam-text-rgb), 0.2);
   transition: color 0.7s cubic-bezier(0.22, 1, 0.36, 1), -webkit-text-stroke-color 0.7s ease;
 }
-.footer-wordmark:hover { color: rgba(var(--fam-accent-rgb), 0.92); -webkit-text-stroke-color: transparent; }
+.footer-wordmark[data-lit] { color: rgba(var(--fam-accent-rgb), 0.92); -webkit-text-stroke-color: transparent; }
 
 /* ── Contact: profile card + chat (see Contact.tsx) ──────────────────── */
 /* Channel tiles */
@@ -4097,12 +4134,18 @@ html :is(main, footer) .glitch-card::after { display: none !important; }
   position: relative; display: flex; align-items: center; gap: 0.8rem; min-width: 0;
   padding: 0.7rem 0.8rem; border-radius: 12px;
   border: 1px solid var(--fam-line); background: rgba(var(--fam-text-rgb), 0.022);
-  transition: border-color 0.3s ease, background-color 0.3s ease;
+  transition: border-color 0.3s ease, background-color 0.3s ease, translate 0.35s cubic-bezier(0.34, 1.45, 0.64, 1);
 }
-.ct-tile:hover, .ct-tile:focus-within { border-color: rgba(var(--fam-accent-rgb), 0.45); background: rgba(var(--fam-accent-rgb), 0.05); }
+/* On hover the tile steps right, its icon grows a little and the arrow turns. */
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .ct-tile[data-lit] { translate: 5px; }
+  .ct-tile[data-lit] .ct-tile__icon { scale: 1.06; }
+  .ct-tile[data-lit] .ct-tile__arrow { rotate: 45deg; }
+}
+.ct-tile[data-lit], .ct-tile:focus-within { border-color: rgba(var(--fam-accent-rgb), 0.45); background: rgba(var(--fam-accent-rgb), 0.05); }
 .ct-tile__link { position: absolute; inset: 0; z-index: 1; border-radius: inherit; }
 .ct-tile__link:focus-visible { outline: 2px solid var(--fam-accent); outline-offset: 2px; }
-.ct-tile__icon { flex: none; display: block; width: 2.3rem; height: 2.3rem; position: relative; z-index: 0; }
+.ct-tile__icon { flex: none; display: block; width: 2.3rem; height: 2.3rem; position: relative; z-index: 0; transition: scale 0.35s cubic-bezier(0.34, 1.5, 0.64, 1); }
 .ct-tile__label {
   display: block; font-family: 'JetBrains Mono', monospace; font-size: 10px; letter-spacing: 0.14em;
   text-transform: uppercase; color: var(--fam-muted);
@@ -4116,10 +4159,10 @@ html :is(main, footer) .glitch-card::after { display: none !important; }
 .ct-tile__action {
   margin-left: auto; flex: none; display: grid; place-items: center; width: 1.75rem; height: 1.75rem; border-radius: 999px;
   border: 1px solid var(--fam-line); color: var(--fam-muted);
-  transition: color 0.25s ease, border-color 0.25s ease;
+  transition: color 0.25s ease, border-color 0.25s ease, rotate 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 button.ct-tile__action:hover, button.ct-tile__action:focus-visible { color: var(--fam-accent-text); border-color: rgba(var(--fam-accent-rgb), 0.55); }
-.ct-tile:hover .ct-tile__arrow { color: var(--fam-accent-text); border-color: rgba(var(--fam-accent-rgb), 0.55); }
+.ct-tile[data-lit] .ct-tile__arrow { color: var(--fam-accent-text); border-color: rgba(var(--fam-accent-rgb), 0.55); }
 .ct-bubble {
   position: absolute; left: 50%; bottom: calc(100% + 8px); margin-left: -2rem; width: 4rem; text-align: center;
   padding: 0.2rem 0; border-radius: 6px; pointer-events: none; z-index: 5;
@@ -4134,9 +4177,18 @@ button.ct-tile__action:hover, button.ct-tile__action:focus-visible { color: var(
   border: 1px solid var(--fam-line);
   background: linear-gradient(135deg, rgba(var(--fam-accent-rgb), 0.16), rgba(var(--fam-accent-rgb), 0.03) 60%), var(--fam-surface);
 }
-.ct-cover__blob { position: absolute; border-radius: 999px; filter: blur(28px); z-index: -1; }
-.ct-cover__blob--a { width: 11rem; height: 11rem; left: -2rem; top: -4rem; background: rgba(var(--fam-accent-rgb), 0.55); }
-.ct-cover__blob--b { width: 9rem; height: 9rem; right: -1.5rem; bottom: -4.5rem; background: color-mix(in srgb, var(--fam-accent-hi) 55%, transparent); }
+/* Two discs (11rem and 9rem) blurred by 28px, drawn as the gradient such a blur
+   gives, with 5.25rem of room for its fade. They never stop drifting, and a real
+   blur filter was redone for each of them in every frame. */
+.ct-cover__blob { position: absolute; z-index: -1; }
+.ct-cover__blob--a {
+  width: 21.5rem; height: 21.5rem; left: -7.25rem; top: -9.25rem;
+  background: radial-gradient(closest-side, rgba(var(--fam-accent-rgb), 0.546) 0%, rgba(var(--fam-accent-rgb), 0.544) 7.1%, rgba(var(--fam-accent-rgb), 0.536) 14.3%, rgba(var(--fam-accent-rgb), 0.519) 21.4%, rgba(var(--fam-accent-rgb), 0.483) 28.6%, rgba(var(--fam-accent-rgb), 0.426) 35.7%, rgba(var(--fam-accent-rgb), 0.347) 42.9%, rgba(var(--fam-accent-rgb), 0.255) 50%, rgba(var(--fam-accent-rgb), 0.166) 57.1%, rgba(var(--fam-accent-rgb), 0.094) 64.3%, rgba(var(--fam-accent-rgb), 0.046) 71.4%, rgba(var(--fam-accent-rgb), 0.019) 78.6%, rgba(var(--fam-accent-rgb), 0.007) 85.7%, rgba(var(--fam-accent-rgb), 0.002) 92.9%, rgba(var(--fam-accent-rgb), 0.000) 100%);
+}
+.ct-cover__blob--b {
+  width: 19.5rem; height: 19.5rem; right: -6.75rem; bottom: -9.75rem;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--fam-accent-hi) 53.0%, transparent) 0%, color-mix(in srgb, var(--fam-accent-hi) 52.5%, transparent) 7.1%, color-mix(in srgb, var(--fam-accent-hi) 50.7%, transparent) 14.3%, color-mix(in srgb, var(--fam-accent-hi) 47.3%, transparent) 21.4%, color-mix(in srgb, var(--fam-accent-hi) 42.1%, transparent) 28.6%, color-mix(in srgb, var(--fam-accent-hi) 35.1%, transparent) 35.7%, color-mix(in srgb, var(--fam-accent-hi) 26.9%, transparent) 42.9%, color-mix(in srgb, var(--fam-accent-hi) 18.8%, transparent) 50%, color-mix(in srgb, var(--fam-accent-hi) 11.8%, transparent) 57.1%, color-mix(in srgb, var(--fam-accent-hi) 6.5%, transparent) 64.3%, color-mix(in srgb, var(--fam-accent-hi) 3.2%, transparent) 71.4%, color-mix(in srgb, var(--fam-accent-hi) 1.4%, transparent) 78.6%, color-mix(in srgb, var(--fam-accent-hi) 0.5%, transparent) 85.7%, color-mix(in srgb, var(--fam-accent-hi) 0.2%, transparent) 92.9%, color-mix(in srgb, var(--fam-accent-hi) 0.0%, transparent) 100%);
+}
 .ct-cover__grid {
   position: absolute; inset: 0;
   background: radial-gradient(rgba(var(--fam-text-rgb), 0.22) 1px, transparent 1.3px) 0 0 / 14px 14px;
@@ -4219,15 +4271,15 @@ button.ct-tile__action:hover, button.ct-tile__action:focus-visible { color: var(
 
 /* The clock face beside "Local time" (ClockGlyph in LocalTime.tsx): hands in
    the icon's colour, a red second hand sweeping once a minute. */
-.clock-glyph { overflow: visible; }
+.clock-glyph { position: relative; display: block; }
+.clock-glyph svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 .clock-glyph__face { fill: none; stroke: currentColor; stroke-width: 1.7; }
 .clock-glyph__hand { stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; }
 .clock-glyph__hand--hour { stroke-width: 2.3; }
 .clock-glyph__pin { fill: var(--fam-accent); }
 .clock-glyph__sec {
   stroke: var(--fam-accent); stroke-width: 1.1; stroke-linecap: round;
-  transform-box: view-box; transform-origin: 12px 12px;
-  animation: clock-glyph-sweep 60s linear infinite; animation-delay: var(--sec-delay, 0s);
+  animation: clock-glyph-sweep 60s linear infinite;
 }
 @keyframes clock-glyph-sweep { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) {
@@ -4237,12 +4289,16 @@ button.ct-tile__action:hover, button.ct-tile__action:focus-visible { color: var(
 
 /* Chat card: a still accent edge that fades from the top-left corner, and
    the logo's viewfinder brackets on its four corners (open on hover). */
-.spot-card--chat::before {
-  content: ''; position: absolute; inset: -1px; z-index: 2; border-radius: inherit; padding: 1px; pointer-events: none;
-  background: linear-gradient(140deg, rgba(var(--fam-accent-rgb), 0.85), rgba(var(--fam-accent-rgb), 0.25) 22%, transparent 48%, transparent 78%, rgba(var(--fam-accent-rgb), 0.35));
-  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-  -webkit-mask-composite: xor;
-  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+.spot-card--chat {
+  /* The edge is painted under a clear border: face, accent, hairline, face.
+     Cut out of a sheet with a mask, it cost two extra passes the size of the
+     card in every frame. */
+  border-color: transparent;
+  background:
+    linear-gradient(var(--fam-surface) 0 0) padding-box,
+    linear-gradient(140deg, rgba(var(--fam-accent-rgb), 0.85), rgba(var(--fam-accent-rgb), 0.25) 22%, transparent 48%, transparent 78%, rgba(var(--fam-accent-rgb), 0.35)) border-box,
+    linear-gradient(var(--fam-line) 0 0) border-box,
+    linear-gradient(var(--fam-surface) 0 0) border-box;
 }
 .spot-card--chat::after {
   --b: 2px; --l: 16px; --c: rgba(var(--fam-accent-rgb), 0.8);
@@ -4255,10 +4311,10 @@ button.ct-tile__action:hover, button.ct-tile__action:focus-visible { color: var(
   background-repeat: no-repeat;
   opacity: 0.75; transition: inset 0.45s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.3s ease;
 }
-.spot-card--chat:hover::after, .spot-card--chat:focus-within::after { inset: 4px; opacity: 1; }
+.spot-card--chat[data-lit]::after, .spot-card--chat:focus-within::after { inset: 4px; opacity: 1; }
 @media (max-width: 639px) {
   .spot-card--chat::after { --l: 11px; --b: 1.5px; inset: 4px; opacity: 0.6; }
-  .spot-card--chat:hover::after, .spot-card--chat:focus-within::after { inset: 3px; }
+  .spot-card--chat[data-lit]::after, .spot-card--chat:focus-within::after { inset: 3px; }
 }
 @media (prefers-reduced-motion: reduce) { .spot-card--chat::after { transition: none; } }
 .cf-progress {
@@ -4327,6 +4383,8 @@ button.ct-tile__action:hover, button.ct-tile__action:focus-visible { color: var(
 }
 .ct-thread {
   scrollbar-width: thin; scrollbar-color: transparent transparent;
+}
+.ct-thread[data-scrolls] {
   -webkit-mask: linear-gradient(to bottom, transparent, #000 1.1rem, #000 calc(100% - 1.1rem), transparent);
           mask: linear-gradient(to bottom, transparent, #000 1.1rem, #000 calc(100% - 1.1rem), transparent);
 }
@@ -4656,10 +4714,11 @@ html.dark .ct-compose { background: rgba(var(--fam-text-rgb), 0.04); }
 
 .ai-launch {
   position: relative; overflow: hidden; padding: 6px 16px 6px 6px; border-radius: 999px;
-  background: rgba(var(--fam-surface-rgb), 0.9); color: var(--fam-text);
+  /* All but solid, so no blur behind it: it is on screen for the whole page,
+     and a backdrop blur would be redone in every frame of every scroll. */
+  background: rgba(var(--fam-surface-rgb), 0.97); color: var(--fam-text);
   border: 1px solid rgba(var(--fam-accent-rgb), 0.32);
   box-shadow: 0 12px 28px -14px rgba(0, 0, 0, 0.65), 0 0 0 4px rgba(var(--fam-accent-rgb), 0.05);
-  -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
   transition: border-color 0.25s ease, box-shadow 0.25s ease;
 }
 .ai-launch::before {

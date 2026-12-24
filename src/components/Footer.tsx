@@ -5,9 +5,10 @@ import { Github, Mail, ArrowUp, ArrowUpRight, FileText, MapPin } from 'lucide-re
 import { SocialLinksGroup } from '@/components/ui/SocialButton';
 import { CreepyButton } from '@/components/ui/CreepyButton';
 import { SpotlightCard } from '@/components/ui/SpotlightCard';
-import { EASE_OUT, gridStagger, riseItem } from '@/lib/motionVariants';
+import { EASE_OUT, calm, gridStagger, riseItemGpu } from '@/lib/motionVariants';
 import { smoothScrollTo } from '@/lib/smoothScroll';
 import { LocalTime } from '@/components/ui/LocalTime';
+import { useLitAtRest } from '@/lib/litAtRest';
 
 const NAV = [
   { href: '#hero', label: 'Home' },
@@ -26,26 +27,32 @@ const LINKS = [
 
 const WORDMARK = 'Ayush Raj';
 
+// Transform strings, so these entrances run on the GPU: they play while the
+// last scroll of the page is still going on.
 const navStagger: Variants = { hidden: {}, show: { transition: { staggerChildren: 0.06, delayChildren: 0.15 } } };
 const navItem: Variants = {
-  hidden: { opacity: 0, x: -12 },
-  show: { opacity: 1, x: 0, transition: { duration: 0.5, ease: EASE_OUT } },
+  hidden: { opacity: 0, transform: 'translateX(-12px)' },
+  show: { opacity: 1, transform: 'translateX(0px)', transition: { duration: 0.5, ease: EASE_OUT } },
 };
 const letterStagger: Variants = { hidden: {}, show: { transition: { staggerChildren: 0.05 } } };
 const letter: Variants = {
-  hidden: { y: '105%' },
-  show: { y: '0%', transition: { duration: 0.9, ease: EASE_OUT } },
+  hidden: { transform: 'translateY(105%)' },
+  show: { transform: 'translateY(0%)', transition: { duration: 0.9, ease: EASE_OUT } },
 };
+const MOVING = { rise: riseItemGpu, navItem, letter };
+const CALM = { rise: calm(riseItemGpu), navItem: calm(navItem), letter: calm(letter) };
 
 export const Footer: React.FC = () => {
   const reduce = useReducedMotion();
+  const moves = reduce ? CALM : MOVING;
+  const wordmarkHover = useLitAtRest();
 
   return (
     <footer className="site-footer border-t border-fam-line bg-fam-surface-2 pt-16 pb-10 relative overflow-hidden">
       <motion.div
         className="absolute top-0 left-0 right-0 h-[1px] bg-gradient-to-r from-transparent via-fam-accent/60 to-transparent origin-center"
-        initial={{ scaleX: 0 }}
-        whileInView={{ scaleX: 1 }}
+        initial={reduce ? false : { transform: 'scaleX(0)' }}
+        whileInView={{ transform: 'scaleX(1)' }}
         viewport={{ once: true }}
         transition={{ duration: 1.4, ease: EASE_OUT }}
       />
@@ -85,7 +92,7 @@ export const Footer: React.FC = () => {
           viewport={{ once: true, amount: 0.2 }}
         >
           {/* Brand */}
-          <motion.div variants={riseItem} className="md:col-span-12 lg:col-span-4 xl:col-span-5">
+          <motion.div variants={moves.rise} className="md:col-span-12 lg:col-span-4 xl:col-span-5">
             <SpotlightCard reveal={false} className="h-full">
               <div className="flex flex-col h-full p-6 md:p-7 gap-5">
                 <a
@@ -117,7 +124,7 @@ export const Footer: React.FC = () => {
           </motion.div>
 
           {/* Navigation */}
-          <motion.div variants={riseItem} className="md:col-span-5 lg:col-span-3">
+          <motion.div variants={moves.rise} className="md:col-span-5 lg:col-span-3">
             <SpotlightCard reveal={false} className="h-full">
               <nav aria-label="Footer" className="p-6 md:p-7 space-y-4">
                 <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-fam-muted">Navigation</p>
@@ -129,7 +136,7 @@ export const Footer: React.FC = () => {
                   viewport={{ once: true }}
                 >
                   {NAV.map((n, i) => (
-                    <motion.li key={n.href} variants={navItem}>
+                    <motion.li key={n.href} variants={moves.navItem}>
                       <a
                         href={n.href}
                         className="group/nav flex items-center gap-3 py-2 text-sm text-fam-muted hover:text-fam-text transition-colors"
@@ -149,7 +156,7 @@ export const Footer: React.FC = () => {
           </motion.div>
 
           {/* Connect */}
-          <motion.div variants={riseItem} className="md:col-span-7 lg:col-span-5 xl:col-span-4">
+          <motion.div variants={moves.rise} className="md:col-span-7 lg:col-span-5 xl:col-span-4">
             <SpotlightCard reveal={false} className="h-full">
               <div className="p-6 md:p-7 space-y-4">
                 <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-fam-muted">Connect</p>
@@ -188,10 +195,11 @@ export const Footer: React.FC = () => {
           whileInView="show"
           viewport={{ once: true, amount: 0.4 }}
           aria-hidden="true"
+          {...wordmarkHover}
         >
           {WORDMARK.split('').map((ch, i) => (
             <span key={i} className="inline-block overflow-hidden pt-[0.08em] pb-[0.26em] -mb-[0.12em]">
-              <motion.span variants={letter} className="inline-block">
+              <motion.span variants={moves.letter} className="inline-block">
                 {ch === ' ' ? '\u00a0' : ch}
               </motion.span>
             </span>
