@@ -187,7 +187,7 @@ The spotlight card:
 
 - The page is the first half of the real PDF with bars for its lines. When the CV changes much, change the numbers in `ResumeCard.tsx`.
 - Open (hover, keyboard focus, or on screen where there is no hover) it turns to the visitor, the pocket tips forward, the page comes up and a marker goes over "Professional experience". Taken, the page flies off to where browsers show downloads and the next one comes up.
-- The photo is printed in dots (`ui/DotPhoto.tsx`), the same print as on the loading screen: face and hair in ink, the shirt in the site's red. When the folder is first seen, the dots come off the rings round the disc and settle, the face first; then they stand still and only make way for the pointer. It is a little taller than the pocket, so the head stands out over its edge, in front of a red disc with fine rings.
+- The photo is printed in dots (`ui/DotPhoto.tsx`), the same print as on the loading screen: face and hair in ink, the shirt in its own light blue with white stripes. When the folder is first seen, the dots come off the rings round the disc and settle, the face first; then they stand still and only make way for the pointer. It is a little taller than the pocket, so the head stands out over its edge, in front of a red disc with fine rings.
 - After 21st [Frosted Folder Lookbook](https://21st.dev/@kedhareswer/components/frosted-folder-lookbook) and [Memo Folder](https://21st.dev/@emiralbayrak038/components/memo-folder).
 
 ### The visiting card
@@ -290,14 +290,14 @@ Set as a messenger (`src/components/Contact.tsx`):
 ## Portrait (splash and hero)
 
 - The portrait is dust made from his photo (`ui/portraitPoints.ts`, by `tools/portrait-points.py`): on the dark theme the grains sit where the light is, on the light theme where the shadows are. It is the hero's figure and turns into those of the other sections as the page scrolls (`ui/BrassSculpture.tsx`).
-- **The print** (`ui/portraitPrint.ts`, by `tools/portrait-print.py`; read by `lib/photoPrint.ts`) is the same photo as a halftone of 8,090 dots: bigger where it is darker, ink for him and red for the shirt. The loading screen and the CV's folder use it, the hero does not.
+- **The print** (`ui/portraitPrint.ts`, by `tools/portrait-print.py`; read by `lib/photoPrint.ts`) is the same photo as a halftone of 8,090 dots: bigger where it is darker, ink for him, and for the shirt the blue and white it has in the photo (`dotColour`), never the site's red. By night each dot brings black along, so that the red disc does not shine through hair and T-shirt. The loading screen and the CV's folder use it, the hero does not.
 - The figure ripples once when it has formed after a load, on a theme change and on a click, and at no other time. No sun, disc or ticks behind it in the hero: leave this part as it is.
 - The hero shows no time, no "click to ripple" and no number of points.
 - The three facts play at the same time, not in turns. Products stand in the order EMR, HRMS, CRM, and then "+9 more": there are 12 projects.
 
 ## Loading screen
 
-- Its first picture is in `index.html` (`#boot`), on screen before any script: the name in outline round a lens. `SplashScreen.tsx` brings it to life. As the fonts, the page and the portrait load, a nib fills the name with ink, the blades open, loose red dots circle the lens and settle into his photo, the face first, and the tools and products come out of the lens one after another. On the way to the hero the photo's dots become the hero's dust.
+- Its first picture is in `index.html` (`#boot`), on screen before any script: the name in outline round a lens. `SplashScreen.tsx` brings it to life. As the fonts, the page and the portrait load, a nib fills the name with ink, the blades open, loose red dots circle the lens, take the photo's colours on the way in and settle into his photo, the face first, and the tools and products come out of the lens one after another. On the way to the hero the photo's dots become the hero's dust.
 - **Nothing on it is thrown away** (`lib/opening.ts`). Once everything is in, the shutter clicks and the lens opens over the page. The name goes to the headline, the brackets to the portrait's frame, each tile to its gap in the text, the light becomes the sun or moon of the theme switch, the nib writes the line about his role, and the bars of what has loaded become the upper edges of the three facts.
 - **It must never stand still.** `App.tsx` holds only the loader and the figure; the page (`Page.tsx`) is loaded at once but built after the figure's first drawing. Building it blocks the page's thread, so nothing on the loader may depend on that thread: ink, number and lens are animations of the compositor, the dots run in the worker by its own clock. The number is a strip of 00 to 100 that is moved, not text that is written.
 - To have a new part of the first screen come out of the lens, give it `data-part`, or its parent `data-parts`; `data-part="late"` only fades in at the end.

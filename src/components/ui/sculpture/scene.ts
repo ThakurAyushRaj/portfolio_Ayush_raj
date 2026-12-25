@@ -6,7 +6,7 @@
 
 import { clamp, damp, lerp, onCurve, type Curve } from '@/lib/ease';
 import { createFrameDivider } from '@/lib/frameDivider';
-import { dotRadius, PITCH, printDots } from '@/lib/photoPrint';
+import { dotColour, dotRadius, PITCH, printDots } from '@/lib/photoPrint';
 import { PORTRAIT_POINTS } from '@/components/ui/portraitPoints';
 
 /** The figures, one per section and in the page's order; the first is the portrait. */
@@ -43,9 +43,9 @@ const THEMES = {
   light: { a: 0x0b1d26, b: 0xbf2e1b, opacity: 0.8, hard: 1, size: 1.1 },
 };
 // On the loading screen the portrait is the photo itself, printed in dots: more
-// of them than the hero has grains, in even rows, ink for the face and red for
-// the shirt. Its colours by day and by night.
-const PRINT = { dark: [0xe2dcd4, 0xee5b44], light: [0x0b1d26, 0xbf2e1b] };
+// of them than the hero has grains, in even rows, and in the colours of
+// lib/photoPrint.ts. While they are loose, they are in the site's red.
+const LOOSE = { dark: 0xee5b44, light: 0xbf2e1b };
 /** The photo in the figure's space: how large its pixel is, and which one lies in the middle (tools/portrait-points.py). */
 const PHOTO = { unit: (1.06 * 1.18) / 292, x: 205, y: 300 };
 /** The lens of the loading screen lies this far above the middle (index.html), and the face there. */
@@ -390,7 +390,7 @@ const wrap = (data: Float32Array, size: number, count: number, total: number) =>
 };
 
 /**
- * Where each grain is in the print, how large, and whether in the shirt. Every
+ * Where each grain is in the print, how large, and in which colour. Every
  * grain of the portrait takes the free dot next to it, so that on the way to the
  * hero it has a step to go and no more; the dots that are left come after them.
  */
@@ -424,7 +424,7 @@ const printShape = (portrait: Float32Array, count: number, night: boolean) => {
     }
     return undefined;
   };
-  const put = (i: number, dot: number) => out.set([...places[dot], dotRadius(dots[dot], night), dots[dot].shirt ? 1 : 0], i * 4);
+  const put = (i: number, dot: number) => out.set([...places[dot], dotRadius(dots[dot], night), dotColour(dots[dot], night)], i * 4);
   for (let i = 0; i < Math.min(count, dots.length); i++) {
     const dot = nearest(portrait[i * 3], portrait[i * 3 + 1]);
     if (dot !== undefined) put(i, dot);
@@ -451,7 +451,7 @@ const vertexShader = /* glsl */ `
   attribute vec3 aScatter;
   attribute vec4 aSeed; // x: delay, y: size, z: twinkle speed, w: colour
   attribute float aTone; // the portrait grain's brightness; below 0 it is only in the print
-  attribute vec4 aPrint; // in the print: xy: place, z: radius, w: 1 in the shirt
+  attribute vec4 aPrint; // in the print: xy: place, z: radius, w: colour, as 0xrrggbb
 
   uniform float uMorph;
   uniform float uTime;
@@ -475,11 +475,12 @@ const vertexShader = /* glsl */ `
   uniform float uDot; // the size of a dot with a radius of 1, seen from 1 away
   uniform vec2 uRing; // the loose ring: x: where it begins, y: how wide it is
   uniform float uWait; // how strongly the finished print shimmers
-  uniform vec3 uInk;
-  uniform vec3 uRed;
+  uniform vec3 uRed; // the loose dots
+  uniform float uBack; // 1 by night: there is black behind the print's dots
 
   varying vec4 vColor;
   varying float vHard;
+  varying vec2 vBack; // x: how much of the point is the dot, y: how black it is round it
 
   const float PI = 3.14159265;
 
@@ -489,6 +490,11 @@ const vertexShader = /* glsl */ `
       sin(p.z * 2.7 + t * 1.3),
       sin(p.x * 3.3 + t * 0.7)
     );
+  }
+
+  vec3 asLight(float hex) {
+    vec3 c = vec3(floor(hex / 65536.0), floor(mod(hex, 65536.0) / 256.0), mod(hex, 256.0)) / 255.0;
+    return mix(pow((c + 0.055) / 1.055, vec3(2.4)), c / 12.92, vec3(lessThanEqual(c, vec3(0.04045))));
   }
 
   void main() {
@@ -520,9 +526,9 @@ const vertexShader = /* glsl */ `
     p += normalize(p + 1e-4) * band * 0.22;
 
     // The print. Its dots go round the lens in a loose ring; from there they
-    // fly in on a spiral, red, the face first, and once in their places they
-    // take the size and colour they have in the photo. On the way to the hero
-    // each lets go of its place at its own time.
+    // fly in on a spiral, the face first. On the way they turn from red into
+    // the colour they have in the photo, and in their places take its size. On
+    // the way to the hero each lets go of its place at its own time.
     float printed = smoothstep(d * 0.45, d * 0.45 + 0.55, uPrint);
     float turn = length((aPrint.xy - vec2(${FACE.x}, ${FACE.y})) * vec2(0.7, 0.48));
     float start = min(1.0, turn * 0.84 + d * 0.16) * 0.74;
@@ -556,12 +562,18 @@ const vertexShader = /* glsl */ `
     float dot = uDot * mix(0.3, aPrint.z * (1.0 + wave + band * 0.55) + 0.1 * sin(PI * shown), shown) * (1.0 + near * 0.6) / -mv.z;
     // The smallest get fainter instead: a point is never under a pixel.
     float faint = min(1.0, dot / 1.6);
-    gl_PointSize = mix(size, max(dot, 1.6), printed);
+    // By night he is light on nothing, and the red disc behind him would shine
+    // through hair and T-shirt: so each dot brings the black round it along.
+    float core = max(dot, 1.6);
+    float sheet = max(core, uDot * 0.64 * uBack * shown / -mv.z);
+    vBack = vec2(core / sheet, uBack * shown * smoothstep(0.02, 0.12, aPrint.z) * printed);
+    gl_PointSize = mix(size, sheet, printed);
+    vBack.x = mix(1.0, vBack.x, printed);
     // Portrait grains: small and bright; midtones fall away so the face reads airy, not dense.
     float alpha = grain * uOpacity * twinkle * r * (0.85 + 0.3 * near + band) * mix(1.0, min(1.0, 1.55 * pow(max(aTone, 0.0), 1.1)), focus);
     // Particles in flight between figures burn brighter.
     vec3 color = mix(uColorA, uColorB, clamp(aSeed.w + near * 0.8 + band + travel * 0.6, 0.0, 1.0));
-    vec3 ink = mix(uRed, mix(uInk, uRed, max(aPrint.w, min(1.0, near + band * 0.9))), shown);
+    vec3 ink = mix(uRed, asLight(aPrint.w), smoothstep(0.15, 0.6, land));
     // Mixed as light, shown as the screen expects it (sRGB).
     color = mix(color, ink, printed);
     color = mix(pow(color, vec3(0.41666)) * 1.055 - 0.055, color * 12.92, vec3(lessThanEqual(color, vec3(0.0031308))));
@@ -574,12 +586,16 @@ const fragmentShader = /* glsl */ `
   precision highp float;
   varying vec4 vColor;
   varying float vHard;
+  varying vec2 vBack;
 
   void main() {
-    float r = length(gl_PointCoord - 0.5);
+    float far = length(gl_PointCoord - 0.5);
+    float r = far / vBack.x;
     float soft = pow(smoothstep(0.5, 0.0, r), 1.5);
     float hard = smoothstep(0.5, 0.32, r);
-    gl_FragColor = vec4(vColor.rgb, mix(soft, hard, vHard) * vColor.a);
+    float dot = mix(soft, hard, vHard) * vColor.a;
+    float all = max(dot, smoothstep(0.5, 0.44, far) * vBack.y);
+    gl_FragColor = vec4(vColor.rgb * dot / max(all, 1e-4), all);
   }
 `;
 
@@ -624,7 +640,7 @@ export interface Sculpture {
 const UNIFORMS = [
   'uView', 'uLens', 'uMorph', 'uTime', 'uSize', 'uPixel', 'uReveal', 'uScatter', 'uSwirl', 'uVel', 'uPulse', 'uPulseRadius',
   'uMouse', 'uTanHalf', 'uFocus', 'uFocusSize', 'uColorA', 'uColorB', 'uOpacity', 'uHard',
-  'uPrint', 'uDot', 'uRing', 'uWait', 'uInk', 'uRed',
+  'uPrint', 'uDot', 'uRing', 'uWait', 'uRed', 'uBack',
 ] as const;
 const ATTRIBUTES = [['aFrom', 3], ['aTo', 3], ['aScatter', 3], ['aSeed', 4], ['aTone', 1], ['aPrint', 4]] as const;
 
@@ -691,9 +707,8 @@ export function createSculpture(
     gl.uniform3fv(at.uColorA ?? null, asLight(theme.a));
     gl.uniform3fv(at.uColorB ?? null, asLight(theme.b));
     gl.uniform1f(at.uHard ?? null, theme.hard);
-    const [ink, red] = light ? PRINT.light : PRINT.dark;
-    gl.uniform3fv(at.uInk ?? null, asLight(ink));
-    gl.uniform3fv(at.uRed ?? null, asLight(red));
+    gl.uniform3fv(at.uRed ?? null, asLight(light ? LOOSE.light : LOOSE.dark));
+    gl.uniform1f(at.uBack ?? null, light ? 0 : 1);
     if (light) gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     else gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE, gl.ONE, gl.ONE);
   };

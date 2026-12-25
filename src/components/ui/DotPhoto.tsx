@@ -1,14 +1,14 @@
 import React, { useEffect, useRef, type RefObject } from 'react';
 import { clamp, damp, lerp } from '@/lib/ease';
 import { pace } from '@/lib/pace';
-import { dotRadius, PITCH, printDots } from '@/lib/photoPrint';
+import { dotColour, dotRadius, PITCH, printDots } from '@/lib/photoPrint';
 
 /**
  * The photo on the CV's folder, printed in dots like the one on the loading
  * screen. When the folder comes on screen, its dots come off the rings round
- * the red disc, fly in on a spiral and settle, the face first; there each turns
- * from red into its colour, and the paper it is printed on spreads out under
- * it. After that they stand still, and only make way for the pointer.
+ * the red disc, fly in on a spiral and settle, the face first. On the way each
+ * turns from red into its colour, and in its place the paper it is printed on
+ * spreads out under it. After that they stand still, and only make way for the pointer.
  *
  * It is drawn dot by dot into a picture of its own, which takes a millisecond
  * or two, and only while something moves. Lengths are in units of the folder,
@@ -26,9 +26,8 @@ const SCALE = 0.6;
 const LEFT = 14;
 const TOP = 16.8;
 const FACE = { x: 226, y: 100 };
-const PAPER = [255, 250, 243];
-const INK = [11, 29, 38];
-const RED = [191, 46, 27];
+const PAPER = 0xfffaf3;
+const RED = 0xbf2e1b;
 
 const GATHER_MS = 1700;
 /** How far round the pointer dots make way, and by how much. */
@@ -40,6 +39,10 @@ const smooth = (t: number) => {
   return n * n * (3 - 2 * n);
 };
 
+/** The colour on the way from one to the other, each as 0xrrggbb. */
+const between = (from: number, to: number, share: number) =>
+  (lerp(from >> 16, to >> 16, share) << 16) | (lerp((from >> 8) & 255, (to >> 8) & 255, share) << 8) | lerp(from & 255, to & 255, share);
+
 /** Everything about the dots that does not change. */
 const readDots = () =>
   printDots()
@@ -50,7 +53,7 @@ const readDots = () =>
       const angle = Math.random() * Math.PI * 2;
       const ring = RINGS[Math.floor(Math.random() * RINGS.length)];
       return {
-        x, y, r: dotRadius(dot, false) * PITCH * SCALE, red: dot.shirt ? 1 : 0,
+        x, y, r: dotRadius(dot, false) * PITCH * SCALE, colour: dotColour(dot, false),
         fromX: DISC.x + Math.cos(angle) * ring, fromY: DISC.y + Math.sin(angle) * ring,
         start: Math.min(1, far * 0.8 + Math.random() * 0.2) * 0.62,
       };
@@ -66,16 +69,16 @@ const start = (canvas: HTMLCanvasElement, card: HTMLElement) => {
   let height = 0;
   let unit = 1;
   let picture = context.createImageData(1, 1);
-  // What covers each pixel, and how red the dot on it is.
+  // What covers each pixel, and the colour of the dot on it.
   let paper = new Uint8Array(1);
   let ink = new Uint8Array(1);
-  let tint = new Uint8Array(1);
+  let tint = new Uint32Array(1);
   let gathered = -1; // how far, 0 to 1; below 0 it waits to be seen
   const pointer = { x: 0, y: 0, on: false, atX: 0, atY: 0, power: 0 };
   let last = 0;
   let frame = 0;
 
-  const put = (layer: Uint8Array, x: number, y: number, r: number, red = -1) => {
+  const put = (layer: Uint8Array, x: number, y: number, r: number, colour = -1) => {
     const reach = r + 0.5;
     const [top, bottom] = [Math.max(0, Math.floor(y - reach)), Math.min(height - 1, Math.ceil(y + reach))];
     const [left, right] = [Math.max(0, Math.floor(x - reach)), Math.min(width - 1, Math.ceil(x + reach))];
@@ -85,7 +88,7 @@ const start = (canvas: HTMLCanvasElement, card: HTMLElement) => {
         const at = j * width + i;
         if (cover <= layer[at]) continue;
         layer[at] = cover;
-        if (red >= 0) tint[at] = red * 255;
+        if (colour >= 0) tint[at] = colour;
       }
     }
   };
@@ -112,7 +115,7 @@ const start = (canvas: HTMLCanvasElement, card: HTMLElement) => {
       }
       if (shown > 0) put(paper, x * unit, y * unit, sheet * shown * unit);
       const fade = Math.min(1, gathered * 8);
-      put(ink, x * unit, y * unit, lerp(0.75 * fade, dot.r * (1 + near * 0.35), shown) * unit, Math.max(dot.red, 1 - shown));
+      put(ink, x * unit, y * unit, lerp(0.75 * fade, dot.r * (1 + near * 0.35), shown) * unit, between(RED, dot.colour, smooth((land - 0.15) / 0.45)));
     });
     const { data } = picture;
     for (let at = 0, to = 0; at < paper.length; at++, to += 4) {
@@ -120,8 +123,10 @@ const start = (canvas: HTMLCanvasElement, card: HTMLElement) => {
       data[to + 3] = cover;
       if (!cover) continue;
       const share = ink[at] / cover;
-      const red = tint[at] / 255;
-      for (let way = 0; way < 3; way++) data[to + way] = lerp(PAPER[way], lerp(INK[way], RED[way], red), share);
+      const colour = between(PAPER, tint[at], share);
+      data[to] = colour >> 16;
+      data[to + 1] = (colour >> 8) & 255;
+      data[to + 2] = colour & 255;
     }
     context.putImageData(picture, 0, 0);
   };
@@ -152,7 +157,7 @@ const start = (canvas: HTMLCanvasElement, card: HTMLElement) => {
     [width, height, unit] = [w, h, w / WIDTH];
     [canvas.width, canvas.height] = [w, h];
     picture = context.createImageData(w, h);
-    [paper, ink, tint] = [new Uint8Array(w * h), new Uint8Array(w * h), new Uint8Array(w * h)];
+    [paper, ink, tint] = [new Uint8Array(w * h), new Uint8Array(w * h), new Uint32Array(w * h)];
     draw();
   });
   measure.observe(canvas);

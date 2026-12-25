@@ -8,8 +8,9 @@ import { useLean } from '@/lib/useLean';
  * The CV to take along, in its folder. The page in it is the first half of the
  * real one (public/Ayush_Raj_CV.pdf) with bars for its lines, and on the folder
  * is the photo behind the portrait of the first screen, cut out and printed in
- * dots in the site's two colours (DotPhoto.tsx): in front of a red disc, and a
- * little taller than the folder, so the head stands out over its edge.
+ * dots, in ink and with the shirt in its own blue (DotPhoto.tsx): in front of a
+ * red disc, and a little taller than the folder, so the head stands out over
+ * its edge.
  *
  * Under the pointer the folder leans over and opens: the page comes up, and the
  * part about experience, the section this stands in, is marked on it. Whoever
