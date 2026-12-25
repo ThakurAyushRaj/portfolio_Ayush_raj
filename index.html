@@ -8,13 +8,11 @@
     <title>Ayush Raj — Full Stack Developer & SDE</title>
     <meta name="description" content="Portfolio of Ayush Raj, Software Development Engineer & Full Stack Developer specializing in React, Node.js, TypeScript, MERN, React Native, and CRM/EMR systems." />
     
-    <!-- Google Fonts -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,300..700;1,6..72,300..700&family=IBM+Plex+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
-
-    <!-- Fetched while the splash screen plays, instead of after the app boots -->
-    <link rel="preload" href="/models/RobotExpressive.glb" as="fetch" crossorigin />
+    <!-- The fonts of the page, from the site itself, asked for before the stylesheet names them (src/index.css) -->
+    <link rel="preload" href="/src/fonts/newsreader.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/src/fonts/newsreader-italic.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/src/fonts/ibm-plex-sans.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/src/fonts/jetbrains-mono.woff2" as="font" type="font/woff2" crossorigin />
 
     <meta name="color-scheme" content="dark light" />
     <meta name="theme-color" content="#f5f4f0" />
@@ -30,14 +28,111 @@
           var saved = localStorage.getItem('portfolio-theme');
           if (saved === 'light' || saved === 'dark') theme = saved;
         } catch (e) {}
-        document.documentElement.classList.add(theme);
+        document.documentElement.classList.add(theme, 'is-loading');
         if (theme === 'dark') {
           document.querySelector('meta[name="theme-color"]').setAttribute('content', '#101010');
         }
       })();
     </script>
+
+    <!-- The loading screen's first picture (#boot below), on screen before any
+         other file has arrived: the name in outline, letter by letter, round a
+         viewfinder that hunts for focus. SplashScreen.tsx fills the name with
+         ink and opens the lens as the page loads, and sends every piece to its
+         place in the page. -->
+    <style>
+      html { background: #f5f4f0; }
+      html.dark { background: #101010; }
+      /* Until it opens the scrollbar's room is kept free: nothing moves aside for it. */
+      ::-webkit-scrollbar { width: 8px; height: 8px; }
+      html.is-loading { scrollbar-gutter: stable; }
+      #boot {
+        --paper: #f5f4f0; --ink: #0b1d26; --red: #bf2e1b; --dots: rgb(144 157 164 / 0.22);
+        position: fixed; inset: 0; z-index: 9998; overflow: hidden; color: var(--ink); font-size: min(13.2vw, 34vh); line-height: 0.9; user-select: none;
+      }
+      .dark #boot { --paper: #101010; --ink: #e8e8e8; --dots: rgb(165 165 165 / 0.22); }
+      .boot__paper { position: absolute; inset: 0; background: var(--paper); }
+      .boot__paper::after {
+        content: ''; position: absolute; inset: 0; background: radial-gradient(circle, var(--dots) 1px, transparent 1.4px) center / 28px 28px;
+        -webkit-mask-image: radial-gradient(circle at 50% 42%, #000 0, transparent 34vmax); mask-image: radial-gradient(circle at 50% 42%, #000 0, transparent 34vmax);
+      }
+      .boot__row { position: absolute; inset: 0 0 5vh; display: grid; grid-template-columns: auto auto auto; place-content: center; align-items: center; column-gap: 0.16em; }
+      .boot__word { position: relative; display: block; width: calc(var(--w) * 1em); height: 0.9em; }
+      .boot__word.is-last { color: var(--red); }
+      .boot__word svg { display: block; flex: none; height: 0.9em; overflow: visible; }
+      .boot__rise { display: flex; clip-path: inset(-12% -10% -14%); fill: none; stroke: currentColor; stroke-width: 1.4px; }
+      .boot__rise path { vector-effect: non-scaling-stroke; }
+      .boot__rise svg { opacity: 0.55; }
+      /* The ink: the filled word behind a window. The window slides in while
+         the word slides back by as much, so it stays where it is. */
+      .boot__well { position: absolute; inset: -12% -10% -14%; overflow: hidden; transform: translateX(-100%); }
+      .boot__well > span { position: absolute; inset: 0; transform: translateX(100%); }
+      .boot__word .boot__ink { position: absolute; left: 8.3333%; top: 9.5238%; fill: currentColor; }
+      .boot__front { position: absolute; inset: -8% 0 -10%; opacity: 0; }
+      .boot__front::before { content: ''; position: absolute; inset: 0 auto 0 -1px; width: 2px; background: var(--red); }
+      .boot__slot { --tall: min(56vh, 34vw); position: relative; display: block; width: calc(var(--tall) * 0.76); height: var(--tall); }
+      /* The nib that writes it, the one of the line down the page (ScrollConnector). */
+      .boot__word .boot__front svg { position: absolute; left: -11px; bottom: -24px; width: 20px; height: auto; fill: var(--red); }
+      :is(.boot__front, .boot__nib) path + path { fill: none; stroke: var(--paper); stroke-width: 1.2; }
+      :is(.boot__front, .boot__nib) circle { fill: var(--paper); }
+      /* The lens: eight blades round an opening, the light that comes through
+         it, and the ring that hunts for focus. 1em is its radius. The ball is
+         what its light becomes on the way to the theme switch: a sun, or a moon. */
+      .boot__lens { --hi: #f4b9a4; --lo: #f9e0d5; position: absolute; left: 50%; top: 41%; font-size: calc(var(--tall) * 0.3192); }
+      .dark .boot__lens { --hi: #7d2a1a; --lo: #2c130d; }
+      .boot__lens > * { position: absolute; left: -1em; top: -1em; width: 2em; height: 2em; }
+      .boot__iris { overflow: hidden; border-radius: 50%; }
+      .boot__sun { position: absolute; inset: 0; border-radius: 50%; background: linear-gradient(180deg, var(--hi), var(--lo) 62%, transparent 97%); transform: scale(0.1); }
+      .boot__iris i { position: absolute; left: 50%; top: 50%; width: 2.2em; height: 1.5px; background: var(--ink); opacity: 0.42; transform-origin: 0 0; transform: rotate(calc(var(--k) * 45deg + 10deg)) translate(-0.0414em, 0.1em); }
+      .boot__ball { border-radius: 50%; opacity: 0; background: radial-gradient(circle at 36% 32%, #e4573f, #bf2e1b 58%, #8c1f11); }
+      .dark .boot__ball { background: none; box-shadow: inset 0.6em -0.44em #e2452f; }
+      .boot__ring { overflow: visible; fill: none; stroke: var(--red); opacity: 0.5; }
+      .boot__wave { box-sizing: border-box; border: 2px solid var(--red); border-radius: 50%; opacity: 0; }
+      .boot__stop { position: absolute; left: 0; right: 0; top: 100%; margin-top: 1.1rem; font: 500 0.75rem/1 'JetBrains Mono', Consolas, monospace; text-align: center; opacity: 0.62; }
+      .boot__frame { position: absolute; inset: 0; }
+      .boot__frame svg { position: absolute; left: 0; top: 0; width: 2.25rem; height: 2.25rem; fill: none; stroke: var(--red); stroke-width: 2.5; stroke-linecap: round; }
+      .boot__frame svg:nth-child(2) { left: auto; right: 0; rotate: 90deg; }
+      .boot__frame svg:nth-child(3) { left: auto; top: auto; right: 0; bottom: 0; rotate: 180deg; }
+      .boot__frame svg:nth-child(4) { top: auto; bottom: 0; rotate: 270deg; }
+      @media (max-width: 767.98px), (max-aspect-ratio: 1) {
+        #boot { font-size: min(20vw, 15vh); }
+        .boot__row { grid-template-columns: auto auto; column-gap: 0.2em; row-gap: 0.55em; }
+        .boot__slot { --tall: min(46vh, 98vw); grid-area: 1 / 1 / 2 / -1; justify-self: center; }
+        .boot__word .boot__front svg { left: -8px; bottom: -18px; width: 14px; }
+        .boot__stop { display: none; }
+      }
+      @media (prefers-reduced-motion: no-preference) {
+        .boot__rise svg { animation: boot-rise 0.9s cubic-bezier(0.22, 1, 0.36, 1) both; }
+        .boot__rise svg:nth-child(2) { animation-delay: 0.06s; }
+        .boot__rise svg:nth-child(3) { animation-delay: 0.12s; }
+        .boot__rise svg:nth-child(4) { animation-delay: 0.18s; }
+        .boot__rise svg:nth-child(5) { animation-delay: 0.24s; }
+        .is-last .boot__rise svg { animation-delay: 0.3s; }
+        .is-last .boot__rise svg:nth-child(2) { animation-delay: 0.36s; }
+        .is-last .boot__rise svg:nth-child(3) { animation-delay: 0.42s; }
+        .boot__iris { animation: boot-in 0.7s cubic-bezier(0.22, 1, 0.36, 1) both; }
+        .boot__ring { animation: boot-focus 1.5s ease-in-out infinite alternate; }
+        .boot__frame { animation: boot-in 0.7s cubic-bezier(0.22, 1, 0.36, 1) both, boot-hunt 0.9s ease-in-out 0.7s infinite alternate; }
+      }
+      @keyframes boot-rise { from { transform: translateY(125%); } }
+      @keyframes boot-in { from { opacity: 0; transform: scale(1.35); } }
+      @keyframes boot-focus { from { transform: rotate(-16deg); } to { transform: rotate(16deg); } }
+      @keyframes boot-hunt { from { transform: none; } to { transform: scale(1.055); } }
+    </style>
+    <noscript><style>#boot { display: none; }</style></noscript>
   </head>
   <body class="bg-fam-bg text-fam-text antialiased">
+    <div id="boot" aria-hidden="true">
+      <div class="boot__paper"></div>
+      <div class="boot__row">
+        <span class="boot__word is-first" style="--w:2.667"><span class="boot__rise"><svg viewBox="0 0 687 900" style="width:0.687em"><path id="boot-A" d="M172 408L172 378L526 378L526 408ZM669 649L747 671L747 685L469 685L469 671L560 650L310 84L323 84L100 647L195 671L195 685L-9 685L-9 671L67 645L341-40L360-40Z"/></svg><svg viewBox="0 0 515 900" style="width:0.515em"><path id="boot-y" d="M343 588L292 698L60 209L-4 190L-4 173L234 173L234 190L161 208ZM121 918Q89 918 68 901Q47 885 47 855Q47 840 52 831Q57 822 65 817Q73 813 80 813Q87 813 97 819Q108 825 123 831Q138 837 157 837Q180 837 197 830Q214 823 228 804Q243 785 258 749L299 652L320 600L447 205L373 190L373 173L554 173L554 190L489 204L282 763Q260 822 235 855Q211 889 183 903Q155 918 121 918Z"/></svg><svg viewBox="0 0 537 900" style="width:0.537em"><path id="boot-u" d="M177 528Q177 561 189 584Q201 606 225 617Q249 629 287 629Q326 629 361 617Q397 605 420 590L428 601Q388 630 360 649Q331 667 309 677Q286 688 266 691Q246 695 223 695Q151 695 118 656Q85 616 85 531L85 214L-4 198L-4 178L182 169L177 214ZM396 698L396 603L396 214L307 198L307 178L493 169L488 214L488 635Q493 637 503 641Q513 645 525 649Q537 654 548 659Q560 664 568 667L568 678L399 698Z"/></svg><svg viewBox="0 0 379 900" style="width:0.379em"><path id="boot-s" d="M232 163Q266 163 294 170Q321 178 350 192L366 329L350 329L286 193L325 238Q298 209 275 197Q252 185 220 185Q176 185 152 205Q128 225 128 263Q128 284 136 301Q144 319 169 336Q195 353 247 374Q286 389 312 406Q338 424 352 443Q367 463 373 486Q379 509 379 535Q379 582 353 618Q327 655 284 675Q241 695 189 695Q151 695 121 688Q90 680 62 665L34 508L51 508L134 670L109 644Q122 653 136 659Q151 666 166 669Q181 672 197 672Q239 672 273 647Q307 623 307 573Q307 554 301 538Q295 522 281 507Q267 493 243 480Q219 466 182 453Q134 434 106 412Q79 389 67 362Q56 334 56 301Q56 257 81 226Q105 195 145 179Q185 163 232 163Z"/></svg><svg viewBox="0 0 549 900" style="width:0.549em"><path id="boot-h" d="M340 672L412 657L412 335Q412 302 400 279Q388 257 364 245Q340 234 302 234Q263 234 227 245Q191 256 168 267L161 257Q200 228 229 209Q258 191 280 181Q303 171 323 167Q343 163 365 163Q439 163 471 202Q504 242 504 327L504 657L575 672L575 685L340 685ZM251 685L16 685L16 672L88 657L88 28Q81 25 69 19Q58 14 42 7Q26 0 6-9L6-18L178-57L180-57L180 255L180 657L251 672Z"/></svg></span><span class="boot__well"><span><svg class="boot__ink" viewBox="0 0 2667 900"><use href="#boot-A"/><use href="#boot-y" x="687"/><use href="#boot-u" x="1202"/><use href="#boot-s" x="1739"/><use href="#boot-h" x="2118"/></svg></span></span><i class="boot__front"><svg viewBox="0 0 16 26"><path d="M8 26 1.4 12.4C1.4 7.6 4 4 5 0h6c1 4 3.6 7.6 3.6 12.4Z"/><path d="M8 25V13.6"/><circle cx="8" cy="12" r="1.7"/></svg></i></span>
+        <span class="boot__slot" data-boot-slot>
+          <span class="boot__lens"><span class="boot__iris"><span class="boot__sun"></span><i style="--k:0"></i><i style="--k:1"></i><i style="--k:2"></i><i style="--k:3"></i><i style="--k:4"></i><i style="--k:5"></i><i style="--k:6"></i><i style="--k:7"></i></span><svg class="boot__ring" viewBox="0 0 400 400"><circle cx="200" cy="200" r="209" stroke-width="7" pathLength="360" stroke-dasharray="0.4 5.6"/><circle cx="200" cy="200" r="212" stroke-width="13" pathLength="360" stroke-dasharray="0.7 29.3"/></svg><span class="boot__wave"></span><span class="boot__ball"></span></span>
+          <span class="boot__stop">f/22</span>
+          <span class="boot__frame"><svg viewBox="0 0 36 36"><path d="M2 34V16A14 14 0 0 1 16 2h18"/></svg><svg viewBox="0 0 36 36"><path d="M2 34V16A14 14 0 0 1 16 2h18"/></svg><svg viewBox="0 0 36 36"><path d="M2 34V16A14 14 0 0 1 16 2h18"/></svg><svg viewBox="0 0 36 36"><path d="M2 34V16A14 14 0 0 1 16 2h18"/></svg></span></span>
+        <span class="boot__word is-last" style="--w:1.344"><span class="boot__rise"><svg viewBox="0 0 639 900" style="width:0.639em"><path id="boot-R" d="M354 301Q414 301 458 277Q503 252 528 209Q553 166 553 110Q553 52 519 24Q485-4 405-4L277-4L285-30L433-30Q509-30 555-12Q602 6 623 38Q645 69 645 110Q645 169 614 215Q583 261 524 287Q464 314 378 316L378 315Q414 315 438 326Q462 337 478 359Q494 382 506 416L568 593Q580 628 588 644Q597 660 609 664Q621 668 643 668L638 685Q593 689 564 688Q536 687 519 678Q502 669 491 650Q480 632 470 601L411 419Q398 377 388 358Q378 338 367 333Q356 327 338 327L176 327L184 301ZM151 655L232 675L229 685L-39 685L-36 675L53 655L253 0L171-20L174-30L359-30Z"/></svg><svg viewBox="0 0 479 900" style="width:0.479em"><path id="boot-a" d="M269 654L329 465L335 465Q289 534 253 579Q217 624 189 649Q160 675 137 685Q114 695 93 695Q67 695 46 684Q25 674 13 653Q2 632 2 601Q2 547 21 487Q40 428 72 371Q105 314 146 267Q188 221 233 193Q278 165 321 165Q350 165 375 182Q400 199 417 231L413 244Q400 218 383 208Q366 198 344 198Q312 198 277 222Q242 247 209 288Q176 329 149 379Q122 429 106 479Q90 529 90 572Q90 604 104 617Q117 630 139 630Q153 630 172 621Q190 613 213 593Q237 574 265 542Q293 510 326 462L408 224L426 173L507 173L350 642L339 626Q353 631 375 622Q398 614 428 589Q459 565 497 520L501 524Q440 620 391 658Q343 695 307 695Q282 695 272 684Q262 673 269 654Z"/></svg><svg viewBox="0 0 226 900" style="width:0.226em"><path id="boot-j" d="M219 15Q219-1 227-15Q235-29 249-37Q263-45 282-45Q311-45 327-27Q343-9 343 15Q343 31 336 46Q329 61 315 70Q302 79 282 79Q253 79 236 59Q219 39 219 15ZM122 643Q91 737 50 798Q10 859-32 888Q-75 918-114 918Q-150 918-169 899Q-187 881-187 856Q-187 834-174 818Q-160 802-137 802Q-116 802-110 813Q-104 824-109 850Q-114 876-108 885Q-101 894-85 894Q-73 894-61 887Q-49 880-36 860Q-23 841-8 804Q7 768 26 709L182 217L192 232Q178 229 157 236Q136 243 104 267Q73 291 28 338L23 335Q66 274 102 236Q138 198 168 181Q199 163 225 163Q246 163 255 170Q265 176 266 189Q267 201 261 219Z"/></svg></span><span class="boot__well"><span><svg class="boot__ink" viewBox="0 0 1344 900"><use href="#boot-R"/><use href="#boot-a" x="639"/><use href="#boot-j" x="1118"/></svg></span></span><i class="boot__front"><svg viewBox="0 0 16 26"><path d="M8 26 1.4 12.4C1.4 7.6 4 4 5 0h6c1 4 3.6 7.6 3.6 12.4Z"/><path d="M8 25V13.6"/><circle cx="8" cy="12" r="1.7"/></svg></i></span>
+      </div>
+    </div>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

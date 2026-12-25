@@ -1,149 +1,129 @@
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+import React, { useState, useEffect, useLayoutEffect, useRef, useCallback, useMemo } from 'react';
 import { SectionHeader } from '@/components/ui/SectionHeader';
-import { createPortal } from 'react-dom';
-import { motion, AnimatePresence, useDragControls, type Variants, type PanInfo } from 'framer-motion';
-import { gridStagger, riseItem, reflow, EASE_OUT } from '@/lib/motionVariants';
-import { Github, Check, ArrowUpRight, AlertTriangle, ShieldCheck, Cpu, Copy, Layers, BookOpen, ExternalLink, Smartphone, LayoutGrid, Building2, Bot, Code2 } from 'lucide-react';
+import { createPortal, flushSync } from 'react-dom';
+import { motion, AnimatePresence, useDragControls, useInView, useReducedMotion, type Variants, type PanInfo } from 'framer-motion';
+import { EASE_OUT } from '@/lib/motionVariants';
+import { Github, Check, ArrowUpRight, ArrowLeft, ArrowRight, AlertTriangle, ShieldCheck, Cpu, Copy, Layers, Maximize2, BookOpen, ExternalLink, Smartphone, LayoutGrid, Building2, Bot, Code2, Sparkles, Workflow } from 'lucide-react';
 import { GlassIcons, GlassIconsItem } from '@/components/ui/glass-icons';
-import { GlassIcon } from '@/components/ui/GlassIcon';
 import { CreepyButton } from '@/components/ui/CreepyButton';
+import { GlassButton } from '@/components/ui/GlassButton';
 import { SpotlightCard } from '@/components/ui/SpotlightCard';
 import { CloseButton } from '@/components/ui/CloseButton';
+import { CardScene, HowItWorks } from '@/components/ui/ProjectScene';
+import { askAssistant } from '@/lib/assistant';
+import { onShowProject } from '@/lib/projectLink';
+import { smoothScrollTo } from '@/lib/smoothScroll';
+import { PROJECTS, type ProjectCaseStudy, type ProjectCategory } from '@/data/projects';
 
-interface ProjectCaseStudy {
-  id: string;
-  indexNum: string;
-  title: string;
-  subtitle: string;
-  company?: string;
-  isProduction?: boolean;
-  description: string;
-  problem: string;
-  solution: string;
-  tags: string[];
-  features: string[];
-  metrics: { label: string; value: string }[];
-  contribution: string;
-  github: string;
-  cloneUrl?: string;
-  liveUrl?: string;
-  category: 'aNquest Media' | 'Full Stack' | 'Automation' | 'Mobile App' | 'Frontend';
-  colorFrom: string;
-  colorTo: string;
-}
+/** Opens the assistant with this project's question already asked. */
+const askAbout = (project: ProjectCaseStudy) => askAssistant({ question: `Tell me about the ${project.title} project.` });
 
 interface ProjectCardProps {
   project: ProjectCaseStudy;
-  /** `from` is the control that opened it: the dialog grows out of it. */
+  /** A row of its own: the description and the facts too, and from 1024px the
+      scene stands beside the text. */
+  wide: boolean;
+  /** Wide cards take turns with the scene on the left and on the right. */
+  flip: boolean;
+  /** Right-hand cards play a little slower, so a pair never ticks together. */
+  offbeat: boolean;
+  /** `from` is the control that opened it: the dialog grows out of its card. */
   onOpenModal: (project: ProjectCaseStudy, from?: HTMLElement) => void;
 }
 
 // -------------------------------------------------------------
 // Project card: a SpotlightCard (pointer light + edge ring, framer-motion
-// lift/tilt) with an outlined index numeral, meta line, serif title, the
-// project's own stack facts, tag chips and the actions.
+// lift/tilt). On top the project acts out how it works (ProjectScene); below
+// it are the meta line, serif title, what it does, tag chips and the actions,
+// with "Ask AI" first: it opens the assistant on this project.
 // -------------------------------------------------------------
-const ProjectCard: React.FC<ProjectCardProps> = ({ project, onOpenModal }) => {
+const ProjectCard: React.FC<ProjectCardProps> = React.memo(({ project, wide, flip, offbeat, onOpenModal }) => {
   const meta = project.company && project.company !== project.category
     ? `${project.category} · ${project.company}`
     : project.category;
+  const features = wide ? project.features : project.features.slice(0, 3);
   return (
-    <SpotlightCard as="article" tilt={3} reveal={false} className="h-full">
-      <div className="relative flex flex-col h-full p-6 md:p-8 gap-5 overflow-hidden rounded-[inherit]">
-        <span className="spot-numeral absolute -right-2 -top-3 text-[7.5rem] md:text-[9rem] select-none" aria-hidden="true">
-          {project.indexNum}
-        </span>
-
-        <div className="relative flex flex-wrap items-center gap-x-4 gap-y-1.5 pr-16 font-mono text-[11px] uppercase tracking-[0.14em]">
-          <span className="text-fam-muted">
-            <span className="text-fam-accent tabular-nums mr-2">{project.indexNum}</span>
-            {meta}
-          </span>
-          {project.isProduction && (
-            <span className="flex items-center gap-1.5 text-fam-accent">
-              <motion.span
-                className="w-1.5 h-1.5 rounded-full bg-fam-accent"
-                animate={{ opacity: [1, 0.25, 1] }}
-                transition={{ duration: 2.2, repeat: Infinity, ease: 'easeInOut' }}
-                aria-hidden="true"
-              />
-              Production
-            </span>
+    <SpotlightCard as="article" tilt={wide ? 1.5 : 3} reveal={false} className="h-full">
+      <div className={`pc ${wide ? 'pc--wide' : ''} ${wide && flip ? 'pc--flip' : ''}`}>
+        <div className="pc-side">
+          <CardScene id={project.id} flow={project.flow} offbeat={offbeat} />
+          {wide && (
+            <dl className="pc-facts">
+              {project.metrics.map((fact) => (
+                <div key={fact.label}>
+                  <dt>{fact.label}</dt>
+                  <dd>{fact.value}</dd>
+                </div>
+              ))}
+            </dl>
           )}
         </div>
 
-        <div className="relative space-y-2 pr-10">
-          <h3 className="font-display text-[1.75rem] md:text-[2.1rem] leading-[1.05] tracking-[-0.025em] text-fam-text">
-            <button
-              type="button"
-              onClick={(e) => onOpenModal(project, e.currentTarget)}
-              className="text-left hover:text-fam-accent transition-colors"
-            >
-              {project.title}
-            </button>
-          </h3>
-          <p className="text-fam-muted text-sm md:text-[0.95rem] leading-relaxed">{project.subtitle}</p>
-        </div>
-
-        {project.metrics.length > 0 && (
-          <dl className="relative grid grid-cols-2 gap-px rounded-lg overflow-hidden border border-fam-line bg-fam-line">
-            {project.metrics.slice(0, 4).map((m) => (
-              <div key={m.label} className="bg-fam-surface px-3.5 py-2.5">
-                <dt className="font-mono text-[10px] uppercase tracking-[0.14em] text-fam-muted">{m.label}</dt>
-                <dd className="text-sm text-fam-text leading-snug">{m.value}</dd>
-              </div>
-            ))}
-          </dl>
-        )}
-
-        <ul className="relative flex flex-wrap gap-1.5">
-          {project.tags.slice(0, 5).map((t) => (
-            <li key={t} className="spot-chip">{t}</li>
-          ))}
-          {project.tags.length > 5 && <li className="spot-chip">+{project.tags.length - 5}</li>}
-        </ul>
-
-        <div className="relative mt-auto pt-5 border-t border-fam-line flex items-center gap-2">
-          <CreepyButton
-            onClick={(e: React.MouseEvent<HTMLElement>) => onOpenModal(project, e.currentTarget)}
-            variant="ghost"
-            className="creepy-btn--sm text-[0.7rem] font-bold uppercase tracking-wider"
-            coverClassName="px-4"
-            aria-label={`More info about ${project.title}`}
-          >
-            More Info
-          </CreepyButton>
-          {project.liveUrl && (
-            <a href={project.liveUrl} target="_blank" rel="noreferrer" className="Btn Btn--card" aria-label="Live demo" data-tip="Live demo">
-              <div className="BG bg-download" />
-              <div className="svgContainer">
-                <ExternalLink className="w-4 h-4 text-fam-text" />
-              </div>
-            </a>
-          )}
-          <a href={project.github} target="_blank" rel="noreferrer" className="Btn Btn--card" aria-label="GitHub repository" data-tip="GitHub repository">
-            <div className="BG bg-github" />
-            <div className="svgContainer">
-              <Github className="w-4 h-4 text-fam-text" />
+        <div className={`pc-body flex flex-col flex-1 min-w-0 p-6 gap-5 ${wide ? 'md:p-8 lg:p-10' : 'md:p-7'}`}>
+          {/* The number has a column of its own, so a long title never runs under it. */}
+          <div className="pc-top">
+            <div>
+            <p className="pc-meta">
+              <span>{meta}</span>
+              {project.isProduction && (
+                <span className="pc-meta__live">
+                  <span className="pc-live" aria-hidden="true" />
+                  Production
+                </span>
+              )}
+            </p>
+            <h3 className={`font-display text-balance leading-[1.05] tracking-[-0.025em] text-fam-text ${wide ? 'text-[1.9rem] md:text-[2.4rem] lg:text-[2.75rem]' : 'text-[1.75rem] md:text-[2.1rem]'}`}>
+              <button type="button" onClick={(e) => onOpenModal(project, e.currentTarget)} className="pc-open">
+                {project.title}
+              </button>
+            </h3>
             </div>
-          </a>
-          {/* The corner arrow opens the same details as More Info. */}
-          <button
-            type="button"
-            onClick={(e) => onOpenModal(project, e.currentTarget)}
-            className="pc-arrow ml-auto block w-[38px] h-[38px] shrink-0"
-            aria-label={`Open details for ${project.title}`}
-            data-tip="Project details"
-          >
-            <GlassIcon className="Btn--follow Btn--arrow">
-              <ArrowUpRight className="w-4 h-4" />
-            </GlassIcon>
-          </button>
+            <span className="spot-numeral" aria-hidden="true">{project.indexNum}</span>
+            <p className="pc-sub">{project.subtitle}</p>
+          </div>
+
+          {wide && <p className="pc-story">{project.description}</p>}
+
+          <ul className="pc-feats">
+            {features.map((feature) => (
+              <li key={feature}>
+                <Check aria-hidden="true" />
+                {feature}
+              </li>
+            ))}
+          </ul>
+
+          <ul className="flex flex-wrap gap-1.5">
+            {project.tags.slice(0, 5).map((t) => (
+              <li key={t} className="spot-chip">{t}</li>
+            ))}
+            {project.tags.length > 5 && <li className="spot-chip">+{project.tags.length - 5}</li>}
+          </ul>
+
+          <div className="pc-foot mt-auto">
+          <div className="pc-actions flex items-center gap-2">
+            <GlassButton icon={<Sparkles />} onClick={() => askAbout(project)} aria-label={`Ask AI about ${project.title}`}>Ask AI</GlassButton>
+            <GlassButton icon={<Maximize2 />} onClick={(e) => onOpenModal(project, e.currentTarget)} aria-label={`More info about ${project.title}`}>More info</GlassButton>
+            {project.liveUrl && (
+              <GlassButton icon={<ExternalLink />} does="out" href={project.liveUrl} target="_blank" rel="noreferrer" aria-label={`Live demo of ${project.title}`} data-tip="Live demo" />
+            )}
+            <GlassButton icon={<Github />} href={project.github} target="_blank" rel="noreferrer" aria-label="GitHub repository" data-tip="GitHub repository" />
+            {/* The corner arrow opens the same details as More info. */}
+            <GlassButton
+              className="pc-arrow ml-auto"
+              icon={<ArrowUpRight />}
+              onClick={(e) => onOpenModal(project, e.currentTarget)}
+              aria-label={`Open details for ${project.title}`}
+              data-tip="Project details"
+            />
+          </div>
+          </div>
         </div>
       </div>
     </SpotlightCard>
   );
-};
+});
+ProjectCard.displayName = 'ProjectCard';
 
 // -------------------------------------------------------------
 // Detailed Project Modal Dialog
@@ -154,7 +134,9 @@ const ProjectCard: React.FC<ProjectCardProps> = ({ project, onOpenModal }) => {
 // settles on a quick spring with almost no bounce, measured by how long it
 // looks (visualDuration). The sections rise one after another as it lands.
 // Closing is quicker: the contents fade first, then the clean panel glides
-// back to the card and fades into it. On phones it is a bottom sheet that
+// back to the card and fades into it. The arrow keys and the two buttons at
+// the end move on to the next project in the list; it then closes into that
+// project's card. On phones it is a bottom sheet that
 // slides up, and down again; drag its header down to close it. Only opacity
 // and transforms move (the backdrop's blur is fixed in CSS and fades with
 // it), so it stays smooth on slower devices.
@@ -241,24 +223,56 @@ const pmGroup: Variants = {
   hidden: {},
   show: { transition: { staggerChildren: 0.04 } },
 };
+/** Another project comes in from the side it lies on (-1 before, 1 after). */
+const pmSwap: Variants = {
+  hidden: (way: number) => ({ opacity: 0, transform: `translateX(${way * 28}px)` }),
+  show: { opacity: 1, transform: 'translateX(0px)', transition: { duration: 0.38, ease: EASE_OUT } },
+};
 
 const ProjectDetailModal: React.FC<{
   project: ProjectCaseStudy | null;
+  /** The projects on the page, in order, to move through. */
+  list: ProjectCaseStudy[];
   from: From;
+  onMove: (project: ProjectCaseStudy) => void;
   onClose: () => void;
-}> = ({ project, from, onClose }) => {
+}> = ({ project, list, from, onMove, onClose }) => {
   const [copied, setCopied] = useState(false);
+  const reduce = useReducedMotion();
+  // Which way the last move went; 0 while the project it opened with shows.
+  const [way, setWay] = useState(0);
   const panelRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
   const dragControls = useDragControls();
   const isOpen = project !== null;
   const isSheet = from.kind === 'sheet';
 
+  const place = project ? list.indexOf(project) : -1;
+  const many = list.length > 1 && place >= 0;
+  const previous = many ? list[(place + list.length - 1) % list.length] : null;
+  const following = many ? list[(place + 1) % list.length] : null;
+  const move = useCallback((to: ProjectCaseStudy | null, direction: number) => {
+    if (!to) return;
+    setWay(direction);
+    setCopied(false);
+    onMove(to);
+  }, [onMove]);
+  useEffect(() => {
+    if (!isOpen) setWay(0);
+  }, [isOpen]);
+
   useEffect(() => {
     if (!isOpen) return undefined;
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         onClose();
+        return;
+      }
+      if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+        if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+        e.preventDefault();
+        if (e.key === 'ArrowLeft') move(previous, -1);
+        else move(following, 1);
         return;
       }
       // Keep Tab inside the dialog while it is open.
@@ -275,13 +289,20 @@ const ProjectDetailModal: React.FC<{
         first.focus();
       }
     };
-    document.body.style.overflow = 'hidden';
     window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen, onClose, move, previous, following]);
+
+  // The page behind does not scroll, and its scenes stand still (index.css).
+  useEffect(() => {
+    if (!isOpen) return undefined;
+    document.body.style.overflow = 'hidden';
+    document.documentElement.classList.add('has-project-dialog');
     return () => {
       document.body.style.overflow = 'unset';
-      window.removeEventListener('keydown', handleKeyDown);
+      document.documentElement.classList.remove('has-project-dialog');
     };
-  }, [isOpen, onClose]);
+  }, [isOpen]);
 
   // Focus starts on the close button when the dialog opens.
   useEffect(() => {
@@ -343,26 +364,50 @@ const ProjectDetailModal: React.FC<{
           {/* Modal Header */}
           <div className="pm-head p-6 sm:p-8 flex items-start justify-between gap-4" onPointerDown={startDrag}>
             <span className="pm-grab" aria-hidden="true" />
-            <motion.div variants={pmItem} className="space-y-2">
-              <h3 id={`pm-title-${project.id}`} className="pm-title text-2xl sm:text-3xl font-display font-medium">
-                {project.title}
-              </h3>
-              <p className="pm-muted text-sm font-mono">
-                {project.subtitle}
-              </p>
+            <motion.div variants={pmItem} aria-live="polite">
+              <motion.div key={project.id} custom={reduce ? 0 : way} variants={pmSwap} initial={way ? 'hidden' : false} animate="show" className="space-y-2">
+                <p className="pm-muted font-mono text-[11px] uppercase tracking-[0.14em]">
+                  <span className="pm-accent mr-2 tabular-nums">{project.indexNum}</span>
+                  {project.category}
+                  {project.isProduction && <span className="pm-accent ml-3">Production</span>}
+                </p>
+                <h3 id={`pm-title-${project.id}`} className="pm-title text-2xl sm:text-3xl font-display font-medium">
+                  {project.title}
+                </h3>
+                <p className="pm-muted text-sm">
+                  {project.subtitle}
+                </p>
+              </motion.div>
             </motion.div>
 
             <CloseButton ref={closeRef} label="Close project details" tip="Close" hint delay={0.2} onClick={onClose} />
           </div>
 
           {/* Modal Content */}
-          <div className="pm-body p-6 sm:p-8 space-y-6" data-lenis-prevent>
+          {/* Keyed by project: the next one starts at the top. */}
+          <motion.div
+            key={project.id}
+            custom={reduce ? 0 : way}
+            variants={way ? pmSwap : pmGroup}
+            {...(way ? { initial: 'hidden', animate: 'show' } : {})}
+            className="pm-body p-5 sm:p-8 space-y-6"
+            data-lenis-prevent
+          >
+            {/* The scene, with its steps written out */}
+            <motion.section variants={pmItem} className="space-y-3">
+              <h4 className="pm-muted text-xs font-mono font-semibold uppercase tracking-wider flex items-center gap-1.5">
+                <Workflow className="pm-accent w-4 h-4" aria-hidden="true" />
+                How it works
+              </h4>
+              <HowItWorks id={project.id} flow={project.flow} />
+            </motion.section>
+
             {/* Key Metrics Grid */}
             <motion.div variants={pmGroup} className="grid grid-cols-2 sm:grid-cols-4 gap-3">
               {project.metrics.map((metric, i) => (
                 <motion.div key={i} variants={pmItem} className="pm-tile p-3 rounded-xl text-center space-y-1">
                   <div className="pm-muted text-xs font-mono uppercase">{metric.label}</div>
-                  <div className="pm-accent text-base sm:text-lg font-bold font-mono">{metric.value}</div>
+                  <div className="pm-text text-sm sm:text-[0.95rem] font-semibold leading-snug">{metric.value}</div>
                 </motion.div>
               ))}
             </motion.div>
@@ -439,52 +484,41 @@ const ProjectDetailModal: React.FC<{
                 ))}
               </div>
             </motion.div>
-          </div>
+
+            {previous && following && (
+              <motion.nav variants={pmItem} className="pm-nav" aria-label="Other projects">
+                <GlassButton icon={<ArrowLeft />} does="left" onClick={() => move(previous, -1)}>
+                  <small>Previous</small><b>{previous.title}</b>
+                </GlassButton>
+                <GlassButton atEnd icon={<ArrowRight />} does="right" onClick={() => move(following, 1)}>
+                  <small>Next</small><b>{following.title}</b>
+                </GlassButton>
+              </motion.nav>
+            )}
+          </motion.div>
 
           {/* Modal Footer Actions */}
-          {/* On phones the actions share one row when they fit and wrap when
-              they do not (nowrap keeps each label whole), so the body keeps
-              more room to read. */}
-          <motion.div variants={pmItem} className="pm-foot p-4 sm:p-6 flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-3 flex-1 sm:flex-none">
-              <CreepyButton
-                href={project.github}
-                target="_blank"
-                rel="noreferrer"
-                className="flex-1 sm:flex-none text-xs font-bold font-mono whitespace-nowrap"
-                coverClassName="px-4 sm:px-5 py-3"
-              >
-                <Github className="w-4 h-4" />
-                <span>View on GitHub</span>
-                <ArrowUpRight className="w-3.5 h-3.5" />
-              </CreepyButton>
-
-              {project.liveUrl && (
-                <CreepyButton
-                  href={project.liveUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  variant="ghost"
-                  className="flex-1 sm:flex-none text-xs font-bold font-mono whitespace-nowrap"
-                  coverClassName="px-4 sm:px-5 py-3"
-                >
-                  <ExternalLink className="w-4 h-4" />
-                  <span>Live Demo</span>
-                </CreepyButton>
-              )}
-            </div>
-
-            <CreepyButton
-              onClick={handleCopyClone}
-              variant="ghost"
-              className="flex-1 sm:flex-none text-xs font-bold font-mono whitespace-nowrap"
-              coverClassName="px-4 sm:px-5 py-3"
-              aria-label="Copy git clone command"
+          {/* "Ask AI" always in reach, however far the body is scrolled. On
+              phones it has the first row to itself and the rest share one. */}
+          <motion.div variants={pmItem} className="pm-foot p-4 sm:px-8 sm:py-5">
+            <GlassButton
+              icon={<Sparkles />}
+              onClick={() => {
+                onClose();
+                askAbout(project);
+              }}
+              className="pm-foot__ask"
             >
-              {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
-              <span aria-live="polite">{copied ? 'Copied!' : 'Copy git clone'}</span>
-            </CreepyButton>
-            </motion.div>
+              Ask AI about this project
+            </GlassButton>
+            <GlassButton icon={<Github />} href={project.github} target="_blank" rel="noreferrer">GitHub</GlassButton>
+            {project.liveUrl && (
+              <GlassButton icon={<ExternalLink />} does="out" href={project.liveUrl} target="_blank" rel="noreferrer">Live demo</GlassButton>
+            )}
+            <GlassButton icon={copied ? <Check /> : <Copy />} on={copied} onClick={handleCopyClone} aria-label="Copy git clone command">
+              <span aria-live="polite">{copied ? 'Copied!' : 'Copy clone'}</span>
+            </GlassButton>
+          </motion.div>
           </motion.div>
         </div>
       )}
@@ -493,11 +527,117 @@ const ProjectDetailModal: React.FC<{
   );
 };
 
+// A project with much to tell has a row to itself, the others stand two to a
+// row. One that would be left alone in its row takes all of it as well.
+const layOut = (projects: ProjectCaseStudy[]) => {
+  let column = 0;
+  let wides = 0;
+  return projects.map((project, i) => {
+    const alone = column === 0 && (i === projects.length - 1 || projects[i + 1].featured === true);
+    const wide = project.featured === true || alone;
+    const placed = { project, wide, flip: wide && wides % 2 === 1, column: wide ? 0 : column };
+    if (wide) wides += 1;
+    else column = 1 - column;
+    return placed;
+  });
+};
+
+// A card rises as it comes into view, the right one of a pair just after the
+// left. Transform strings, so it plays on the GPU while the page scrolls on.
+const cardRise: Variants = {
+  hidden: { opacity: 0, transform: 'translateY(32px)' },
+  show: (column: number) => ({
+    opacity: 1,
+    transform: 'translateY(0px)',
+    transition: { duration: 0.7, ease: EASE_OUT, delay: column * 0.09 },
+    // A card that has landed no longer needs a layer of its own.
+    transitionEnd: { transform: 'none' },
+  }),
+};
+const cardFade: Variants = { hidden: { opacity: 0 }, show: { opacity: 1, transition: { duration: 0.3 } } };
+
+// Not `whileInView`: framer-motion 11 goes on watching an element after it is
+// gone. A card that a filter removed just as it came into view was then
+// animated without its element, and that error stopped every animation on the
+// page. useInView stops with the component.
+const RiseIn: React.FC<{ column: number; children: React.ReactNode }> = ({ column, children }) => {
+  const ref = useRef<HTMLDivElement>(null);
+  const inView = useInView(ref, { once: true, amount: 0.1 });
+  const reduce = useReducedMotion();
+  return (
+    <motion.div
+      ref={ref}
+      className="h-full"
+      custom={column}
+      variants={reduce ? cardFade : cardRise}
+      initial="hidden"
+      animate={inView ? 'show' : 'hidden'}
+    >
+      {children}
+    </motion.div>
+  );
+};
+
+const placesIn = (grid: HTMLElement | null) =>
+  new Map([...(grid?.querySelectorAll<HTMLElement>('[data-project]') ?? [])].map((card) => [card, card.getBoundingClientRect()] as const));
+
+const countOf = (category: ProjectCategory) => PROJECTS.filter((p) => p.category === category).length;
+
 export const Projects: React.FC = () => {
-  const [activeFilter, setActiveFilter] = useState<string>('All');
+  const [activeFilter, setActiveFilter] = useState<'All' | ProjectCategory>('All');
   const [selectedProject, setSelectedProject] = useState<ProjectCaseStudy | null>(null);
   const [modalFrom, setModalFrom] = useState<From>({ kind: 'fade' });
   const opener = useRef<HTMLElement | null>(null);
+  const grid = useRef<HTMLDivElement>(null);
+  const before = useRef(new Map<HTMLElement, DOMRect>());
+  const reduce = useReducedMotion();
+
+  // A filter moves the cards that stay: each glides from where it was to its
+  // new place. Not framer-motion's `layout`: next to AnimatePresence it still
+  // reports on cards that have left, which puts the old list back in place of
+  // the next one (after a filter with a single card, "All" showed that card).
+  const pick = useCallback((filter: 'All' | ProjectCategory) => {
+    before.current = placesIn(grid.current);
+    setActiveFilter(filter);
+  }, []);
+  useLayoutEffect(() => {
+    const was = before.current;
+    before.current = new Map();
+    if (reduce || !was.size) return;
+    placesIn(grid.current).forEach((to, card) => {
+      const from = was.get(card);
+      if (!from) return;
+      const x = from.left - to.left;
+      const y = from.top - to.top;
+      if (Math.abs(x) < 1 && Math.abs(y) < 1) return;
+      card.animate(
+        [{ transform: `translate(${x}px, ${y}px)` }, { transform: 'translate(0px, 0px)' }],
+        { duration: 480, easing: `cubic-bezier(${EASE_OUT.join(', ')})` },
+      );
+    });
+  }, [activeFilter, reduce]);
+
+  const shown = useMemo(
+    () => (activeFilter === 'All' ? PROJECTS : PROJECTS.filter((p) => p.category === activeFilter)),
+    [activeFilter],
+  );
+  const cards = useMemo(() => layOut(shown), [shown]);
+
+  // Named somewhere else on the page (a tool, a line of work history): its card
+  // comes on screen, out of a filter if need be, and lights up once.
+  useEffect(
+    () =>
+      onShowProject((id) => {
+        flushSync(() => setActiveFilter('All'));
+        const card = grid.current?.querySelector<HTMLElement>(`[data-project="${id}"]:not([data-motion-pop-id])`);
+        if (!card) return;
+        smoothScrollTo(card, -112);
+        card.querySelector<HTMLElement>('.pc-open')?.focus({ preventScroll: true });
+        card.toggleAttribute('data-called', true);
+        window.setTimeout(() => card.toggleAttribute('data-called', false), 2600);
+      }),
+    [],
+  );
 
   // The dialog grows out of the card whose control opened it, and goes back
   // into it (measured again on close, in case anything moved); focus returns
@@ -507,406 +647,74 @@ export const Projects: React.FC = () => {
     setModalFrom(fromCard(opener.current));
     setSelectedProject(project);
   }, []);
+  // Moved on to another project: that one's card takes the dialog back.
+  const moveModal = useCallback((project: ProjectCaseStudy) => {
+    opener.current = document.querySelector<HTMLElement>(`[data-project="${project.id}"] .pc-open`);
+    setSelectedProject(project);
+  }, []);
   const closeModal = useCallback(() => {
+    // Its card may be far from the one that was clicked: bring it on screen
+    // first, behind the scrim.
+    const card = opener.current?.closest('article');
+    if (card) {
+      const box = card.getBoundingClientRect();
+      if (box.bottom < 80 || box.top > window.innerHeight - 80) {
+        card.scrollIntoView({ block: 'center', behavior: 'instant' });
+      }
+    }
     setModalFrom(fromCard(opener.current));
     setSelectedProject(null);
     opener.current?.focus({ preventScroll: true });
   }, []);
-
-  const caseStudies: ProjectCaseStudy[] = [
-    {
-      id: 'emr-healthcare',
-      indexNum: '01',
-      title: 'EMR (Healthcare)',
-      subtitle: 'Hospital & Clinic Management Platform',
-      company: 'aNquest Media',
-      isProduction: true,
-      description: 'Hospital and clinic management platform with modules for patients, appointments, prescriptions, scheduling, departments, staff management, inventory management, billing, spot billing and direct medicine billing.',
-      problem: 'A hospital or clinic runs patients, appointments, prescriptions, staff, stock and billing at once, and keeping them in separate tools makes the day hard to manage.',
-      solution: 'Build full-stack features for the EMR with React.js, TypeScript and Node.js, with Supabase (PostgreSQL) as the database, so every module works from one platform.',
-      tags: ['React.js', 'TypeScript', 'Node.js', 'Supabase', 'PostgreSQL', 'Healthcare'],
-      metrics: [
-        { label: 'Domain', value: 'Healthcare' },
-        { label: 'Frontend', value: 'React.js + TS' },
-        { label: 'Backend', value: 'Node.js' },
-        { label: 'Database', value: 'Supabase' }
-      ],
-      features: [
-        'Patients, appointments, prescriptions and scheduling',
-        'Departments and staff management',
-        'Inventory management',
-        'Billing, spot billing and direct medicine billing'
-      ],
-      contribution: 'Build full-stack features for the EMR (healthcare) product using React.js, TypeScript and Node.js, with Supabase (PostgreSQL) as the database, at aNquest Media.',
-      github: 'https://github.com/ThakurAyushRaj',
-      category: 'aNquest Media',
-      colorFrom: '#134e4a',
-      colorTo: '#042f2e'
-    },
-    {
-      id: 'hrms',
-      indexNum: '02',
-      title: 'HRMS',
-      subtitle: 'End-to-End Human Resource Management System',
-      company: 'aNquest Media',
-      isProduction: true,
-      description: 'End-to-end HR platform: attendance with biometric integration, employee, leave, appraisal, document, notice and feedback management; job postings, candidate page and hiring; onboarding/offboarding, departments, schedules and assignment rules.',
-      problem: 'HR work spans attendance, leave, appraisals, documents and hiring, and running it across disconnected manual processes is slow and error-prone.',
-      solution: 'Develop the HRMS end to end with React.js, Node.js, Express.js and MongoDB, bringing the whole employee lifecycle into one product.',
-      tags: ['React.js', 'JavaScript', 'Node.js', 'Express.js', 'MongoDB', 'HRMS'],
-      metrics: [
-        { label: 'Domain', value: 'Human Resources' },
-        { label: 'Frontend', value: 'React.js' },
-        { label: 'Backend', value: 'Node.js + Express' },
-        { label: 'Database', value: 'MongoDB' }
-      ],
-      features: [
-        'Attendance with biometric integration',
-        'Employee, leave, appraisal, document, notice and feedback management',
-        'Job postings, candidate page and hiring',
-        'Onboarding/offboarding, departments, schedules and assignment rules'
-      ],
-      contribution: 'Develop the HRMS (Human Resource Management System) end to end with React.js, Node.js, Express.js and MongoDB at aNquest Media.',
-      github: 'https://github.com/ThakurAyushRaj',
-      category: 'aNquest Media',
-      colorFrom: '#312e81',
-      colorTo: '#172554'
-    },
-    {
-      id: 'ai-voice-calling',
-      indexNum: '03',
-      title: 'AI Voice Calling Agent',
-      subtitle: 'OpenAI Brain, Sarvam AI Speech & LiveKit',
-      company: 'aNquest Media',
-      description: 'Real-time AI calling for CRM leads: Sarvam AI handles speech-to-text and text-to-speech, OpenAI acts as the brain that understands context and replies, and LiveKit streams audio in real time to cut latency for natural conversations.',
-      problem: 'A voice AI call only feels natural when replies come quickly. Every turn passes through speech-to-text, the language model and text-to-speech, and each hand-off adds delay the caller can hear.',
-      solution: 'Built the agent with Node.js and TypeScript: Sarvam AI for speech-to-text and text-to-speech, OpenAI as the conversational brain, and LiveKit streaming the audio in real time.',
-      tags: ['Node.js', 'TypeScript', 'OpenAI', 'Sarvam AI STT', 'Sarvam AI TTS', 'LiveKit'],
-      metrics: [
-        { label: 'Brain', value: 'OpenAI' },
-        { label: 'Speech-to-Text', value: 'Sarvam AI' },
-        { label: 'Text-to-Speech', value: 'Sarvam AI' },
-        { label: 'Transport', value: 'LiveKit' }
-      ],
-      features: [
-        'Real-time AI calling for CRM leads',
-        'OpenAI as the brain that understands context and replies',
-        'Sarvam AI speech-to-text and text-to-speech',
-        'LiveKit real-time audio streaming to cut latency'
-      ],
-      contribution: 'Built an AI voice-calling agent (OpenAI + Sarvam AI + LiveKit) for CRM leads at aNquest Media.',
-      github: 'https://github.com/ThakurAyushRaj',
-      category: 'aNquest Media',
-      colorFrom: '#8a1506',
-      colorTo: '#162832'
-    },
-    {
-      id: 'whatsapp-automation',
-      indexNum: '04',
-      title: 'WhatsApp Automation',
-      subtitle: 'EMR Notifications & CRM Lead Follow-ups',
-      company: 'aNquest Media',
-      isProduction: true,
-      description: 'Automated WhatsApp messages in the EMR for doctors and patients on prescriptions, appointments and holidays, plus lead follow-ups in the CRM, on the Meta WhatsApp Business API.',
-      problem: 'Sending prescription, appointment and holiday updates and chasing leads by hand is slow and easy to miss.',
-      solution: 'Integrated the Meta WhatsApp Business API so the EMR and CRM send these messages automatically.',
-      tags: ['Meta WhatsApp Business API', 'Node.js', 'Webhooks', 'EMR', 'CRM'],
-      metrics: [
-        { label: 'Channel', value: 'WhatsApp' },
-        { label: 'API', value: 'Meta Business' },
-        { label: 'EMR', value: 'Doctors + Patients' },
-        { label: 'CRM', value: 'Lead Follow-ups' }
-      ],
-      features: [
-        'Prescription messages for doctors and patients in the EMR',
-        'Appointment and holiday notifications',
-        'Automated lead follow-ups in the CRM',
-        'Built on the Meta WhatsApp Business API'
-      ],
-      contribution: 'Integrated WhatsApp automation into the EMR and CRM on the Meta WhatsApp Business API at aNquest Media.',
-      github: 'https://github.com/ThakurAyushRaj',
-      category: 'aNquest Media',
-      colorFrom: '#064e3b',
-      colorTo: '#022c22'
-    },
-    {
-      id: 'crm-real-estate',
-      indexNum: '05',
-      title: 'CRM (Real Estate)',
-      subtitle: 'Lead Management for Real Estate',
-      company: 'aNquest Media',
-      isProduction: true,
-      description: 'Lead-management platform for real estate, built with React.js, TypeScript, Node.js and Supabase; I built the REST APIs and the Supabase schema.',
-      problem: 'Real-estate teams handle many incoming leads, and tracking them by hand leads to missed follow-ups.',
-      solution: 'Built the REST APIs and Supabase schema behind the lead-management platform, and integrated calling and WhatsApp automation into it.',
-      tags: ['React.js', 'TypeScript', 'Node.js', 'Supabase', 'PostgreSQL', 'REST APIs'],
-      metrics: [
-        { label: 'Domain', value: 'Real Estate' },
-        { label: 'Frontend', value: 'React.js + TS' },
-        { label: 'Backend', value: 'Node.js' },
-        { label: 'Database', value: 'Supabase' }
-      ],
-      features: [
-        'Lead management for real-estate teams',
-        'REST APIs and Supabase (PostgreSQL) schema',
-        'Calling and WhatsApp automation integrated into the CRM',
-        'AI voice calling for CRM leads'
-      ],
-      contribution: 'Build full-stack features for the CRM (real estate) using React.js, TypeScript and Node.js with Supabase; built the REST APIs and Supabase schema at aNquest Media.',
-      github: 'https://github.com/ThakurAyushRaj',
-      category: 'aNquest Media',
-      colorFrom: '#1e3a8a',
-      colorTo: '#172554'
-    },
-    {
-      id: 'slack-bot',
-      indexNum: '06',
-      title: 'Slack Attendance Bot',
-      subtitle: 'Entry/Exit Tracking & Google Sheets API Automation',
-      isProduction: false,
-      description: 'A Slack bot that automates entry/exit tracking, working-hours calculation, and break management with daily summaries synced live to Google Sheets.',
-      problem: 'Manual employee clock-ins and spreadsheet updates caused administrative overhead, missing entries, and inaccurate payroll calculation.',
-      solution: 'Built a Node.js/Express bot integrated with Slack Webhooks and Google Sheets API via OAuth 2.0 to automate time tracking directly from team channels.',
-      tags: ['Node.js', 'Express', 'Google Sheets API', 'Slack API', 'Webhooks'],
-      metrics: [
-        { label: 'Platform', value: 'Slack' },
-        { label: 'Backend', value: 'Node.js + Express' },
-        { label: 'Integration', value: 'Google Sheets API' },
-        { label: 'Sync', value: 'OAuth 2.0' }
-      ],
-      features: [
-        'Automated entry/exit tracking and break time logging via Slack slash commands',
-        'Live synchronization of employee timestamps to Google Sheets spreadsheets',
-        'Automated daily and weekly hours calculation digests for managers',
-        'Edge case handling for timezones and missed checkout reminders'
-      ],
-      contribution: 'Built Slack bot logic, Google Sheets OAuth 2.0 sync engine, and hours calculation pipelines.',
-      github: 'https://github.com/ThakurAyushRaj/SLACK-ATTENDANCE',
-      cloneUrl: 'https://github.com/ThakurAyushRaj/SLACK-ATTENDANCE.git',
-      category: 'Automation',
-      colorFrom: '#0f766e',
-      colorTo: '#042f2e'
-    },
-    {
-      id: 'in-app-calling-bridge',
-      indexNum: '07',
-      title: 'In-App & Bridge Calling',
-      subtitle: 'Direct & Number-Masked Calling on Vobiz',
-      company: 'aNquest Media',
-      isProduction: true,
-      description: 'Lets agents call leads straight from the app, or through a masked bridge call that hides both phone numbers, using the Vobiz Voice API.',
-      problem: 'Agents needed to contact prospective leads instantly while preventing exposure of personal phone numbers to preserve customer privacy and corporate data security.',
-      solution: 'Built two voice engines: direct in-app WebRTC dialing and masked bridge calling where Vobiz calls the agent back and bridges to the lead so neither party sees the real phone number.',
-      tags: ['Vobiz Voice API', 'Node.js', 'Express.js', 'Webhooks', 'Telephony', 'REST APIs'],
-      metrics: [
-        { label: 'Voice API', value: 'Vobiz' },
-        { label: 'Mode', value: 'Direct + Bridge' },
-        { label: 'Privacy', value: 'Number Masking' },
-        { label: 'Backend', value: 'Node.js + Express' }
-      ],
-      features: [
-        'In-app direct click-to-call straight to lead phone numbers via Vobiz API',
-        'Number-masked bridge calling with automated agent callback and call bridging',
-        'Zero phone number exposure for complete agent and client privacy protection',
-        'Real-time call status webhook listeners and automatic Call Detail Record (CDR) logging'
-      ],
-      contribution: 'Designed and built in-app direct calling and number-masked bridge calling integrations on Vobiz Voice API at aNquest Media.',
-      github: 'https://github.com/ThakurAyushRaj',
-      category: 'aNquest Media',
-      colorFrom: '#4c1d95',
-      colorTo: '#2e1065'
-    },
-    {
-      id: 'calendar-todo-app',
-      indexNum: '08',
-      title: 'Google Calendar To-Do App',
-      subtitle: 'Mobile Task Manager with Calendar Synchronization',
-      isProduction: false,
-      description: 'Mobile task manager built in React Native featuring bi-directional Google Calendar sync, automated reminder triggers, and real-time updates for productivity tracking.',
-      problem: 'Managing tasks across separate to-do lists and calendar apps led to missed deadlines and disjointed daily scheduling.',
-      solution: 'Created a React Native productivity app that synchronizes tasks and reminders directly with Google Calendar events in real-time.',
-      tags: ['React Native', 'TypeScript', 'Google Calendar API', 'Expo', 'Mobile UI'],
-      metrics: [
-        { label: 'Sync', value: 'Google Calendar' },
-        { label: 'Updates', value: 'Real-Time' },
-        { label: 'Platform', value: 'React Native' },
-        { label: 'Reminders', value: 'Scheduled' }
-      ],
-      features: [
-        'Task manager with bi-directional Google Calendar synchronization',
-        'Automated task reminders, priority flags, and recurring schedules',
-        'Real-time status updates and productivity progress tracking',
-        'Clean, accessible mobile interface optimized for single-handed use'
-      ],
-      contribution: 'Built the mobile user interface, Google Calendar API synchronization, and notification handlers.',
-      github: 'https://github.com/ThakurAyushRaj/Google-Calender-Intregeted-To-Do-App-React-Native-',
-      cloneUrl: 'https://github.com/ThakurAyushRaj/Google-Calender-Intregeted-To-Do-App-React-Native-.git',
-      category: 'Mobile App',
-      colorFrom: '#881337',
-      colorTo: '#4c0519'
-    },
-    {
-      id: 'blog-website',
-      indexNum: '09',
-      title: 'Blog Website',
-      subtitle: 'Blog with Framer Motion Page Transitions',
-      isProduction: false,
-      description: 'Animated blog website built with React, TypeScript, and Tailwind CSS with Framer Motion page transitions between posts.',
-      problem: 'Traditional technical blogs often feel static and visually uninspiring, with jarring page reloads and lack of micro-animations.',
-      solution: 'Built a blog with animated page transitions, markdown parsing, and high-contrast typography.',
-      tags: ['React', 'TypeScript', 'Tailwind CSS', 'Framer Motion', 'UI/UX'],
-      metrics: [
-        { label: 'Language', value: 'TypeScript' },
-        { label: 'Motion', value: 'Framer Motion' },
-        { label: 'Styling', value: 'Tailwind CSS' },
-        { label: 'UX', value: 'Immersive' }
-      ],
-      features: [
-        'Smooth Framer Motion route transitions and micro-interactions',
-        'Responsive typography and clean code syntax highlighting',
-        'Optimized asset loading and dark/light ambient aesthetics',
-        'Structured category filtering and quick search indexing'
-      ],
-      contribution: 'Designed and built the full frontend blog experience with React, TypeScript, and Tailwind CSS.',
-      github: 'https://github.com/ThakurAyushRaj/Blog-Website',
-      cloneUrl: 'https://github.com/ThakurAyushRaj/Blog-Website.git',
-      liveUrl: 'https://blog-website-murex-sigma.vercel.app/',
-      category: 'Frontend',
-      colorFrom: '#0f172a',
-      colorTo: '#020617'
-    },
-    {
-      id: 'attendance-tracker-app',
-      indexNum: '10',
-      title: 'Attendance Tracker App',
-      subtitle: 'Cross-Platform React Native Mobile App with FCM',
-      isProduction: false,
-      description: 'Cross-platform mobile attendance application featuring Google OAuth sign-in, Firebase Cloud Messaging (FCM) alerts, admin dashboard, and attendance reporting.',
-      problem: 'Remote and field employees needed an easy, secure mobile app to log daily check-ins with reliable push notification reminders.',
-      solution: 'Developed a React Native mobile application powered by Firebase Auth, Cloud Firestore, and FCM push notifications with admin reporting.',
-      tags: ['React Native', 'TypeScript', 'Firebase Auth', 'FCM Push', 'Firestore'],
-      metrics: [
-        { label: 'Platforms', value: 'iOS + Android' },
-        { label: 'Auth', value: 'Google OAuth' },
-        { label: 'Data', value: 'Firebase' },
-        { label: 'Alerts', value: 'FCM Notifications' }
-      ],
-      features: [
-        'Google OAuth 2.0 single sign-on authentication flow',
-        'Firebase Cloud Messaging (FCM) automated push notification alerts',
-        'Admin dashboard for employee attendance verification and logs',
-        'Comprehensive attendance reporting and leave request management'
-      ],
-      contribution: 'Developed the React Native mobile client, integrated Firebase auth/data stores, and configured FCM push delivery.',
-      github: 'https://github.com/ThakurAyushRaj/Google-Auth_FCM-Notification_Admin-Pannel_Attendence-Tracker_App-React-Native-',
-      cloneUrl: 'https://github.com/ThakurAyushRaj/Google-Auth_FCM-Notification_Admin-Pannel_Attendence-Tracker_App-React-Native-.git',
-      category: 'Mobile App',
-      colorFrom: '#27272a',
-      colorTo: '#18181b'
-    },
-    {
-      id: 'erp-website',
-      indexNum: '11',
-      title: 'ERP Website System',
-      subtitle: 'Unified Finance, HR, Inventory & Sales Dashboard',
-      isProduction: false,
-      description: 'An Enterprise Resource Planning (ERP) web app that puts Finance, Human Resources, Inventory Control, and Sales in one place, replacing manual spreadsheets.',
-      problem: 'Companies struggled with fragmented data across multiple disconnected spreadsheets, leading to inventory discrepancies, duplicated entries, and delayed accounting reconciliations.',
-      solution: 'Built a unified React and TypeScript web platform with centralized state management, automated double-entry accounting, and multi-warehouse tracking.',
-      tags: ['React', 'TypeScript', 'Tailwind CSS', 'ERP Architecture'],
-      metrics: [
-        { label: 'Modules', value: 'Finance • HR • Sales' },
-        { label: 'Language', value: 'TypeScript' },
-        { label: 'Frontend', value: 'React' },
-        { label: 'Styling', value: 'Tailwind CSS' }
-      ],
-      features: [
-        'Unified ERP platform replacing manual spreadsheet-based workflows',
-        'Multi-department modules: Finance, HR, Inventory Control, and Sales Management',
-        'Automated invoice calculation and financial summary reconciliations',
-        'Responsive, modern dashboard interface built with Tailwind CSS'
-      ],
-      contribution: 'Built the whole ERP app on my own: its structure, frontend modules, and data interfaces.',
-      github: 'https://github.com/ThakurAyushRaj/ERP-Website',
-      cloneUrl: 'https://github.com/ThakurAyushRaj/ERP-Website.git',
-      liveUrl: 'https://erp-website-gamma.vercel.app/',
-      category: 'Full Stack',
-      colorFrom: '#8c1708',
-      colorTo: '#192b35'
-    },
-    {
-      id: 'real-estate-app',
-      indexNum: '12',
-      title: 'Real Estate Property App',
-      subtitle: 'MagicBricks-style Listings as a Native App',
-      description: 'Converted an existing property-listing website into a native mobile app with React Native CLI, reusing the same backend; built the home page, listing pages for individual and business users, search filters and user profiles.',
-      problem: 'The property listings lived only on a website, and the mobile experience needed a native app without building a second backend.',
-      solution: 'Rebuilt the website as a React Native CLI app on top of the existing REST APIs, so web and mobile share one backend.',
-      tags: ['React Native CLI', 'REST APIs', 'Mobile App', 'Real Estate'],
-      metrics: [
-        { label: 'Platform', value: 'React Native CLI' },
-        { label: 'Backend', value: 'Reused REST APIs' },
-        { label: 'Users', value: 'Individual + Business' },
-        { label: 'Domain', value: 'Real Estate' }
-      ],
-      features: [
-        'Home page and property listing pages',
-        'Separate listing pages for individual and business users',
-        'Search filters',
-        'User profiles'
-      ],
-      contribution: 'Converted the property-listing website into a native mobile app reusing the same backend, and built the home, listing, search and profile screens.',
-      github: 'https://github.com/ThakurAyushRaj',
-      category: 'Mobile App',
-      colorFrom: '#14532d',
-      colorTo: '#052e16'
-    }
-  ];
-
-  const filteredProjects = activeFilter === 'All' ? caseStudies : caseStudies.filter(p => p.category === activeFilter);
 
   const glassItems: GlassIconsItem[] = [
     {
       icon: <LayoutGrid className="w-6 h-6 text-fam-text" />,
       color: 'slate',
       label: 'All',
+      count: PROJECTS.length,
       active: activeFilter === 'All',
-      onClick: () => setActiveFilter('All')
+      onClick: () => pick('All')
     },
     {
       icon: <Building2 className="w-6 h-6 text-fam-text" />,
       color: 'blue',
       label: 'aNquest',
+      count: countOf('aNquest Media'),
       active: activeFilter === 'aNquest Media',
-      onClick: () => setActiveFilter('aNquest Media')
+      onClick: () => pick('aNquest Media')
     },
     {
       icon: <Layers className="w-6 h-6 text-fam-text" />,
       color: 'purple',
       label: 'Full Stack',
+      count: countOf('Full Stack'),
       active: activeFilter === 'Full Stack',
-      onClick: () => setActiveFilter('Full Stack')
+      onClick: () => pick('Full Stack')
     },
     {
       icon: <Bot className="w-6 h-6 text-fam-text" />,
       color: 'green',
       label: 'Automation',
+      count: countOf('Automation'),
       active: activeFilter === 'Automation',
-      onClick: () => setActiveFilter('Automation')
+      onClick: () => pick('Automation')
     },
     {
       icon: <Smartphone className="w-6 h-6 text-fam-text" />,
       color: 'indigo',
       label: 'Mobile',
+      count: countOf('Mobile App'),
       active: activeFilter === 'Mobile App',
-      onClick: () => setActiveFilter('Mobile App')
+      onClick: () => pick('Mobile App')
     },
     {
       icon: <Code2 className="w-6 h-6 text-fam-text" />,
       color: 'orange',
       label: 'Frontend',
+      count: countOf('Frontend'),
       active: activeFilter === 'Frontend',
-      onClick: () => setActiveFilter('Frontend')
+      onClick: () => pick('Frontend')
     }
   ];
 
@@ -927,7 +735,7 @@ export const Projects: React.FC = () => {
             target="_blank"
             rel="noreferrer"
             variant="ghost"
-            className="w-max text-xs font-mono"
+            className="w-max shrink-0 whitespace-nowrap text-xs font-mono"
             coverClassName="px-5 py-3"
           >
             <Github className="w-4 h-4" />
@@ -935,47 +743,46 @@ export const Projects: React.FC = () => {
             <ArrowUpRight className="w-3.5 h-3.5" />
           </CreepyButton>
           }
+          ask="Which AI projects has he built?"
         >
           Products I work on at <strong className="text-fam-text font-semibold">aNquest Media</strong>, plus my own projects: web apps, mobile apps, calling and WhatsApp integrations, and bots.
         </SectionHeader>
 
-        {/* GlassIcons Interactive Filter Bar replaces old text pills */}
+        {/* Filters, each with how many projects it holds */}
         <div className="w-full">
-          <GlassIcons items={glassItems} />
+          <GlassIcons items={glassItems} labelled />
+          <p className="sr-only" aria-live="polite">
+            Showing {shown.length} of {PROJECTS.length} projects
+          </p>
         </div>
 
-        {/* Uiverse 3D Interactive Landscape Book Cards Grid - 3 Per Row */}
-        <motion.div
-          className="grid grid-cols-1 md:grid-cols-2 gap-5 md:gap-6"
-          variants={gridStagger}
-          initial="hidden"
-          whileInView="show"
-          viewport={{ once: true, amount: 0.12 }}
-        >
+        <div ref={grid} className="grid grid-cols-1 md:grid-cols-2 gap-5 md:gap-6">
           <AnimatePresence mode="popLayout">
-            {filteredProjects.map((project) => (
+            {cards.map(({ project, wide, flip, column }) => (
+              // The outer box moves when a filter changes the grid and fades
+              // when it leaves; the inner one plays the entrance.
               <motion.div
                 key={project.id}
-                layout="position"
-                variants={riseItem}
-                exit="exit"
-                transition={reflow}
-                className="h-full"
+                data-project={project.id}
+                data-stop={column === 0 ? 44 : undefined}
+                exit={{ opacity: 0, transition: { duration: 0.2, ease: 'easeIn' } }}
+                className={wide ? 'md:col-span-2' : undefined}
               >
-                <ProjectCard
-                  project={project}
-                  onOpenModal={openModal}
-                />
+                <RiseIn column={column}>
+                  <ProjectCard project={project} wide={wide} flip={flip} offbeat={column === 1} onOpenModal={openModal} />
+                </RiseIn>
               </motion.div>
             ))}
           </AnimatePresence>
-        </motion.div>
+        </div>
       </div>
 
-      {/* Detailed Blueprint & Engineering Popup Modal */}
+      {/* The details, in a dialog */}
       <ProjectDetailModal
         project={selectedProject}
+        list={shown}
         from={modalFrom}
+        onMove={moveModal}
         onClose={closeModal}
       />
     </section>

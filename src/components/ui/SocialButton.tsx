@@ -1,71 +1,24 @@
 import React from 'react';
-import { Mail, Github, Linkedin } from 'lucide-react';
+import { Github, Linkedin, Mail } from 'lucide-react';
+import { GlassButton } from '@/components/ui/GlassButton';
 
-export interface SocialButtonProps {
-  type: 'email' | 'github' | 'linkedin';
-  href?: string;
-  className?: string;
-}
+const LINKS = [
+  { href: 'mailto:rajayush226@gmail.com', label: 'Send direct email', Icon: Mail },
+  { href: 'https://github.com/ThakurAyushRaj', label: 'Ayush Raj GitHub Profile', Icon: Github },
+  { href: 'https://www.linkedin.com/in/ayush-raj-8348a9260', label: 'Ayush Raj LinkedIn Profile', Icon: Linkedin },
+];
 
-export const SocialButton: React.FC<SocialButtonProps> = ({
-  type,
-  href,
-  className = '',
-}) => {
-  const defaultLinks = {
-    email: 'mailto:rajayush226@gmail.com',
-    github: 'https://github.com/ThakurAyushRaj',
-    linkedin: 'https://www.linkedin.com/in/ayush-raj-8348a9260',
-  };
-
-  const targetHref = href || defaultLinks[type];
-  const isMail = type === 'email';
-
-  const getIcon = () => {
-    switch (type) {
-      case 'email':
-        return <Mail className="w-5 h-5 text-fam-text" />;
-      case 'github':
-        return <Github className="w-5 h-5 text-fam-text" />;
-      case 'linkedin':
-        return <Linkedin className="w-5 h-5 text-fam-text" />;
-    }
-  };
-
-  const getLabel = () => {
-    switch (type) {
-      case 'email':
-        return 'Send direct email';
-      case 'github':
-        return 'Ayush Raj GitHub Profile';
-      case 'linkedin':
-        return 'Ayush Raj LinkedIn Profile';
-    }
-  };
-
-  return (
-    <a
-      href={targetHref}
-      target={isMail ? '_self' : '_blank'}
-      rel={isMail ? undefined : 'noreferrer'}
-      className={`Btn ${className}`}
-      aria-label={getLabel()}
-      data-tip={getLabel()}
-    >
-      <div className={`BG bg-${type}`} />
-      <div className="svgContainer">
-        {getIcon()}
-      </div>
-    </a>
-  );
-};
-
-export const SocialLinksGroup: React.FC<{ className?: string }> = ({ className = '' }) => {
-  return (
-    <div className={`flex items-center gap-3.5 ${className}`}>
-      <SocialButton type="email" />
-      <SocialButton type="github" />
-      <SocialButton type="linkedin" />
-    </div>
-  );
-};
+export const SocialLinksGroup: React.FC = () => (
+  <div data-parts className="socials flex items-center gap-3.5">
+    {LINKS.map(({ href, label, Icon }) => (
+      <GlassButton
+        key={href}
+        icon={<Icon />}
+        href={href}
+        {...(href.startsWith('mailto:') ? {} : { target: '_blank', rel: 'noreferrer' })}
+        aria-label={label}
+        data-tip={label}
+      />
+    ))}
+  </div>
+);

@@ -1,313 +1,232 @@
-import React, { useState } from 'react';
+import React, { memo, useCallback, useRef, useState } from 'react';
+import { useInView } from 'framer-motion';
+import {
+  ArrowUpRight, AudioLines, Cloud, Database, LayoutGrid, Server, Smartphone, Sparkles, Terminal, Wrench,
+  type LucideIcon,
+} from 'lucide-react';
+import { GlassButton } from '@/components/ui/GlassButton';
+import { GlassIcons, type GlassIconsItem } from '@/components/ui/glass-icons';
 import { SectionHeader } from '@/components/ui/SectionHeader';
-import { motion, AnimatePresence } from 'framer-motion';
-import { gridStagger, riseItem, reflow } from '@/lib/motionVariants';
-import { Code2, Server, Database, Smartphone, Cloud, AudioLines, Sparkles, Terminal, LayoutGrid } from 'lucide-react';
-import { SpotlightCard } from '@/components/ui/SpotlightCard';
-import { GlassIcons, GlassIconsItem } from '@/components/ui/glass-icons';
-import { GlassIcon } from '@/components/ui/GlassIcon';
+import { StepBar } from '@/components/ui/ProjectScene';
+import { ToolMark } from '@/components/ui/ToolMark';
+import { askAssistant } from '@/lib/assistant';
+import { showProject } from '@/lib/projectLink';
+import { tint, toolTone } from '@/lib/toolTone';
+import { useFlow, useSeenAtRest } from '@/lib/useFlow';
+import { PROJECTS } from '@/data/projects';
+import { SKILL_GROUPS, TOOLS, type PlacedTool, type SkillGroup, type SkillGroupId } from '@/data/skills';
 
-interface SkillCategory {
-  title: string;
-  category: 'Languages' | 'Frontend & Mobile' | 'Backend' | 'Database' | 'AI & Voice' | 'Cloud & Tools';
-  icon: React.ReactNode;
-  topBorderClass: string;
-  badgeBg: string;
-  bgClass: string;
-  description: string;
-  // level is left out where the CV names a skill without a level.
-  skills: { name: string; level?: string; highlight?: boolean }[];
-}
+/**
+ * "What I Build With": a keyboard with a key for every tool ("The keyboard" in
+ * index.css). Six tinted keys name the groups, thirty-three carry a tool's mark
+ * in its own colours, and the space bar hands the question to the assistant.
+ *
+ * A key goes down under the pointer and the light under it comes on in the
+ * tool's colour. The screen shows the tool in hand and the projects it went
+ * into; each of them leads to its card. Left alone, the keyboard types by
+ * itself, through the tools I use most.
+ *
+ * After 21st "Logo Cloud" (Efferd) for marks in their own colours on paper, and
+ * "Pixel Logo Grid" (smammar) for the light that answers the pointer.
+ */
 
-// Bento spans on large screens for the "All" view, in category order.
-const BENTO_SPANS = ['lg:col-span-2', 'lg:col-span-4', 'lg:col-span-3', 'lg:col-span-3', 'lg:col-span-3', 'lg:col-span-3'];
-// The CV's levels drawn as a 3-step meter.
-const LEVEL_SEGMENTS: Record<string, number> = { Advanced: 3, Proficient: 2 };
-const meterStagger = { hidden: {}, show: { transition: { staggerChildren: 0.05 } } };
-const meterFill = {
-  hidden: { scaleX: 0 },
-  show: (seg: number) => ({ scaleX: 1, transition: { duration: 0.45, delay: seg * 0.12, ease: [0.22, 1, 0.36, 1] as const } }),
+const GROUP_ICONS: Record<SkillGroupId, LucideIcon> = {
+  languages: Terminal,
+  frontend: Smartphone,
+  backend: Server,
+  database: Database,
+  voice: AudioLines,
+  cloud: Cloud,
 };
 
+// How wide the keys are, so that every row comes out full: columns of 8 on
+// phones, of 16 on tablets and of 48 on wider screens.
+const WIDTHS: Record<SkillGroupId, { name: number[]; tool: number[]; last?: number }> = {
+  languages: { name: [8, 8, 6], tool: [2, 2, 4] },
+  database: { name: [6, 6, 6], tool: [2, 2, 4] },
+  // On tablets two rows: four keys beside the name, then four wider ones.
+  frontend: { name: [8, 4, 8], tool: [2, 3, 5], last: 4 },
+  backend: { name: [6, 6, 4], tool: [2, 2, 4] },
+  voice: { name: [6, 6, 4], tool: [2, 2, 4] },
+  cloud: { name: [4, 4, 6], tool: [2, 2, 4] },
+};
+const ASK_WIDTH = [8, 16, 18];
+
+const vars = (values: Record<string, string | number>) => values as React.CSSProperties;
+// A key's place on the board, and in its entrance: five of them come up at a time.
+const turn = (at: number) => ({ '--at': at, '--in': at - (at % 5) });
+const span = ([phone, tablet, desk]: number[]) => ({ '--phone': phone, '--tablet': tablet, '--desk': desk });
+
+const twoDigits = (n: number) => String(n).padStart(2, '0');
+const projectCount = (n: number) => `${n} ${n === 1 ? 'project' : 'projects'}`;
+const TOUR = TOOLS.filter((tool) => tool.core);
+// Each group's first place on the keyboard, the key with its name included.
+const STARTS = SKILL_GROUPS.map((_, i) => SKILL_GROUPS.slice(0, i).reduce((n, g) => n + g.tools.length + 1, 0));
+
+// Three bars for Advanced, two for Proficient; nothing where the CV gives no level.
+const Level: React.FC<{ level?: PlacedTool['level'] }> = ({ level }) =>
+  level ? (
+    <span className="kb-level" aria-hidden="true">
+      <i data-full />
+      <i data-full />
+      <i data-full={level === 'Advanced' || undefined} />
+    </span>
+  ) : null;
+
+const ToolKey = memo<{ tool: PlacedTool; at: number; n: number; width: number[]; lit: boolean; held: boolean; off: boolean; onPoint: (tool: PlacedTool) => void; onPick: (tool: PlacedTool) => void }>(
+  ({ tool, at, n, width, lit, held, off, onPoint, onPick }) => (
+    <li className="kb-cell kb-tone" style={vars({ ...span(width), ...toolTone(tool), ...turn(at) })} data-off={off || undefined}>
+      <button
+        type="button"
+        className="kb-key"
+        data-lit={lit || undefined}
+        aria-pressed={held}
+        aria-label={[tool.name, tool.level, tool.usedIn.length ? `used in ${projectCount(tool.usedIn.length)}` : ''].filter(Boolean).join(', ')}
+        onMouseEnter={() => onPoint(tool)}
+        onFocus={() => onPoint(tool)}
+        onClick={() => onPick(tool)}
+      >
+        <span className="kb-key__light" aria-hidden="true" />
+        <span className="kb-key__cap">
+          <span className="kb-key__n" aria-hidden="true">{twoDigits(n)}</span>
+          <Level level={tool.level} />
+          <ToolMark name={tool.name} />
+          <span className="kb-key__name">{tool.short ?? tool.name}</span>
+        </span>
+      </button>
+    </li>
+  ),
+);
+
+/** The key that names a group; pressed, it keeps that group in the light. */
+const NameKey: React.FC<{ group: SkillGroup; index: number; lit: boolean; held: boolean; off: boolean; onPick: () => void }> = ({ group, index, lit, held, off, onPick }) => {
+  const Icon = GROUP_ICONS[group.id];
+  return (
+    <div className="kb-cell kb-cell--name kb-tone" style={vars({ ...span(WIDTHS[group.id].name), ...tint(group.tone), ...turn(STARTS[index]) })} data-off={off || undefined}>
+      <h3 id={`kb-${group.id}`} aria-label={group.title}>
+        <button type="button" className="kb-key" data-lit={lit || undefined} aria-pressed={held} aria-label={`${group.title}, ${group.tools.length} tools`} onClick={onPick}>
+          <span className="kb-key__light" aria-hidden="true" />
+          <span className="kb-key__cap">
+            <span className="spot-numeral" aria-hidden="true">{twoDigits(index + 1)}</span>
+            <Icon className="kb-key__icon" aria-hidden="true" />
+            <span className="kb-key__title">{group.title}</span>
+          </span>
+        </button>
+      </h3>
+    </div>
+  );
+};
+
+// The tool in hand. One height for every tool, so its tour never moves the page.
+const Screen: React.FC<{ tool: PlacedTool; touring: boolean; onEnd: () => void }> = ({ tool, touring, onEnd }) => (
+  <div className="kb-screen kb-tone" style={vars(toolTone(tool))}>
+    <span key={`light-${tool.name}`} className="kb-screen__light" aria-hidden="true" />
+    <div className="kb-screen__tool">
+      <span key={tool.name} className="kb-screen__mark"><ToolMark name={tool.name} /></span>
+      <div key={`name-${tool.name}`} className="kb-screen__words">
+        <p className="kb-screen__name" data-long={tool.name.length > 20 || undefined}>{tool.name}</p>
+        <p className="kb-screen__facts">
+          {tool.group.title}
+          {tool.level && <><Level level={tool.level} />{tool.level}</>}
+        </p>
+      </div>
+    </div>
+    <div className="kb-screen__in">
+      <p>{tool.usedIn.length ? `Used in ${tool.usedIn.length} of these ${PROJECTS.length} projects` : tool.group.description}</p>
+      {tool.usedIn.length > 0 && (
+        <ul key={tool.name}>
+          {tool.usedIn.map((project, i) => (
+            <li key={project.id} style={vars({ '--i': i })}>
+              <GlassButton size="xs" atEnd icon={<ArrowUpRight />} does="out" onClick={() => showProject(project.id)} aria-label={`Go to project ${project.indexNum}, ${project.title}`}>
+                <b>{project.indexNum}</b>
+                {project.title}
+              </GlassButton>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+    {touring && <StepBar key={`clock-${tool.name}`} state="now" onEnd={onEnd} />}
+  </div>
+);
+
 export const Skills: React.FC = () => {
-  const [selectedCategory, setSelectedCategory] = useState<string>('All');
+  const [group, setGroup] = useState<SkillGroupId | 'all'>('all');
+  // The tool in hand: pointed at (until the pointer leaves the keys), or pressed.
+  const [pointed, setPointed] = useState<PlacedTool | null>(null);
+  const [pressed, setPressed] = useState<PlacedTool | null>(null);
+  const box = useRef<HTMLDivElement>(null);
+  const keys = useRef<HTMLDivElement>(null);
+  const risen = useInView(keys, { once: true, amount: 0.12 });
+  const seen = useSeenAtRest(box, 0.25);
+  const { step, next, reduce } = useFlow(TOUR.length, seen, 0);
 
-  const glassItems: GlassIconsItem[] = [
-    {
-      icon: <LayoutGrid className="w-6 h-6 text-fam-text" />,
-      color: 'slate',
-      label: 'All',
-      active: selectedCategory === 'All',
-      onClick: () => setSelectedCategory('All')
-    },
-    {
-      icon: <Terminal className="w-6 h-6 text-fam-text" />,
-      color: 'blue',
-      label: 'Languages',
-      active: selectedCategory === 'Languages',
-      onClick: () => setSelectedCategory('Languages')
-    },
-    {
-      icon: <Smartphone className="w-6 h-6 text-fam-text" />,
-      color: 'purple',
-      label: 'Frontend & Mobile',
-      active: selectedCategory === 'Frontend & Mobile',
-      onClick: () => setSelectedCategory('Frontend & Mobile')
-    },
-    {
-      icon: <Server className="w-6 h-6 text-fam-text" />,
-      color: 'green',
-      label: 'Backend',
-      active: selectedCategory === 'Backend',
-      onClick: () => setSelectedCategory('Backend')
-    },
-    {
-      icon: <Database className="w-6 h-6 text-fam-text" />,
-      color: 'orange',
-      label: 'Databases',
-      active: selectedCategory === 'Database',
-      onClick: () => setSelectedCategory('Database')
-    },
-    {
-      icon: <AudioLines className="w-6 h-6 text-fam-text" />,
-      color: 'red',
-      label: 'AI & Voice',
-      active: selectedCategory === 'AI & Voice',
-      onClick: () => setSelectedCategory('AI & Voice')
-    },
-    {
-      icon: <Cloud className="w-6 h-6 text-fam-text" />,
-      color: 'indigo',
-      label: 'Cloud & Tools',
-      active: selectedCategory === 'Cloud & Tools',
-      onClick: () => setSelectedCategory('Cloud & Tools')
-    }
+  const inHand = pointed ?? pressed;
+  const shown = inHand ?? TOUR[Math.max(step, 0)];
+  const touring = !inHand && !reduce;
+  const letGo = () => setPointed(null);
+
+  // Pressed again, a tool is let go and the tour goes on.
+  const press = useCallback((tool: PlacedTool) => setPressed((now) => (now === tool ? null : tool)), []);
+  // A filter keeps one group in the light and takes its first tool.
+  const pick = (id: SkillGroupId | 'all') => {
+    setGroup(id);
+    setPointed(null);
+    setPressed(id === 'all' ? null : TOOLS.find((tool) => tool.group.id === id) ?? null);
+  };
+  const filters: GlassIconsItem[] = [
+    { icon: <LayoutGrid className="w-6 h-6 text-fam-text" />, color: 'slate', label: 'All', active: group === 'all', onClick: () => pick('all') },
+    ...SKILL_GROUPS.map(({ id, title }) => {
+      const Icon = GROUP_ICONS[id];
+      return { icon: <Icon className="w-6 h-6 text-fam-text" />, color: 'slate', label: title, active: group === id, onClick: () => pick(id) };
+    }),
   ];
-
-  const categories: SkillCategory[] = [
-    {
-      title: 'Languages',
-      category: 'Languages',
-      icon: <Code2 className="w-5 h-5 text-fam-text" />,
-      topBorderClass: 'border-t-2 border-t-fam-accent',
-      badgeBg: 'bg-fam-accent/10 text-fam-accent border-fam-accent/20',
-      bgClass: 'bg-blue',
-      description: 'The languages behind my web, mobile and backend work.',
-      skills: [
-        { name: 'JavaScript (ES6+)', level: 'Advanced', highlight: true },
-        { name: 'TypeScript', level: 'Advanced', highlight: true },
-        { name: 'Dart', level: 'Proficient', highlight: true },
-        { name: 'SQL' }
-      ]
-    },
-    {
-      title: 'Frontend & Mobile',
-      category: 'Frontend & Mobile',
-      icon: <Smartphone className="w-5 h-5 text-fam-text" />,
-      topBorderClass: 'border-t-2 border-t-fam-accent',
-      badgeBg: 'bg-fam-accent/10 text-fam-accent border-fam-accent/20',
-      bgClass: 'bg-purple',
-      description: 'Responsive web apps and cross-platform mobile apps.',
-      skills: [
-        { name: 'React.js', level: 'Advanced', highlight: true },
-        { name: 'React Native', level: 'Advanced', highlight: true },
-        { name: 'Flutter', level: 'Proficient', highlight: true },
-        { name: 'HTML5', level: 'Advanced' },
-        { name: 'CSS3', level: 'Advanced' },
-        { name: 'Tailwind CSS', level: 'Advanced', highlight: true },
-        { name: 'Framer Motion', level: 'Proficient' },
-        { name: 'Expo SDK', level: 'Advanced' }
-      ]
-    },
-    {
-      title: 'Backend',
-      category: 'Backend',
-      icon: <Server className="w-5 h-5 text-fam-text" />,
-      topBorderClass: 'border-t-2 border-t-fam-accent',
-      badgeBg: 'bg-fam-accent/10 text-fam-accent border-fam-accent/20',
-      bgClass: 'bg-emerald',
-      description: 'Node.js services, REST APIs and webhooks.',
-      skills: [
-        { name: 'Node.js', level: 'Advanced', highlight: true },
-        { name: 'Express.js', level: 'Advanced', highlight: true },
-        { name: 'REST APIs', level: 'Advanced', highlight: true },
-        { name: 'Webhooks' },
-        { name: 'Slack Bot & Google Sheets API', level: 'Advanced' }
-      ]
-    },
-    {
-      title: 'Databases',
-      category: 'Database',
-      icon: <Database className="w-5 h-5 text-fam-text" />,
-      topBorderClass: 'border-t-2 border-t-fam-accent',
-      badgeBg: 'bg-fam-accent/10 text-fam-accent border-fam-accent/20',
-      bgClass: 'bg-amber',
-      description: 'Relational and NoSQL schema design for the products I build.',
-      skills: [
-        { name: 'Supabase (PostgreSQL)', highlight: true },
-        { name: 'MongoDB & Mongoose', level: 'Advanced', highlight: true },
-        { name: 'MySQL', level: 'Advanced', highlight: true },
-        { name: 'Firebase Firestore & Auth', level: 'Advanced', highlight: true },
-        { name: 'Firebase Cloud Messaging (FCM)', level: 'Advanced' }
-      ]
-    },
-    {
-      title: 'AI & Voice',
-      category: 'AI & Voice',
-      icon: <AudioLines className="w-5 h-5 text-fam-text" />,
-      topBorderClass: 'border-t-2 border-t-fam-accent',
-      badgeBg: 'bg-fam-accent/10 text-fam-accent border-fam-accent/20',
-      bgClass: 'bg-rose',
-      description: 'AI voice calling, telephony and WhatsApp messaging.',
-      skills: [
-        { name: 'OpenAI API', highlight: true },
-        { name: 'Sarvam AI (STT / TTS)', highlight: true },
-        { name: 'LiveKit', highlight: true },
-        { name: 'Vobiz Voice API', level: 'Advanced', highlight: true },
-        { name: 'Meta WhatsApp Business API', level: 'Advanced', highlight: true }
-      ]
-    },
-    {
-      title: 'Cloud & Tools',
-      category: 'Cloud & Tools',
-      icon: <Cloud className="w-5 h-5 text-fam-text" />,
-      topBorderClass: 'border-t-2 border-t-fam-accent',
-      badgeBg: 'bg-fam-accent/10 text-fam-accent border-fam-accent/20',
-      bgClass: 'bg-cyan',
-      description: 'Cloud, version control, deployment, and agile teamwork.',
-      skills: [
-        { name: 'AWS (EC2, S3)', level: 'Proficient', highlight: true },
-        { name: 'Git & GitHub', level: 'Advanced', highlight: true },
-        { name: 'Vercel', level: 'Advanced' },
-        { name: 'Agile / Scrum & Code Reviews', level: 'Advanced', highlight: true },
-        { name: 'Postman', level: 'Advanced' },
-        { name: 'Facebook Developer Apps', level: 'Advanced' }
-      ]
-    }
-  ];
-
-  const filteredCategories = selectedCategory === 'All'
-    ? categories
-    : categories.filter(c => c.category === selectedCategory);
-
 
   return (
     <section id="skills" className="py-12 md:py-16 border-t border-fam-line relative">
-
       <div className="space-y-8 md:space-y-10">
-        {/* Header */}
-        <SectionHeader index="03" label="6 skill groups" icon={<Sparkles />} lead="Tech" accent="Stack">
-          Pick a group below to filter the list.
+        <SectionHeader index="03" label={`${TOOLS.length} tools · ${SKILL_GROUPS.length} groups`} icon={<Wrench />} lead="What I" accent="Build With">
+          Point at a key to see how well I know the tool and which projects it went into.
         </SectionHeader>
 
-        {/* React Bits GlassIcons Interactive Hub replaces text filter pills */}
-        <div className="w-full">
-          <GlassIcons items={glassItems} />
-        </div>
+        <GlassIcons items={filters} />
 
-        {/* Bento of spotlight cards, every tool listed with its level */}
-        <motion.div
-          className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-6 gap-5"
-          variants={gridStagger}
-          initial="hidden"
-          whileInView="show"
-          viewport={{ once: true, amount: 0.12 }}
-        >
-          <AnimatePresence mode="popLayout">
-            {filteredCategories.map((cat) => {
-              const idx = categories.indexOf(cat);
-              const span = selectedCategory === 'All' ? BENTO_SPANS[idx] ?? 'lg:col-span-3' : 'md:col-span-2 lg:col-span-6';
-              // Two columns only where the card is wide enough for both: the 4-of-6 card on
-              // desktop, or a single filtered group spanning the full row from tablets up.
-              const cols = selectedCategory !== 'All' ? 'md:grid-cols-2' : span.includes('col-span-4') ? 'lg:grid-cols-2' : '';
+        <div ref={box} className="kb" data-stop data-playing={(seen && touring) || undefined}>
+          <Screen tool={shown} touring={touring} onEnd={next} />
+          <div ref={keys} className="kb-keys" data-in={risen || undefined} data-seen={seen || undefined} onMouseLeave={letGo} onBlur={letGo}>
+            {SKILL_GROUPS.map((g, i) => {
+              const off = group !== 'all' && group !== g.id;
+              const { tool: width, last } = WIDTHS[g.id];
               return (
-                <motion.div
-                  key={cat.title}
-                  layout="position"
-                  variants={riseItem}
-                  exit="exit"
-                  transition={reflow}
-                  className={span}
-                >
-                  <SpotlightCard as="article" reveal={false} tilt={2.5} className="h-full">
-                    <div className="relative p-6 md:p-8 space-y-6 overflow-hidden rounded-[inherit] h-full">
-                      <span className="spot-numeral absolute -right-1 -top-4 text-[7rem] select-none" aria-hidden="true">
-                        {String(idx + 1).padStart(2, '0')}
-                      </span>
-                      <div className="relative flex items-start gap-4">
-                        <motion.span
-                          className="block w-12 h-12 shrink-0 [&_svg]:w-5 [&_svg]:h-5"
-                          whileHover={{ scale: 1.06 }}
-                          transition={{ type: 'spring', stiffness: 300, damping: 18 }}
-                          aria-hidden="true"
-                        >
-                          <GlassIcon className="Btn--lg Btn--follow">{cat.icon}</GlassIcon>
-                        </motion.span>
-                        <div className="space-y-1.5 pr-14">
-                          <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-fam-muted">
-                            <span className="text-fam-accent tabular-nums mr-2">{String(idx + 1).padStart(2, '0')}</span>
-                            {cat.skills.length} tools
-                          </p>
-                          <h3 className="font-display text-[1.8rem] leading-[1.05] tracking-[-0.02em] text-fam-text">{cat.title}</h3>
-                          <p className="text-sm text-fam-muted leading-relaxed">{cat.description}</p>
-                        </div>
-                      </div>
-
-                      <motion.ul
-                        className={`relative grid grid-cols-[minmax(0,1fr)] gap-x-6 ${cols}`}
-                        variants={meterStagger}
-                        initial="hidden"
-                        whileInView="show"
-                        viewport={{ once: true, amount: 0.3 }}
-                      >
-                        {cat.skills.map((skill) => {
-                          const filled = LEVEL_SEGMENTS[skill.level ?? ''] ?? 0;
-                          return (
-                            <li
-                              key={skill.name}
-                              className="flex items-center justify-between gap-3 py-2.5 border-b border-fam-line text-sm min-w-0"
-                            >
-                              <span className={`flex items-center gap-2 min-w-0 ${skill.highlight ? 'text-fam-text' : 'text-fam-muted'}`}>
-                                <span
-                                  className={`w-1 h-1 rounded-full shrink-0 ${skill.highlight ? 'bg-fam-accent' : 'bg-fam-line-strong'}`}
-                                  aria-hidden="true"
-                                />
-                                <span className="leading-snug">{skill.name}</span>
-                              </span>
-                              {skill.level && (
-                                <span className="flex items-center gap-2 shrink-0">
-                                  <span className="sr-only">{skill.level}</span>
-                                  <span className="flex gap-[3px]" aria-hidden="true">
-                                    {[0, 1, 2].map((seg) => (
-                                      <span key={seg} className="relative w-4 h-1.5 rounded-full bg-fam-line overflow-hidden">
-                                        {seg < filled && (
-                                          <motion.span
-                                            className="absolute inset-0 bg-fam-accent origin-left rounded-full"
-                                            variants={meterFill}
-                                            custom={seg}
-                                          />
-                                        )}
-                                      </span>
-                                    ))}
-                                  </span>
-                                  <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-fam-muted w-[4.6rem] text-right" aria-hidden="true">
-                                    {skill.level}
-                                  </span>
-                                </span>
-                              )}
-                            </li>
-                          );
-                        })}
-                      </motion.ul>
-                    </div>
-                  </SpotlightCard>
-                </motion.div>
+                <React.Fragment key={g.id}>
+                  <NameKey group={g} index={i} lit={shown.group === g} held={group === g.id} off={off} onPick={() => pick(group === g.id ? 'all' : g.id)} />
+                  <ul aria-labelledby={`kb-${g.id}`}>
+                    {TOOLS.filter((tool) => tool.group === g).map((tool, k) => (
+                      <ToolKey
+                        key={tool.name}
+                        tool={tool}
+                        at={STARTS[i] + k + 1}
+                        n={STARTS[i] - i + k + 1}
+                        width={last && k >= 4 ? [width[0], last, width[2]] : width}
+                        lit={shown === tool}
+                        held={pressed === tool}
+                        off={off}
+                        onPoint={setPointed}
+                        onPick={press}
+                      />
+                    ))}
+                  </ul>
+                </React.Fragment>
               );
             })}
-          </AnimatePresence>
-        </motion.div>
+            <div className="kb-cell kb-cell--ask" style={vars({ ...span(ASK_WIDTH), ...turn(TOOLS.length + SKILL_GROUPS.length) })}>
+              <GlassButton size="lg" icon={<Sparkles />} className="kb-ask" onClick={() => askAssistant({ question: 'What is his tech stack?' })}>
+                Ask AI about my stack
+              </GlassButton>
+            </div>
+          </div>
+        </div>
       </div>
     </section>
   );
 };
-

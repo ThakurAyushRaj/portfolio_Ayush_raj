@@ -1,18 +1,22 @@
 import React, { useState, useEffect, useRef, useId } from 'react';
-import { Search, CornerDownLeft, Github, Mail, FileText, Code2, User, Briefcase, Sparkles, X, ExternalLink, SearchX } from 'lucide-react';
+import { Search, CornerDownLeft, Github, Mail, FileText, Code2, User, Briefcase, Sparkles } from 'lucide-react';
+import { CloseButton } from '@/components/ui/CloseButton';
+import { GlassButton } from '@/components/ui/GlassButton';
 import { smoothScrollTo } from '@/lib/smoothScroll';
+import { askAssistant } from '@/lib/assistant';
+import { showProject } from '@/lib/projectLink';
 
 interface CommandItem {
   id: string;
   title: string;
-  category: 'Navigation' | 'Projects' | 'Links & Actions';
+  category: 'Assistant' | 'Navigation' | 'Projects' | 'Links & Actions';
   icon: React.ReactNode;
-  kind: 'jump' | 'link' | 'download';
+  kind: 'ask' | 'jump' | 'link' | 'download';
   action: () => void;
   keywords?: string;
 }
 
-type Scope = 'All' | CommandItem['category'];
+type Scope = 'All' | Exclude<CommandItem['category'], 'Assistant'>;
 const SCOPES: Scope[] = ['All', 'Navigation', 'Projects', 'Links & Actions'];
 const SCOPE_LABEL: Record<Scope, string> = {
   All: 'All',
@@ -21,6 +25,7 @@ const SCOPE_LABEL: Record<Scope, string> = {
   'Links & Actions': 'Links',
 };
 const KIND_LABEL: Record<CommandItem['kind'], string> = {
+  ask: 'Ask',
   jump: 'Jump',
   link: 'Open',
   download: 'Download',
@@ -64,6 +69,11 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ isOpen, onClose 
     }
   };
 
+  const handleProject = (id: string) => {
+    onClose();
+    showProject(id);
+  };
+
   const handleOpenLink = (url: string) => {
     onClose();
     window.open(url, '_blank', 'noopener,noreferrer');
@@ -89,20 +99,18 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ isOpen, onClose 
     { id: 'nav-contact', title: 'Go to Contact', category: 'Navigation', icon: <Mail className="w-4 h-4" />, kind: 'jump', action: () => handleScrollTo('contact'), keywords: 'email message hire touch connect' },
 
     // Projects
-    { id: 'proj-emr', title: 'EMR Healthcare (aNquest Media)', category: 'Projects', icon: <Code2 className="w-4 h-4" />, kind: 'jump', action: () => handleScrollTo('projects'), keywords: 'anquest emr healthcare hospital clinic patient appointment prescription billing inventory react typescript node supabase' },
-    { id: 'proj-hrms', title: 'HRMS (aNquest Media)', category: 'Projects', icon: <Code2 className="w-4 h-4" />, kind: 'jump', action: () => handleScrollTo('projects'), keywords: 'anquest hrms human resource management attendance biometric leave appraisal hiring onboarding react node express mongodb' },
-    { id: 'proj-ai-calling', title: 'AI Voice Calling Agent (OpenAI, Sarvam AI, LiveKit)', category: 'Projects', icon: <Code2 className="w-4 h-4" />, kind: 'jump', action: () => handleScrollTo('projects'), keywords: 'ai voice calling agent openai llm sarvam stt tts speech livekit latency real-time' },
-    { id: 'proj-whatsapp', title: 'WhatsApp Automation (EMR & CRM)', category: 'Projects', icon: <Code2 className="w-4 h-4" />, kind: 'jump', action: () => handleScrollTo('projects'), keywords: 'meta whatsapp business api automation leads' },
-    { id: 'proj-crm', title: 'CRM Real Estate (aNquest Media)', category: 'Projects', icon: <Code2 className="w-4 h-4" />, kind: 'jump', action: () => handleScrollTo('projects'), keywords: 'anquest crm real estate lead react typescript node supabase postgresql rest api' },
+    { id: 'proj-emr', title: 'EMR Healthcare (aNquest Media)', category: 'Projects', icon: <Code2 className="w-4 h-4" />, kind: 'jump', action: () => handleProject('emr-healthcare'), keywords: 'anquest emr healthcare hospital clinic patient appointment prescription billing inventory react typescript node supabase' },
+    { id: 'proj-hrms', title: 'HRMS (aNquest Media)', category: 'Projects', icon: <Code2 className="w-4 h-4" />, kind: 'jump', action: () => handleProject('hrms'), keywords: 'anquest hrms human resource management attendance biometric leave appraisal hiring onboarding react node express mongodb' },
+    { id: 'proj-crm', title: 'CRM Real Estate (aNquest Media)', category: 'Projects', icon: <Code2 className="w-4 h-4" />, kind: 'jump', action: () => handleProject('crm-real-estate'), keywords: 'anquest crm real estate lead react typescript node supabase postgresql rest api' },
+    { id: 'proj-whatsapp', title: 'WhatsApp Automation (EMR & CRM)', category: 'Projects', icon: <Code2 className="w-4 h-4" />, kind: 'jump', action: () => handleProject('whatsapp-automation'), keywords: 'meta whatsapp business api automation leads' },
+    { id: 'proj-ai-calling', title: 'AI Voice Calling Agent (OpenAI, Sarvam AI, LiveKit)', category: 'Projects', icon: <Code2 className="w-4 h-4" />, kind: 'jump', action: () => handleProject('ai-voice-calling'), keywords: 'ai voice calling agent openai llm sarvam stt tts speech livekit latency real-time' },
     { id: 'proj-slack', title: 'Slack Attendance Bot (GitHub Repo)', category: 'Projects', icon: <Github className="w-4 h-4" />, kind: 'link', action: () => handleOpenLink('https://github.com/ThakurAyushRaj/SLACK-ATTENDANCE'), keywords: 'node express slack api sheets attendance bot github clone' },
-    { id: 'proj-vobiz', title: 'In-App & Bridge Calling (Vobiz API)', category: 'Projects', icon: <Code2 className="w-4 h-4" />, kind: 'jump', action: () => handleScrollTo('projects'), keywords: 'vobiz voice calling bridge masked telephony' },
+    { id: 'proj-vobiz', title: 'In-App & Bridge Calling (Vobiz API)', category: 'Projects', icon: <Code2 className="w-4 h-4" />, kind: 'jump', action: () => handleProject('in-app-calling-bridge'), keywords: 'vobiz voice calling bridge masked telephony' },
     { id: 'proj-calendar', title: 'Google Calendar To-Do App (GitHub Repo)', category: 'Projects', icon: <Github className="w-4 h-4" />, kind: 'link', action: () => handleOpenLink('https://github.com/ThakurAyushRaj/Google-Calender-Intregeted-To-Do-App-React-Native-'), keywords: 'react native google calendar to do app task manager expo github clone' },
-    { id: 'proj-blog', title: 'Blog Website (Live App)', category: 'Projects', icon: <ExternalLink className="w-4 h-4" />, kind: 'link', action: () => handleOpenLink('https://blog-website-murex-sigma.vercel.app/'), keywords: 'react tailwind framer motion blog live website' },
-    { id: 'proj-blog-gh', title: 'Blog Website (GitHub Repo)', category: 'Projects', icon: <Github className="w-4 h-4" />, kind: 'link', action: () => handleOpenLink('https://github.com/ThakurAyushRaj/Blog-Website'), keywords: 'react blog website github repo code clone' },
+    { id: 'proj-blog', title: 'Blog Website', category: 'Projects', icon: <Code2 className="w-4 h-4" />, kind: 'jump', action: () => handleProject('blog-website'), keywords: 'react tailwind framer motion blog live website github repo code' },
     { id: 'proj-attendance', title: 'Attendance Tracker App (GitHub Repo)', category: 'Projects', icon: <Github className="w-4 h-4" />, kind: 'link', action: () => handleOpenLink('https://github.com/ThakurAyushRaj/Google-Auth_FCM-Notification_Admin-Pannel_Attendence-Tracker_App-React-Native-'), keywords: 'react native firebase fcm notifications attendance tracker google auth admin panel github clone' },
-    { id: 'proj-erp', title: 'ERP Website System (Live App)', category: 'Projects', icon: <ExternalLink className="w-4 h-4" />, kind: 'link', action: () => handleOpenLink('https://erp-website-gamma.vercel.app/'), keywords: 'mern typescript dashboard finance hr erp website live' },
-    { id: 'proj-erp-gh', title: 'ERP Website System (GitHub Repo)', category: 'Projects', icon: <Github className="w-4 h-4" />, kind: 'link', action: () => handleOpenLink('https://github.com/ThakurAyushRaj/ERP-Website'), keywords: 'erp website github repo code clone' },
-    { id: 'proj-realestate', title: 'Real Estate Property App (React Native CLI)', category: 'Projects', icon: <Code2 className="w-4 h-4" />, kind: 'jump', action: () => handleScrollTo('projects'), keywords: 'real estate property listing mobile app react native cli rest api magicbricks' },
+    { id: 'proj-erp', title: 'ERP Website System', category: 'Projects', icon: <Code2 className="w-4 h-4" />, kind: 'jump', action: () => handleProject('erp-website'), keywords: 'mern typescript dashboard finance hr erp website live github repo code' },
+    { id: 'proj-realestate', title: 'Real Estate Property App (React Native CLI)', category: 'Projects', icon: <Code2 className="w-4 h-4" />, kind: 'jump', action: () => handleProject('real-estate-app'), keywords: 'real estate property listing mobile app react native cli rest api magicbricks' },
 
     // Links & Actions
     { id: 'link-github', title: 'GitHub Profile (ThakurAyushRaj)', category: 'Links & Actions', icon: <Github className="w-4 h-4" />, kind: 'link', action: () => handleOpenLink('https://github.com/ThakurAyushRaj'), keywords: 'code repos thakurayushraj' },
@@ -115,7 +123,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ isOpen, onClose 
 
   // Every word must match somewhere; titles that start with (or contain) the
   // query rank above keyword-only matches. Category order stays fixed.
-  const filteredItems = SCOPES.slice(1).flatMap((category) => {
+  const found = SCOPES.slice(1).flatMap((category) => {
     if (scope !== 'All' && scope !== category) return [];
     return items
       .filter((item) => item.category === category)
@@ -131,6 +139,22 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ isOpen, onClose 
       .sort((a, b) => a.rank - b.rank || a.order - b.order)
       .map((x) => x.item);
   });
+
+  // The assistant takes any question: first in line with nothing typed or
+  // nothing found, otherwise after the results.
+  const question = query.trim();
+  const ask: CommandItem = {
+    id: 'ask-ai',
+    title: question ? `Ask the AI assistant: “${question}”` : 'Ask the AI assistant about Ayush',
+    category: 'Assistant',
+    icon: <Sparkles className="w-4 h-4" />,
+    kind: 'ask',
+    action: () => {
+      onClose();
+      askAssistant(question ? { question } : {});
+    },
+  };
+  const filteredItems = (!question && scope === 'All' ? [ask] : []).concat(found, question ? [ask] : []);
 
   const countFor = (sc: Scope) =>
     items.filter((item) => {
@@ -225,8 +249,8 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ isOpen, onClose 
             aria-expanded="true"
             aria-controls={`${paletteId}-list`}
             aria-activedescendant={filteredItems.length ? optionId(selectedIndex) : undefined}
-            aria-label="Search sections, projects and links"
-            placeholder="Search sections, projects, links..."
+            aria-label="Search sections, projects and links, or ask a question"
+            placeholder="Search, or ask a question…"
             value={query}
             onChange={(e) => {
               setQuery(e.target.value);
@@ -236,9 +260,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ isOpen, onClose 
             autoComplete="off"
             spellCheck={false}
           />
-          <button type="button" onClick={onClose} className="cp-close" aria-label="Close command menu">
-            <X className="w-4 h-4" />
-          </button>
+          <CloseButton size="sm" label="Close command menu" hint onClick={onClose} />
         </div>
 
         {/* Filter chips */}
@@ -246,9 +268,9 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ isOpen, onClose 
           {SCOPES.map((sc) => {
             const count = countFor(sc);
             return (
-              <button
+              <GlassButton
                 key={sc}
-                type="button"
+                size="xs"
                 role="tab"
                 aria-selected={scope === sc}
                 onClick={() => {
@@ -256,33 +278,28 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ isOpen, onClose 
                   setSelectedIndex(0);
                   inputRef.current?.focus();
                 }}
-                className={`cp-scope ${scope === sc ? 'is-active' : ''}`}
               >
                 {SCOPE_LABEL[sc]}
                 <span className="cp-scope__count">{count}</span>
-              </button>
+              </GlassButton>
             );
           })}
         </div>
 
         {/* Results */}
         <div ref={listRef} id={`${paletteId}-list`} role="listbox" className="cp-list overflow-y-auto overscroll-contain px-2 pb-2">
-          {filteredItems.length === 0 ? (
-            <div className="cp-empty">
-              <SearchX className="w-7 h-7" aria-hidden="true" />
-              <p>Nothing matches &ldquo;{query}&rdquo;</p>
-              <span>Try a project name, a tool like &ldquo;react&rdquo;, or &ldquo;cv&rdquo;.</span>
-            </div>
-          ) : (
-            filteredItems.map((item, index) => {
+          {found.length === 0 && (
+            <p className="cp-none">Nothing here matches &ldquo;{query}&rdquo;. The assistant may know.</p>
+          )}
+          {filteredItems.map((item, index) => {
               const isSelected = index === selectedIndex;
-              const showHeading = scope === 'All' && item.category !== lastCategory;
+              const heading = scope === 'All' && item.category !== 'Assistant' && item.category !== lastCategory ? SCOPE_LABEL[item.category] : null;
               lastCategory = item.category;
               return (
                 <React.Fragment key={item.id}>
-                  {showHeading && (
+                  {heading && (
                     <div className="cp-group" role="presentation">
-                      {SCOPE_LABEL[item.category]}
+                      {heading}
                     </div>
                   )}
                   <button
@@ -293,12 +310,12 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ isOpen, onClose 
                     aria-selected={isSelected}
                     onClick={() => item.action()}
                     onMouseMove={() => !isSelected && setSelectedIndex(index)}
-                    className={`cp-item ${isSelected ? 'is-selected' : ''}`}
+                    className={`cp-item ${isSelected ? 'is-selected' : ''} ${item.kind === 'ask' ? 'cp-item--ask' : ''}`}
                   >
                     <span className="cp-item__icon" aria-hidden="true">
                       {item.icon}
                     </span>
-                    <span className="cp-item__title">{highlight(item.title, words)}</span>
+                    <span className="cp-item__title">{item.kind === 'ask' ? item.title : highlight(item.title, words)}</span>
                     <span className="cp-item__kind">
                       {isSelected ? (
                         <>
@@ -312,8 +329,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ isOpen, onClose 
                   </button>
                 </React.Fragment>
               );
-            })
-          )}
+            })}
         </div>
 
       </div>

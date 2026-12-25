@@ -1,7 +1,9 @@
 import Lenis from 'lenis';
 import { cancelFrame, frame } from 'framer-motion';
 import { frameTime } from '@/lib/frameTime';
-import { setExternalScroll, setScrollY } from '@/lib/viewport';
+import { onPace } from '@/lib/pace';
+import { startScrollShield } from '@/lib/scrollShield';
+import { setExternalScroll, setScrollY, whenAtRest } from '@/lib/viewport';
 
 // Wheel and trackpad scrolling eased with Lenis, so a mouse wheel glides
 // instead of jumping ~100px per notch. Touch keeps the browser's own native
@@ -14,6 +16,11 @@ import { setExternalScroll, setScrollY } from '@/lib/viewport';
 // it from the main thread a frame later, so they shake against the page;
 // and a Windows touchpad's uneven deltas reach the screen unsmoothed. With
 // Lenis the page and everything tied to it move together, in one frame.
+//
+// It only runs while there is something to move: a loop that ran all the time
+// kept the whole page drawing 60 frames a second while nobody touched it. And
+// where the page cannot keep that up (lib/pace.ts), the browser scrolls by
+// itself again: its own scrolling does not wait for the page.
 
 const NAV_OFFSET = 75;
 const easeOutExpo = (t: number) => (t === 1 ? 1 : 1 - Math.pow(2, -10 * t));
@@ -54,6 +61,27 @@ const prefersReducedMotion = () => window.matchMedia('(prefers-reduced-motion: r
 
 export function startSmoothScroll(): () => void {
   if (lenis || prefersReducedMotion()) return () => {};
+  let stop: (() => void) | undefined;
+  let cancel: (() => void) | undefined;
+  const stopShield = startScrollShield();
+  const offPace = onPace(({ level }) => {
+    if (level < 2) stop ??= startLenis();
+    else if (stop) {
+      cancel = whenAtRest(() => {
+        stop?.();
+        stop = () => {};
+      });
+    }
+  });
+  return () => {
+    offPace();
+    stopShield();
+    cancel?.();
+    stop?.();
+  };
+}
+
+function startLenis(): () => void {
   // Touch-only devices: nothing to smooth, native momentum scrolling wins.
   if (!window.matchMedia('(any-pointer: fine)').matches) return () => {};
 
@@ -98,7 +126,7 @@ export function startSmoothScroll(): () => void {
     pendingY = null;
     window.scrollTo({ top, behavior: 'instant' });
   };
-  const internals = instance as unknown as { setScroll: (y: number) => void; readonly isAnimating: boolean };
+  const internals = instance as unknown as { setScroll: (y: number) => void; startRaf: () => void; time: number; readonly isAnimating: boolean };
   internals.setScroll = (y) => {
     pendingY = y;
     if (internals.isAnimating) frame.postRender(movePage);
@@ -106,14 +134,26 @@ export function startSmoothScroll(): () => void {
   };
 
   // It eases by the frame's own time (see frameTime), so each step is even.
+  let running = false;
   const step = ({ timestamp }: { timestamp: number }) => {
     const now = frameTime(timestamp);
     const gap = now - lastFrame;
-    if (gap > 2) framePeriod = Math.min(gap, framePeriod * 1.02);
+    if (lastFrame && gap > 2) framePeriod = Math.min(gap, framePeriod * 1.02);
+    // The first frame of a scroll is as long as any other.
+    if (!lastFrame) internals.time = now - framePeriod;
     lastFrame = now;
     instance.raf(now);
+    if (internals.isAnimating) return;
+    running = false;
+    cancelFrame(step);
   };
-  frame.read(step, true);
+  // Lenis calls this whenever it has something to move.
+  internals.startRaf = () => {
+    if (running) return;
+    running = true;
+    lastFrame = 0;
+    frame.read(step, true);
+  };
   setExternalScroll(true);
   const offScroll = instance.on('scroll', () => setScrollY(instance.animatedScroll));
 

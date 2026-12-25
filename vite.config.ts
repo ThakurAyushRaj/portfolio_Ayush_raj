@@ -43,22 +43,38 @@ const devApi = (): Plugin => ({
   },
 });
 
+// The loading screen's first picture is in index.html itself. A stylesheet in
+// the head would hold it back until the whole stylesheet has arrived, so the
+// link goes behind it: a browser paints what comes before.
+const pictureFirst = (): Plugin => ({
+  name: 'picture-first',
+  apply: 'build',
+  transformIndexHtml: {
+    order: 'post',
+    handler: (html) => {
+      const links: string[] = [];
+      const head = html.replace(/\s*<link rel="stylesheet"[^>]*href="\/assets\/[^>]*>/g, (link) => {
+        links.push(link);
+        return '';
+      });
+      return head.replace(/(\s*)(<div id="root">)/, (_, space, root) => `${links.join('')}${space}${root}`);
+    },
+  },
+});
+
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '');
   for (const key of Object.keys(env).filter((k) => /^(GEMINI_|CHAT_LIMIT_|UPSTASH_REDIS_REST_|KV_REST_API_(URL|TOKEN)$)/.test(k))) {
     if (env[key] && !process.env[key]) process.env[key] = env[key];
   }
   return {
-    plugins: [react(), devApi()],
+    plugins: [react(), devApi(), pictureFirst()],
     build: {
-      // three.js alone is ~500 kB minified (one library, loaded on its own).
-      chunkSizeWarningLimit: 560,
       rollupOptions: {
         output: {
           // Big libraries in their own files: they change less often than the
           // site's code, so browsers keep them cached between deploys.
           manualChunks: {
-            three: ['three'],
             motion: ['framer-motion'],
             react: ['react', 'react-dom'],
           },

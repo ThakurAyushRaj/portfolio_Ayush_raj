@@ -54,6 +54,11 @@ Rules:
 - Red marks one thing at a time. Faint lines and glows are always neutral,
   never red.
 - No gradient text and no colour glows.
+- Other colours only where they mean something: a tool's own colour
+  (`lib/toolTone.ts`), a project's cover (`data/projectCovers.ts`), the three
+  areas of the focus sheet. Never as decoration.
+- What lies on the page follows the theme: a card is light by day and dark by
+  night.
 
 ## Type
 
@@ -62,6 +67,7 @@ Rules:
   colour.
 - **Body**: IBM Plex Sans.
 - **Labels, indices, meta**: JetBrains Mono, uppercase, tracked +0.18em.
+- The files are the site's own (`src/fonts/`) and preloaded; no font server.
 - Each section opens with `SectionHeader` (`src/components/ui/SectionHeader.tsx`):
   a narrow index column with `(01)` and a label, then a large serif title and
   the intro text, with a hairline that draws in underneath.
@@ -72,11 +78,14 @@ Corners are sharp: `--radius` is 0.3rem, and Tailwind's `xl`, `2xl` and `3xl`
 are reduced to 8, 10 and 14 px. Facts are set as ruled ledgers (see the hero),
 not as cards.
 
-## Icon tiles
+## Buttons
 
-- One icon tile everywhere: the navbar search and download buttons (`.Btn`), the hero's mail, GitHub and LinkedIn buttons, the Projects and Skills filter rows, the project cards (GitHub, live demo and the corner arrow), the Tech Stack card icons, the Contact channel tiles, and the chat form's restart and send buttons. Decorative icons inside a bigger target use `GlassIcon` (`ui/GlassIcon.tsx`).
-- Glass over a red tile (`.svgContainer` over `.BG`). At rest the glass is solid in the theme's colour (`#e2e7ea` by day, `#1a1a1a` by night) and hides the tile; once the tile tips out (hover, the selected filter, a send button that is ready) the glass clears to 62% with a 12px blur, so the red shows softly through; the icon is red (`#902011` by day, `#cd3521` with a faint shadow by night).
-- On hover the red tile tips out from under the glass (35 degrees; 22 on Contact tiles, so it peeks behind the label). Tech Stack icons and the project cards' corner arrow (`.Btn--follow`) tip when their card is hovered, and the arrow turns to point right; Contact icons when their own tile is, and the send button's tile stays tipped while there is something to send.
+Two kinds, and no third:
+
+- **Creepy button** (`ui/CreepyButton.tsx`): the face tips up and a pair of eyes looks at the pointer. Only for the five large calls to action: See my projects and Download CV in the hero, Download CV on the folder in Experience, View All GitHub Repos, Send me a message. Never for Ask or Send, and never small.
+- **Glass button** (`ui/GlassButton.tsx`): everything else, from the header's Ask AI and Search to the last filter chip. Solid at rest (`#e2e7ea` by day, `#1a1a1a` by night); under the pointer, or when it is on, the glass clears to 62% with a 12px blur and a red tile tips out from behind it: 35 degrees for an icon alone, 3 with a word, 7 for the theme switch, 22 for the assistant's launcher. `does` says how its icon moves (out, down ...).
+  - `ui/SendButton.tsx` is the one Send of both chats; while an answer comes it is a stop button. `ui/GlassIcon.tsx` is the same tile as decoration inside a larger target.
+- **Window controls** are the exception (`ui/LockButton.tsx`, `ui/CloseButton.tsx`): close, new chat, larger and smaller, start over. See "Close button".
 
 ## Tooltips
 
@@ -85,15 +94,15 @@ One tooltip for the whole site (`ui/Tooltip.tsx`, styled by `.tip` in index.css)
 ## Motion
 
 - Framer Motion handles the hero stagger, the scroll-in stagger and filter
-  reflow of the project and skill grids, and the role rotator. The shared
+  reflow of the project grid, and the role rotator. The shared
   variants are in `src/lib/motionVariants.ts`.
 - CSS keyframes, triggered by IntersectionObserver in `src/lib/motion.ts`,
   handle word-by-word headline reveals, the section hairlines and the card
   spotlight.
 - One easing curve is used everywhere: `cubic-bezier(0.22, 1, 0.36, 1)`.
-- Theme switch (`src/lib/themeTransition.ts`): a wave in the new theme's exact `--fam-bg` (`#101010` / `#f5f4f0`) spreads from the toggle with an accent edge, sun/moon, sparks and three accent ripples; on the way to dark a half moon glows at the press and four-point stars scatter from it; on the way to light a sun with turning rays pours warm light and clouds drift out (520 ms), the theme flips with colour transitions frozen (`html.theme-switching`, `<html>` included: its inherited `color` tweening would restyle the whole page every frame), then a second wave uncovers it (680 ms). Transitions come back on two frames after the flip, still under the curtain, so the second wave runs with nothing restyling behind it.
+- Theme change (`src/lib/themeTransition.ts`, `src/lib/sky.ts`): for about 1.5 s the sky of the switch spreads over the page; the theme flips behind it with colour transitions frozen (`html.theme-switching`), then it uncovers the page. While the sky is out the switch has no sun or moon of its own (`html.sky-over`). Never use the View Transitions API here: together with WebGL it crashed the tab.
   - The theme is CSS only. App's page parts are memoized (`Backdrop`, `PageContent`), so a switch re-renders the navbar alone; never read the theme while rendering a section, or framer-motion's layout components measure the page mid-switch.
-- The toggle (`ui/ThemeToggle.tsx`, "Theme switch (sky)" in index.css) is a small sky drawn with the same shapes as the waves: by day a red sun with rays in a warm dawn sky (#fdf4ef to #f5d6ca) with two drifting clouds; by night the sun springs across, stretching on the way, and a shadow passes over it to leave a red crescent in a graphite sky where four-point stars come out one by one and twinkle (one of them red). On hover it leans toward the other side (and the sun's rays turn); pressed, it gives a little. The checkbox follows the theme at once, but the sky waits until the waves' big sun or moon at the press has faded (`PRESS_CLEAR_EVENT`, or `SWITCH_DONE_EVENT` at the latest), so its change plays in view. The whole switch is in em off `--toggle-size` (6px in the navbar, 5px in the mobile menu). Reduced motion: no twinkle, drift or spring; it just changes.
+- The switch (`ui/ThemeToggle.tsx`) is a window on a hill by the sea: sun by day, moon by night. Pointed at, the sun starts to go down. Light is the default, and a visitor's choice is remembered.
 - `MotionConfig reducedMotion="user"` and the `prefers-reduced-motion` rules
   switch all of this off for visitors who ask for less motion.
 
@@ -102,12 +111,16 @@ One tooltip for the whole site (`ui/Tooltip.tsx`, styled by `.tip` in index.css)
 These rules keep scrolling, and everything that moves with it, smooth on any laptop, phone and refresh rate.
 
 - **Scrolling.** Lenis (`src/lib/smoothScroll.ts`) eases every wheel and trackpad scroll, the keyboard and scripted scrolls. The page and everything tied to it (the dial, the beam, the sculpture, the marquee) then move in the same frame.
-  - Never hand trackpads back to native scrolling. The page would move on the compositor while those follow from the main thread a frame later, and they would shake against it. A Windows touchpad's uneven deltas would also reach the screen unsmoothed.
+  - It ticks only while there is something to move.
+  - Do not hand trackpads back to native scrolling, except on a computer that cannot keep up (see Pace). The page would move on the compositor while those follow from the main thread a frame later, and they would shake against it. A Windows touchpad's uneven deltas would also reach the screen unsmoothed.
   - Touch-only devices and reduced motion get no Lenis at all: phones keep native momentum scrolling.
   - Every scroll lands. Once it has slowed to one device pixel a frame it keeps that speed and stops (`glide()`). A plain lerp never arrives: its last dozen pixels came one at a time over half a second, which read as a slow, shaky end.
 - **One frame loop.** Everything per-frame runs on framer-motion's loop (`frame` / `cancelFrame`), not its own `requestAnimationFrame`.
   - Lenis works out the position in `frame.read`, first thing in the frame. The page itself is moved in `frame.postRender`, last: `scrollTo` makes the browser bring style and layout up to date, so it must run once, after every write.
   - Style writes go in `frame.render`. While the page scrolls, read no boxes at all: one read before the page moves makes the browser do style and layout twice in that frame.
+- **Pace** (`src/lib/pace.ts`). While the page scrolls, its frames are timed, and a computer that cannot keep up gets less behind the page, in two steps. The first drops the cursor's trail, some grains and the blurred glass. The second also lets the browser scroll by itself, draws the figure every second frame and ends the small loops. A computer without a graphics card starts at the second. It never goes up again during a visit.
+- **Moving by hand** (`src/lib/scrub.ts`). Any style set per frame, `transform` included, makes Chrome build all of the page's layers again (4 to 8 ms here). What follows the scroll is therefore a paused browser animation that only translates, moved by its `currentTime`: the beam, the dial's head, the sculpture's rail. Rotation, scale and skew do not get this for free.
+- **Drawn in a worker.** The sculpture (`ui/sculpture`) and the cursor's fluid (`ui/fluid`) each draw their canvas in a worker of their own, or on the page where a browser cannot.
 - **Frame time.** Anything eased or moved by elapsed time takes it from `frameTime()` (`src/lib/frameTime.ts`): the frame's own start time, the one `requestAnimationFrame` passes. This covers Lenis, the dial needle, the marquee and the sculpture.
   - Never use framer-motion's `timestamp` / `delta` or `performance.now()` for this. They land 0 to 6 ms after the frame starts, so each step comes out a different size, which reads as jitter on a steady screen.
   - A speed measured from the scroll position (the marquee's skew and boost) is smoothed over about 70 ms. On phones the page's per-frame steps are uneven, and a raw speed would make it shake.
@@ -125,46 +138,113 @@ These rules keep scrolling, and everything that moves with it, smooth on any lap
   - A loop that must keep real time goes inside `[data-realtime]`, like the clock's second hand.
   - Never pause by opacity or visibility: things fading in would look frozen.
 - **Tucking.** The AI launcher and the scroll dial tuck with an IntersectionObserver whose root margin is the control's own box (`src/lib/covering.ts`), not with rect reads on scroll.
-- **Off-screen sections.** `src/lib/offscreenSections.ts` gives each skipped section a placeholder the height of its content box. Padding and border are added on top by the browser; counted twice, they make the page change length mid-scroll.
+- **Off-screen sections.** `src/lib/offscreenSections.ts` gives each skipped section a placeholder the height of its content box. Padding and border are added on top by the browser; counted twice, they make the page change length mid-scroll. Behind the loader all sections are laid out once, in slices (`holdSections`, `buildSections`, `releaseSections`), so the first scroll has nothing left to lay out.
+- **Never `:has()` with `<html>` as its subject**, and no style that hangs on every element: each change then restyles the whole page.
 - **Blur.** A `backdrop-filter` or `filter: blur()` is redone in every frame, as the canvases behind the page move. Laptop graphics have little to spare at the end of the page.
-  - Never put one behind a solid or nearly solid surface. The icon tiles turn theirs on only while the glass is clear.
+  - Never put one behind a solid or nearly solid surface. The glass buttons turn theirs on only while the glass is clear.
   - A large one goes on an empty `::before` sheet, not on the element with the content (the footer).
   - A moving blurred shape is a radial gradient with the blur's own fade (the Contact cover).
-- **Hover waits for the scroll.** While the page moves, every card passes under a pointer that is not moving. Anything costly to light up (the card's light, ring, lift and tilt, the contact tiles, the footer wordmark) starts only once the page is at rest, through `useLitAtRest` (`src/lib/litAtRest.ts`), and is styled with `[data-lit]` instead of `:hover`.
-  - Never block pointer events during a scroll to get this: clicks and links must work while the page still glides.
-  - Work that a section starts on arrival and that renders again (the chat's first lines) waits with `whenAtRest` (`src/lib/viewport.ts`).
+- **Hover lights up at once, also in the middle of a scroll.** A card that slides under a still pointer lights as it passes, through `useLit` (`src/lib/lit.ts`) and `[data-lit]`. So whatever lights up has to be cheap to draw while the page moves:
+  - The card's light is a finished gradient on a layer that only moves (`.spot-card__light i`). Its ring is painted, so during a scroll it stays where it came on.
+  - Ink fills (tool tiles, the footer wordmark) are layers that slide in, never a colour that tweens over a large area.
+  - While the page flies (over 700 px a second) a clear sheet takes the pointer, so nothing lights up in passing (`src/lib/scrollShield.ts`). It is gone below 260 px a second: clicks and links must work while the page still glides to its stop.
+  - Work that a section starts on arrival and that renders again (the chat's first lines, the light of a question bar) waits with `whenAtRest` or `useSeenAtRest`.
+- **Loops cost something in every frame of a scroll.** The launcher has one (its light); the header's button has a glint that plays once per section instead of a loop. A loop on an element that starts out of sight belongs on a pseudo-element: `offscreenAnimations.ts` stops loops on elements it cannot see.
 - **Entrances near the end** (Contact, the footer) move with transform strings, so they play on the GPU while the scroll goes on. framer-motion does not drop those under reduced motion: give it the `calm()` variants (`src/lib/motionVariants.ts`).
 - **Masks.** A `mask` on a box with something moving inside, or the size of a card, is drawn in passes of its own in every frame. The chat thread has its fade only while it is long enough to scroll (`[data-scrolls]`), and the chat card's edge is painted as a background under a clear border.
 - **The scroll dial** is four stacked drawings. While its needle moves, the bezel and the head only turn, each on a layer of its own (`.is-turning`), and the 60 ticks are left alone.
-- **Per-frame style.** A custom property set on a container restyles everything inside it. Set it on the elements that use it (the card light), or use a transform on the whole (the marquee's lean).
+- **Per-frame style.** A custom property set on a container restyles everything inside it. Set it on the elements that use it (the card light, `data-lean`), or use a transform on the whole (the marquee's lean). `--lean-x` and `--lean-y` are registered with `inherits: false` for this.
+- **One animation per property and element.** The browser takes an element with two animations on the same property off the compositor, even if one of them has finished and only holds its end (`fill`). Cancel the first; or split the move over `translate`, `scale`, `rotate` and `transform`, or over two boxes in one another.
   - A part that keeps turning inside an SVG lays out the page around it in every frame. Give it an `<svg>` of its own (the clock's second hand).
 
 ## Cards
 
-All section cards use `SpotlightCard` (`src/components/ui/SpotlightCard.tsx`), adapted from the 21st.dev
-[Spotlight Card](https://21st.dev/@jahed/components/spotlight-card). Layouts in Experience, Skills and
-Education follow the 21st.dev [bento grid 01](https://21st.dev/@avanishverma4/components/bento-grid-01) idea of mixed spans.
+Each section has its own kind of card, so no two look alike:
+
+- **Experience** is a printed record: flat sheets under a heavy rule, no radius, no light (`.x-sheet`).
+- **Projects**, the hero's facts and Contact are `SpotlightCard`s (`src/components/ui/SpotlightCard.tsx`), adapted from the 21st.dev [Spotlight Card](https://21st.dev/@jahed/components/spotlight-card).
+- **What I Build With** is a keyboard.
+- **Education** is paper: a certificate, and two smaller ones of the same family.
+- **The CV** in Experience is a folder, and **the footer** has a visiting card (both below).
+
+Large outlined numbers (`.spot-numeral`) stay on all of them. They glow red as soon as the pointer is on their card.
+
+The spotlight card:
 
 - Surface `--fam-surface`, 1px `--fam-line` border, 14px radius, soft shadow.
-- On hover, a vermilion light follows the pointer across the face (`.spot-card__light`) and lights the edge nearest to it (`.spot-card__ring`). The card lifts 4px (CSS `translate`) and tilts at most 1.5 to 4 degrees (framer-motion springs), once the page is at rest. Tilt and lift are off under reduced motion.
-- Supporting pieces: `.spot-numeral` (outlined serif index that warms on hover), `.spot-chip` (mono tag), `.spot-arrow` (turns 45 degrees and fills with accent on hover).
-- Live visuals stay decorative (`aria-hidden`) and pause under reduced motion. They are: the Experience focus cards (modules, request flow, waveform), the Skills level meters (Advanced = 3, Proficient = 2), and the Education year track.
-- Project cards open their details from three places: More Info, the title and the corner arrow (`.pc-arrow`, a real button that steps right on hover, dips when pressed and tips its tile for a keyboard too).
+- On hover, a vermilion light follows the pointer across the face (`.spot-card__light`) and lights the edge nearest to it (`.spot-card__ring`). The card lifts 4px (CSS `translate`) and tilts at most 1.5 to 4 degrees (framer-motion springs). Tilt and lift are off under reduced motion.
+- Supporting pieces: `.spot-numeral` and `.spot-chip` (mono tag).
+- Live visuals stay decorative (`aria-hidden`) and pause under reduced motion. They are: the Experience drawings and month ruler, the level bars on the keyboard's screen (Advanced = 3, Proficient = 2), the Education year track, and the project scenes (below).
+- Project cards open their details from anywhere on the card: the title's button covers it (`.pc-open::after`), and the links in the last row sit above that. More Info and the corner arrow open them too (`.pc-arrow`, a real button that steps right on hover, dips when pressed and tips its tile for a keyboard too).
 - The project dialog (`ProjectDetailModal` in `Projects.tsx`), from 640px, grows out of the card whose control was clicked and shrinks back into it, after Motion Primitives' "Morphing Dialog" on 21st: it starts at the card's centre and width (one scale, so nothing stretches; the corner radius is matched) and settles on a quick spring with almost no bounce (`visualDuration` 0.42 s); its sections rise one after another as it lands. Closing takes about 0.3 s: the contents fade first, then the clean panel glides back to the card (measured again, in case anything moved) and fades into it. Only opacity and transforms animate; the backdrop's blur is fixed in CSS and fades with it. It is never taller than the screen (at most 52rem): the header and footer stay put and only the body scrolls.
 - Under 640px it is a bottom sheet (92dvh, rounded top, grab handle) that slides up and back down; dragging its header down far or fast closes it, a short pull springs back, and the body still scrolls by touch. Its actions share one row when they fit (390px and up) and wrap otherwise.
 - It is a real dialog: focus starts on the close button, Tab stays inside, Esc closes, and focus returns to the control that opened it.
+- The arrow keys and the two buttons at its end move to the previous or next project in the filtered list. It then closes into that project's card, which is scrolled into view first if it is off the screen.
+
+### The CV's folder
+
+`ui/ResumeCard.tsx`, "The CV in its folder" in index.css. A red board with a tab that has the file's name, the page, and a pocket in white or black stock with my photo on it.
+
+- The page is the first half of the real PDF with bars for its lines. When the CV changes much, change the numbers in `ResumeCard.tsx`.
+- Open (hover, keyboard focus, or on screen where there is no hover) it turns to the visitor, the pocket tips forward, the page comes up and a marker goes over "Professional experience". Taken, the page flies off to where browsers show downloads and the next one comes up.
+- The photo is printed in dots (`ui/DotPhoto.tsx`), the same print as on the loading screen: face and hair in ink, the shirt in the site's red. When the folder is first seen, the dots come off the rings round the disc and settle, the face first; then they stand still and only make way for the pointer. It is a little taller than the pocket, so the head stands out over its edge, in front of a red disc with fine rings.
+- After 21st [Frosted Folder Lookbook](https://21st.dev/@kedhareswer/components/frosted-folder-lookbook) and [Memo Folder](https://21st.dev/@emiralbayrak038/components/memo-folder).
+
+### The visiting card
+
+`ui/VisitingCard.tsx`, "The visiting card" in index.css. Made like a banknote: one thick board, white by day and black by night, engraved with fine lines that shine like foil under the light.
+
+- Its corners are cut inwards (`BITE` in the component, `--bite` in the CSS: keep them the same), and a frame with a chain in it follows them.
+- Its edge is painted red. A strip of it shows below, and more on the side that leans up (`lib/useLean.ts`). There are no loose sheets under it.
+- "Save my card" saves the picture for the theme on screen (`public/ayush-raj-card.png`, `-dark.png`). Both pictures and `contact-qr.svg` have to be made again when a contact detail changes.
+- After 21st [Membership Card](https://21st.dev/@vora-aryan/components/prestige-membership-card), [Grain Light Card](https://21st.dev/@fransederr/components/grain-light-card), [Engraved Ticket](https://21st.dev/@kedhareswer/components/engraved-ticket) and [Admit One Ticket](https://21st.dev/@larsen66/components/admit-one-ticket).
+
+## Project scenes
+
+Every project acts out how it works (`ui/ProjectScene.tsx`, "Project scenes" in index.css). Its steps are the `flow` in `src/data/projects.ts`: three or four of them, written only from facts already on the page.
+
+- **On a card** the scene sits at the top, without a grid behind it, with "2/4 Speech becomes text" and a small bar per step under it. **In the dialog** it is larger, with every step as a button; picking one holds the scene there, and a button plays or pauses it. The scenes show sample data, and the dialog says so.
+- **One red thing.** A part belongs to a step: `data-s="now"` is vermilion, `"past"` goes back to ink, and a part whose step has not come is muted or absent.
+- **Drawing.** A stage is 260 × 140 units and its font size follows its box (`cqw`), so 1em is always 10 units and nothing is laid out again for another size. Size every part in em or percent. Lines are one SVG for each scene, drawn with `stroke-dashoffset`; a light runs along the line of the current step.
+- **The clock** is the bar that fills under the current step, a CSS animation: its end moves to the next step (`src/lib/useFlow.ts`). Pausing that one animation pauses the scene. It is paused while less than half the scene is on screen and while the dialog is open, because the dialog's scrim is blurred and anything moving behind it would have the whole screen blurred again. A scene starts, stops and changes step only once the page is at rest (`useSeenAtRest` and `whenAtRest`), never in the middle of a scroll.
+- **Light while scrolling.** A dozen scenes hold a thousand elements, and every element with its own opacity, transform or clip is sorted into layers again in each frame of a scroll. So a part whose step has not come is `visibility: hidden` (not only `opacity: 0`), icons do not clip, text is muted by colour instead of opacity, and a card gives up its transform once it has landed.
+- **Reduced motion:** a card shows its finished picture; in the dialog the steps are still there to pick.
+- **Grid.** Two cards to a row. A `featured` project that starts a row takes all of it, and so does a last card that would be alone, so no filter leaves half a row empty. Wide cards put the scene beside the text from 1024px, in turn on the left and on the right.
+- **Filters** always show their label and count here. The cards that stay glide to their new places (one `element.animate` each).
+  - Never use framer-motion's `layout` inside `AnimatePresence` in this grid. It still reports on cards that have left, which puts the old list back.
+  - Never use `whileInView` on something a filter can remove. framer-motion 11 goes on watching it, and animating it once it is gone stops every animation on the page. Use `useInView`.
 
 ## Close button
 
 `ui/CloseButton.tsx`, used by the project dialog and the assistant panel (after 21st "Animated Icon Buttons" from skiper-ui). It sits on `ui/LockButton.tsx` ("Lock button" in index.css), the icon tile it shares with the assistant's other header actions so they always match. At rest a quiet tile (`--fam-surface-2`, strong hairline) with a clear X in the text colour; its two strokes draw themselves in when it appears. Hovered or keyboard-focused, the logo's viewfinder brackets spring in around it (the visible focus indicator), it tints red, and the X draws through once in its own direction; pressed, it fills red with a white X and dips. The dialog's carries an Esc key inside it, shown only with a keyboard and a fine pointer. Hover effects apply only where hovering exists; reduced motion keeps the colours and drops the movement.
 
+## Experience
+
+- **What I work on** (`FocusSheet`): one drawing for three areas. They take turns for as long as the sheet is on screen; a click only says which one is next. Beside CRM, EMR and HRMS a small reel turns through what each one handles.
+- **Month ruler** (`TenureRuler`): a marker makes one trip from the first month to this one. The bars are written behind it, months and milestones come up as it passes and the number of months counts along; then it stays on "Now" and beats, and a light keeps running along the current role. It is drawn from the dates in the data, so it grows by itself.
+- **Roles** (`RoleSheet`): each line of work links to its project's card (`src/lib/projectLink.ts`).
+
+## What I Build With
+
+- `Skills.tsx`, data in `src/data/skills.ts`, marks in `src/data/toolMarks.ts` (Simple Icons, CC0; a tool without one gets a line icon).
+- A keyboard: six keys with the names of the groups, 33 tools, and a space bar that asks the assistant. Its rows are 8, 16 or 48 columns wide, depending on the room, and have to stay full when tools are added.
+- Its screen shows the tool pointed at, its level (three bars for Advanced, two for Proficient) and the projects it went into. Left alone, it goes through the tools used most.
+- A key lights in the tool's own colour, and only while the page is at rest.
+
+## Header navigation
+
+- `ui/SectionNav.tsx`: the logo's viewfinder brackets hold the section being read, which is set in the serif italic, and go on to the next one.
+- Which section that is comes from one place for the header, the scroll dial and the assistant: `src/lib/activeSection.ts`. It is the section that crosses a line 38% down the screen, watched by an observer on a thin band. Never go by how much of a section shows: a tall one never shows enough of itself.
+- A click names its section at once and holds it until the page has arrived, or until the visitor scrolls somewhere else.
+- Search has its word from 1280px and is a square below that. Ask AI is a square only from 1024 to 1179px, where the header is fullest. Under 640px both are in the phone menu instead.
+
 ## Navbar search
 
-The search trigger opens the command palette (also Ctrl K / ⌘K). It is the download button's glass tile with the red tile behind it, so the two read as a pair. Under 1280px it is the same square with a magnifier; from 1280px it is a field-like trigger: magnifier, "Search" in IBM Plex Sans and the shortcut in a key chip. Its width never changes on hover, so the navbar stays still: the magnifier tilts, the label darkens, the key chip warms, and the red tile tilts 3 degrees (35 on the square). One keyboard stop, labelled "Search the portfolio", with `aria-keyshortcuts`. Hidden under 640px, where the mobile menu has its own search.
+Search opens the command palette (also Ctrl K / ⌘K). It is a glass button like its neighbours, with the shortcut in a key chip, and its width never changes on hover, so the header stays still. One keyboard stop, labelled "Search the portfolio", with `aria-keyshortcuts`.
 
 ## Scroll connector
 
-- `ui/ScrollConnector.tsx` wraps Experience, Projects and Skills (after Aceternity's "Timeline" / "Tracing Beam" on 21st). A faint track runs down the left gutter; scrolling fills it with an accent gradient ending in a glowing, pinging tip at 55% of the viewport.
+- `ui/ScrollConnector.tsx` wraps Experience to Contact (after Aceternity's "Timeline" / "Tracing Beam" on 21st) and is graduated like a ruler. It bends off to every card marked `data-stop` as the nib at its end passes it, and closes round the last marker. A faint track runs down the left gutter; scrolling fills it with an accent gradient ending in a glowing, pinging tip at 55% of the viewport.
 - Each section has a ring marker level with its heading number (numbered on wide gutters, a dot on narrow ones). It lights and pulses once when the beam reaches it; the current one is filled. Wide gutters write the section name down beside it. Reached heading numbers glow (`.sec-head__index.is-powered`). A diamond ends the track.
 
 ## Brand
@@ -172,14 +252,15 @@ The search trigger opens the command palette (also Ctrl K / ⌘K). It is the dow
 - The AR monogram (`ARMark` in `ui/BrandMark.tsx`; as a file `public/ar-mark.svg`, the favicon and the splash glint's mask) is the wordmark's initials in Newsreader: an upright A in `--fam-text` and an italic R in an accent gradient tucked into it, with an accent full stop. The letters write themselves as outlines and then fill; the stop pops in last. Hovering the brand writes them again.
 - In the navbar and footer it sits in `BrandTile` (after 21st "Stroke Interlock Logo"): an SVG hairline frame draws itself in, then four accent corner brackets close in on the mark like a viewfinder and open outward on hover. It sits beside "Ayush *Raj*" and a mono line that rotates "SDE · aNquest Media" / "Full-stack · MERN" / "Open to SDE roles" with a green dot. The footer and the Contact avatars use the same mark.
 - On hover the name's letters roll up to fresh copies (`RollText`, after 21st "Hover Brand Logo") and the tile tilts in 3D.
-- Only the navbar mark carries `data-brand-logo`: the splash logo flies to it.
+- Wherever the logo stands (header, loader, footer, visiting card, chats) it is `BrandTile`, with the same hover.
 
 ## Contact
 
 Set as a messenger (`src/components/Contact.tsx`):
 - **Profile card:** an animated cover (two drifting accent colour fields under a dot grid, little chat bubbles floating up; runs only on screen), the AR logo in an avatar with a turning conic ring and an online dot, name and role, three quick facts in one strip split by hairlines, with the tiles' line, surface and radius (live IST time from `ui/LocalTime.tsx` beside `ClockGlyph`, a small clock face set to IST with a red second hand sweeping; replies < 24 hours; Greater Noida). Each fact has a mono label with a muted icon over a larger value with a muted unit; under the pointer it tints red, its icon turns red and the logo's viewfinder brackets close on its corners. The profile column is a size container: under 360px of content (phones, and the side-by-side card at 1024px) the facts stack as rows, label left and value right. Then channel tiles (Email and Phone with copy and a "Copied" bubble; GitHub, LinkedIn and Resume with arrows). Tiles spring in from the left, nudge right on hover and wiggle their icon.
   - The header has the avatar, "Online / typing…", four numbered step chips (`.ct-steps`: Name, Email, Topic, Message; the current one is accent with a pulse, finished ones turn into green checks; labels hide on phones) with a progress bar (`.cf-progress`), and a restart button once something is answered.
-  - The thread opens with a conversation-start intro (`ThreadIntro`: avatar under a halo, name, role, Online / replies / IST chips); messages sit at the bottom, by the compose bar.
+  - A postcard over the thread writes itself while the chat goes on (`Postcard`): every answer lands on its line, and the postmark comes down once the message is sent. It is decorative; the chat says all of it in words.
+  - Between the heading and the cards a question bar offers a quick answer from the assistant.
   - The bot greets once the card is in view, then asks for name, email, topic (quick-reply chips or own text) and message, showing a typing indicator before each line.
   - Problems come back as replies: an invalid email or a message under 10 characters is marked dashed red and answered with an error bubble; an empty reply shakes the compose bar and shows the hint under it.
   - A review bubble lists the message, with "Send message" / "Start over". Sending shows a loading bar, then "Message sent" with a drawn check.
@@ -195,16 +276,32 @@ Set as a messenger (`src/components/Contact.tsx`):
 
 ## Footer
 
+- "Take *my card*": the visiting card beside two buttons, a message or the assistant, and the address. Under it one line with the page's sections and where to find me.
+- The wordmark is outlined, "Ayush" in ink and "Raj" in red. Under the pointer both fill, letter by letter from the foot.
+
 - The bottom line is a sign-off, not a copyright line: "Thanks for visiting! I hope you enjoyed the tour, and I'd love to hear from you.", after a short accent rule that breathes (`.ft-thanks`). No emoji.
 
 ## Education
 
-- The degree card's years are a track (`YearTrack` in `Education.tsx`, after 21st "Product Timeline" / "Milestone Timeline"): the line runs exactly between the first and last year's markers, fills with the accent once in view with a glowing head, and each marker fills as the fill passes it. "Year 1–4" sit over the stretches between years; the first year reads "Started", the last "Graduated" with a check.
+- The degree is a certificate with a seal. Its six courses are drawn like the subjects of the two small ones: number, moving drawing, name. Its years are a track (`YearTrack` in `Education.tsx`) that fills up to "Graduated" once in view.
+- Class XII and Class X are two small certificates, always two separate cards. Each has its class on the seal, and a strip of squared paper on which the subjects are drawn with a pen (`ui/SubjectArt.tsx`, which has the degree's drawings too). They move with `transform` and `opacity` only, and stand still off screen.
+- The seals after 21st [Rubber stamp](https://21st.dev/@xevrion/components/xevrion-rubber-stamp).
 
 ## Portrait (splash and hero)
 
-- On the splash the dust gathers into Ayush's portrait inside the brass ring (after ReactHive's "Grain Dissolve" on 21st), then glides into place beside the hero, where the portrait is the hero's figure too (it turns into the other sections' figures as you scroll). The figure is head to waist, as in the photo. In the hero the whole figure is drawn about a fifth larger and its grains grow a little; grains are small and bright, with midtones falling away so it never reads dense; and a theme change or a click only ripples it (no spin, which would show a flat portrait's edge). It also ripples once as the first figure forms after a load (once the splash glide ends) and as each new section's figure settles, and at no other time: class changes on `<html>` that are not the theme (Lenis's, the curtain's) never ripple it; the theme change also swaps it between the glowing and the ink set. The grains come from his photo, dithered (`ui/portraitPoints.ts`, made with `tools/portrait-points.py`): on the dark theme they sit where the light is and glow by its strength; on the light theme they are ink where the shadows are. In both themes the dust carries the site's red: each grain is grey (by night, #7a7a7a, glowing) or ink (by day) with up to 45% red in it, and sparkles, the grains by the pointer and a click's ripple turn fully red (#c4210d by night, a deeper red with little green or blue so piled-up glow stays red, not orange; #bf2e1b by day). While the portrait is up the grains are smaller, even and crisp (`uFocus` in BrassSculpture's shader), and it faces front with only a slight sway. The AR monogram sits as a badge on the ring's foot so the face stays clear.
-- The splash (`SplashScreen.tsx`, "Splash screen" in index.css) reads as an instrument coming online, built with Framer Motion: one progress motion value (real loads: fonts, the page, the WebGL scene; at least 1.8 s, at most 5 s) drives the ring's arc and lit ticks, the gauge and a 24-segment strip. Corner brackets with red vertex dots frame mono readouts: `AR / Portfolio` and the location top-left, the IST clock top-right with odometer digits, and bottom-right the three loads, each with its own bar and an OK that rolls in (hidden on phones, where the gauge's pill says the same). A power-on line crosses the screen at the portrait's height first. Left of the ring (from 1024px), a big counter 000 to 100 in Newsreader, outlined like the card numerals, rolls like an odometer (each digit a strip in a 0.8em window) and fills with red from the bottom. Readouts and the status decode out of random glyphs, as the scroll gauge's label does, and the frame drifts a few pixels against the pointer on a spring. The name's letters rise out of their own slots, the role draws out between two rules, a band of light runs across each load's row as it completes. The dot field is live: its dots light red in a wave that runs out from the portrait at power-on and again at the lock, and in a spotlight around a fine pointer (after 21st "Spotlight Grid" and Hyperiux's "Dotted Grid"). The status types behind a blinking block caret. At 100% the ring locks for 480 ms: two pulses run out from it, red light flares behind the portrait, the badge gives a beat and the corner brackets close in and turn red, like a viewfinder finding focus. On exit the ink lifts in seven shutters, centre first, each with a red edge, while the portrait, monogram, name and gauge go to their places; reduced motion just fades, with no wave, spotlight or caret blink. The ink is the theme's own `--fam-bg`, so the page underneath matches.
+- The portrait is dust made from his photo (`ui/portraitPoints.ts`, by `tools/portrait-points.py`): on the dark theme the grains sit where the light is, on the light theme where the shadows are. It is the hero's figure and turns into those of the other sections as the page scrolls (`ui/BrassSculpture.tsx`).
+- **The print** (`ui/portraitPrint.ts`, by `tools/portrait-print.py`; read by `lib/photoPrint.ts`) is the same photo as a halftone of 8,090 dots: bigger where it is darker, ink for him and red for the shirt. The loading screen and the CV's folder use it, the hero does not.
+- The figure ripples once when it has formed after a load, on a theme change and on a click, and at no other time. No sun, disc or ticks behind it in the hero: leave this part as it is.
+- The hero shows no time, no "click to ripple" and no number of points.
+- The three facts play at the same time, not in turns. Products stand in the order EMR, HRMS, CRM, and then "+9 more": there are 12 projects.
+
+## Loading screen
+
+- Its first picture is in `index.html` (`#boot`), on screen before any script: the name in outline round a lens. `SplashScreen.tsx` brings it to life. As the fonts, the page and the portrait load, a nib fills the name with ink, the blades open, loose red dots circle the lens and settle into his photo, the face first, and the tools and products come out of the lens one after another. On the way to the hero the photo's dots become the hero's dust.
+- **Nothing on it is thrown away** (`lib/opening.ts`). Once everything is in, the shutter clicks and the lens opens over the page. The name goes to the headline, the brackets to the portrait's frame, each tile to its gap in the text, the light becomes the sun or moon of the theme switch, the nib writes the line about his role, and the bars of what has loaded become the upper edges of the three facts.
+- **It must never stand still.** `App.tsx` holds only the loader and the figure; the page (`Page.tsx`) is loaded at once but built after the figure's first drawing. Building it blocks the page's thread, so nothing on the loader may depend on that thread: ink, number and lens are animations of the compositor, the dots run in the worker by its own clock. The number is a strip of 00 to 100 that is moved, not text that is written.
+- To have a new part of the first screen come out of the lens, give it `data-part`, or its parent `data-parts`; `data-part="late"` only fades in at the end.
+- It is all measured during the shutter's click and then set off at once, on the compositor. The page cannot be scrolled before it opens. A reload further down fades straight to that place, and reduced motion only fades.
 
 ## Small screens
 
@@ -212,23 +309,27 @@ Set as a messenger (`src/components/Contact.tsx`):
 
 ## Portfolio assistant
 
+- **Ways in** (`src/lib/assistant.ts`, `ui/AskBar.tsx`): the launcher, "Ask AI" in the header, a question bar in the hero and in Contact, a question under the headings of Experience, Projects and Education, the keyboard's space bar, a button on every project card and in its details, the search palette, the phone menu and the footer. All of them call `askAssistant()`; a question is asked straight away.
+  - The question bar writes examples into itself and has a light running round its edge. Sent empty, it asks the example it shows. After 21st [AI Assistant Interface](https://21st.dev/@rafa-porto/components/ai-assistant-interface) and [Suggestions](https://21st.dev/@serafimcloud/components/suggestions).
+
 - **Launcher:**
-  - A floating pill in the bottom-right corner, with a quiet shadow and a faint accent halo: an accent sparkle disc with a soft ping, "Ask about Ayush" with an "AI assistant" mono line and green dot, and four little signal bars.
+  - A floating pill in the bottom-right corner, with a quiet shadow and a faint accent halo: an accent sparkle disc, a label that follows the section being read ("Ask about his work", "Ask about his stack", …) with an "AI assistant" mono line and green dot, and four little signal bars. A light runs round its edge, and a ring goes out from it once when another section comes up.
   - On hover a sheen passes over it and the disc tilts. On phones it shrinks to the disc alone.
   - It stays hidden until the splash ends, and sits above the scroll dial.
   - Like the scroll dial, it steps aside from anything marked `data-dial-avoid` (the hero's buttons and the footer's last row). While it would cover one, it fades out and ignores taps, and it comes back once you scroll past. Keyboard focus still shows it.
-  - Once per visit, about 4 s after the site appears, a small speech bubble above it offers help; it hides after 7 s or when dismissed.
+  - About 4 s after the site appears, and once more in Projects and in What I Build With, a small speech bubble offers a question about that section; a click asks it. It goes after 7 s or with the section. Dismissed, or once the panel has been opened, it stays quiet for the visit.
 - **Morph:** the launcher and the panel are one surface.
   - On click the panel starts at the pill's exact size, corner and radius, and grows out of that corner (spring, 0.5 s). The content is pinned to that corner, so it is revealed rather than squashed, and it fades in from a light blur.
   - Closing shrinks the panel back into the pill.
   - This follows Motion Primitives' Morphing Popover on 21st, built with measured sizes because a shared layoutId didn't morph these fixed elements.
   - With reduced motion, the panel just fades.
 - **Panel:**
-  - Desktop: a 410 × 660 card. Phones: full screen, and the page stops scrolling underneath.
+  - Desktop: a card, 440px wide, or up to 860px when it is made larger. Phones: full screen, and the page stops scrolling underneath.
   - It shares the Contact chat card's frame: a still accent edge fading from the top-left, the logo's viewfinder brackets on the four corners, and an accent wash behind the header.
   - The thread's scrollbar is slim, with no arrow buttons.
-  - Header: the AR mark tile and a Newsreader title, with a mono status line ("Online · from this portfolio"). While an answer is coming, the status becomes a shimmering "Thinking…" with a pulsing dot, and the avatar glows. Its actions are one tight group of lock tiles (`LockButton`, the same tile, brackets, red tint and press as the close button), kept clear of the corner bracket: Message Ayush (the envelope lifts on hover), New chat (a plus that turns on hover; shown once there is a conversation) and the shared close button.
-  - Empty state: the AR mark with two expanding rings, "Hi, I'm Ayush's *assistant.*", and five suggestion rows, each with an icon tile and an arrow that lifts on hover.
+  - Header: the AR mark tile and a Newsreader title, with a mono status line ("Online · from this portfolio"). While an answer is coming, the status becomes a shimmering "Thinking…" with a pulsing dot, and the avatar glows. Its actions are one tight group of lock tiles (`LockButton`, the same tile, brackets, red tint and press as the close button), kept clear of the corner bracket: New chat (a plus that turns on hover; shown once there is a conversation) and the shared close button.
+  - Two tabs under the header: "Ask AI" and "Send a message".
+  - Empty state: "What would you like to *know?*" and six questions; the one about the section on screen comes first and says so.
   - Thread, after 21st's message-thread pattern:
     - Visitor questions are accent-gradient bubbles.
     - Answers have no bubble: plain text beside a small AR tile, with diamond accent bullets.
@@ -239,15 +340,14 @@ Set as a messenger (`src/components/Contact.tsx`):
 - **Message Ayush:** visitors can leave their name, email and message right in the chat.
   - It is sent through EmailJS with the same template as the Contact section (`sendContactEmail`, subject "Message via the portfolio assistant").
   - Ways in, all visible:
-    - an accent "Leave Ayush a message" card on the welcome screen, above the suggestions
-    - a mail button in the header
+    - the "Send a message" tab under the panel's header
     - a "Leave a message" pill in the "Ask next" row
     - a "Need a personal reply? Message Ayush" link in the footer
     - a "Message Ayush" card under any answer that mentions it (the model is told to point to the button by that name)
-  - The form opens inside the thread, and the composer hides while it is open:
-    - name, email and message, checked before sending
+  - The form has the panel to itself; the chat waits under its own tab:
+    - a topic (optional, it goes into the subject), name, email and message, checked before sending
     - "Include this chat, so he sees what you asked" (on by default when there is a chat), which attaches the transcript
-    - Cancel and "Send to Ayush"
+    - "Back to chat" and "Send to Ayush"
   - On success a green "Message sent" card thanks the visitor and says Ayush will reply to their email, usually within 24 hours. It stays in the thread but is never sent to the model.
   - On failure the form shows the error, "Try again", and a link to send the same message from the visitor's email app.
 - **Behaviour:**

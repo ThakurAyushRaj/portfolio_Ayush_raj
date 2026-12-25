@@ -1,37 +1,44 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import {
-  motion,
-  useMotionValue,
-  useMotionValueEvent,
-  useReducedMotion,
-  useSpring,
-  useTransform,
-} from 'framer-motion';
+import { cancelFrame, frame, useMotionValue, useMotionValueEvent, useReducedMotion, useSpring, useTransform } from 'framer-motion';
+import { appSignals } from '@/lib/appSignals';
+import { scrub } from '@/lib/scrub';
 import { onViewportResize, onViewportScroll, viewport } from '@/lib/viewport';
 
-// A beam down the left gutter of the sections it wraps, after Aceternity's
-// "Timeline" and "Tracing Beam" on 21st
+// One line of ink runs down the left gutter from Experience to Contact. A pen
+// nib at its end writes it as the page scrolls (and turns round to take it
+// back), over a faint ruler. At each section the line branches into the
+// heading, and it branches again to every card marked data-stop, so the line
+// joins what it passes. Decorative (aria-hidden).
+//
+// After Aceternity's "Timeline" and "Tracing Beam"
 // (https://21st.dev/@manuarora700/components/timeline,
-//  https://21st.dev/@manuarora700/components/tracing-beam), in the site's
-// tokens. A faint track runs the whole way; scrolling fills it with an
-// accent gradient that ends in a glowing tip. Each section has a ring
-// marker level with its heading number; it lights, pulses once and shows its
-// number when the beam reaches it, and the heading number glows with it.
-// Wide gutters also show the section's name. Decorative (aria-hidden).
+//  https://21st.dev/@manuarora700/components/tracing-beam) and the ruler of
+// "Scroll Bars" (https://21st.dev/@radiumcoders/components/scroll-bars).
+//
+// The written part is a full-length copy of the line behind a window: the
+// window slides down while the copy slides up by as much, so it stays put.
+// Both only slide (see lib/scrub.ts), so the line grows without a layout, a
+// repaint or new layers.
 
 interface Stop {
   id: string;
   label: string;
 }
 
+/** Somewhere the line branches off: a section heading, or a card. */
+interface Mark {
+  y: number;
+  /** Which section heading this is; left out for a card. */
+  section?: number;
+}
+
 interface Geo {
-  W: number;
-  H: number;
   wide: boolean;
   x: number;
+  width: number;
   top: number;
-  bottom: number;
-  nodes: { y: number; label: string; index: string }[];
+  length: number;
+  marks: Mark[];
 }
 
 interface ScrollConnectorProps {
@@ -39,8 +46,12 @@ interface ScrollConnectorProps {
   stops: Stop[];
 }
 
-// Where the tip sits in the viewport while the wrapper scrolls past.
+// Where the nib sits in the viewport while the wrapper scrolls past.
 const HEAD_LINE = 0.55;
+// How far down a card its branch meets it, unless data-stop says so.
+const CARD_Y = 32;
+
+const twoDigits = (n: number) => String(n).padStart(2, '0');
 
 // offsetTop summed up to `root`: unaffected by reveal transforms in flight.
 function offsetWithin(el: HTMLElement, root: HTMLElement) {
@@ -56,41 +67,56 @@ function offsetWithin(el: HTMLElement, root: HTMLElement) {
 export function ScrollConnector({ children, stops }: ScrollConnectorProps) {
   const ref = useRef<HTMLDivElement>(null);
   const railRef = useRef<HTMLDivElement>(null);
+  const windowRef = useRef<HTMLSpanElement>(null);
+  const inkRef = useRef<HTMLSpanElement>(null);
+  const tipRef = useRef<HTMLSpanElement>(null);
+  const nibRef = useRef<HTMLSpanElement>(null);
   const reduce = useReducedMotion();
   const [geo, setGeo] = useState<Geo | null>(null);
-  const [reached, setReached] = useState(-1);
+  // How many marks the line has reached.
+  const [reached, setReached] = useState(0);
 
-  // Measure headings and gutter width; rebuild when either changes.
+  // Measure headings, cards and gutter width; again when any of them changes.
   useEffect(() => {
     const root = ref.current;
     const rail = railRef.current;
     if (!root || !rail) return;
     const measure = () => {
-      const W = rail.offsetWidth;
-      const H = root.offsetHeight;
-      const wide = W >= 56;
-      const nodes: Geo['nodes'] = [];
-      stops.forEach((s, i) => {
-        const mark = root.querySelector<HTMLElement>(`#${s.id} .sec-head__index`);
-        if (!mark) return;
-        nodes.push({
-          y: offsetWithin(mark, root) + mark.offsetHeight / 2,
-          label: s.label,
-          index: String(i + 1).padStart(2, '0'),
-        });
+      if (!appSignals.has('page-built')) return;
+      const width = rail.offsetWidth;
+      const wide = width >= 56;
+      const headings: Mark[] = [];
+      stops.forEach((s, section) => {
+        const index = root.querySelector<HTMLElement>(`#${s.id} .sec-head__index`);
+        if (index) headings.push({ section, y: offsetWithin(index, root) + index.offsetHeight / 2 });
       });
-      if (nodes.length === 0) {
+      if (headings.length < 2) {
         setGeo(null);
         return;
       }
-      const top = Math.max(0, nodes[0].y - 120);
-      setGeo({ W, H, wide, x: Math.round(W * (wide ? 0.42 : 0.5)), top, bottom: H - 40, nodes });
+      const end = headings[headings.length - 1].y;
+      // Not the cards a filter is just taking away (AnimatePresence popLayout).
+      const cards = [...root.querySelectorAll<HTMLElement>('[data-stop]:not([data-motion-pop-id])')]
+        .map((el) => ({ y: offsetWithin(el, root) + (Number(el.dataset.stop) || CARD_Y) }))
+        .filter((mark) => mark.y < end);
+      const top = Math.max(0, headings[0].y - 120);
+      setGeo({
+        wide,
+        width,
+        x: Math.round(width * (wide ? 0.42 : 0.5)),
+        top,
+        length: end - top,
+        marks: [...headings, ...cards].sort((a, b) => a.y - b.y),
+      });
     };
-    measure();
+    const offBuilt = appSignals.on('page-built', measure);
     const ro = new ResizeObserver(measure);
     ro.observe(root);
     ro.observe(rail);
-    return () => ro.disconnect();
+    return () => {
+      offBuilt();
+      ro.disconnect();
+    };
   }, [stops]);
 
   // Distance of the viewport's head line below the wrapper top. The wrapper's
@@ -130,36 +156,65 @@ export function ScrollConnector({ children, stops }: ScrollConnectorProps) {
 
   const geoRef = useRef<Geo | null>(null);
   geoRef.current = geo;
-  // Filled length of the track, from its top.
-  const fill = useTransform(progress, (y) => {
+  // Written length of the line, from its top.
+  const written = useTransform(progress, (y) => {
     const g = geoRef.current;
-    if (!g) return 0;
-    return Math.max(0, Math.min(g.bottom, y) - g.top);
+    return g ? Math.max(0, Math.min(g.length, y - g.top)) : 0;
   });
-  const tipY = useTransform(fill, (f) => (geoRef.current?.top ?? 0) + f);
-  const tipOn = useTransform(fill, (f) => (f > 2 ? 1 : 0));
+  const length = geo?.length ?? 0;
+  useEffect(() => {
+    const [pane, ink, tip] = [windowRef.current, inkRef.current, tipRef.current];
+    if (!length || !pane || !ink || !tip) return;
+    const parts = [
+      scrub(pane, [`translateY(${-length}px)`, 'translateY(0px)'], length),
+      scrub(ink, [`translateY(${length}px)`, 'translateY(0px)'], length),
+      scrub(tip, ['translateY(0px)', `translateY(${length}px)`], length),
+    ];
+    let shown = false;
+    const draw = () => {
+      const w = written.get();
+      parts.forEach((part) => part.to(w));
+      if (w > 2 === shown) return;
+      shown = !shown;
+      tip.style.opacity = shown ? '1' : '0';
+    };
+    tip.style.opacity = '0';
+    draw();
+    const off = written.on('change', () => frame.render(draw));
+    return () => {
+      off();
+      cancelFrame(draw);
+      parts.forEach((part) => part.stop());
+    };
+  }, [length, written]);
 
-  useMotionValueEvent(tipY, 'change', (y) => {
+  const turn = useRef({ from: 0, up: false });
+  useMotionValueEvent(written, 'change', (w) => {
     const g = geoRef.current;
     if (!g) return;
-    let r = -1;
-    if (fill.get() > 2) {
-      g.nodes.forEach((n, i) => {
-        if (y >= n.y - 1) r = i;
-      });
+    const y = g.top + w;
+    setReached(w > 2 ? g.marks.filter((mark) => mark.y <= y + 1).length : 0);
+    // The nib turns once the line has clearly changed direction.
+    const t = turn.current;
+    if (w === t.from) return;
+    if (w < t.from === t.up) {
+      t.from = w;
+    } else if (Math.abs(w - t.from) > 24) {
+      t.up = !t.up;
+      t.from = w;
+      nibRef.current?.classList.toggle('is-up', t.up);
     }
-    setReached(r);
   });
 
   // The heading number of each reached section glows too.
+  const current = geo ? Math.max(-1, ...geo.marks.slice(0, reached).map((mark) => mark.section ?? -1)) : -1;
   useEffect(() => {
     const root = ref.current;
     if (!root) return;
-    stops.forEach((s, i) =>
-      root.querySelector(`#${s.id} .sec-head__index`)?.classList.toggle('is-powered', i <= reached),
-    );
-  }, [reached, stops]);
+    stops.forEach((s, i) => root.querySelector(`#${s.id} .sec-head__index`)?.classList.toggle('is-powered', i <= current));
+  }, [current, stops]);
 
+  const line = geo && { left: geo.x, top: geo.top, height: geo.length };
   return (
     <div ref={ref} data-connector className="relative">
       <div
@@ -167,44 +222,49 @@ export function ScrollConnector({ children, stops }: ScrollConnectorProps) {
         aria-hidden="true"
         className="scroll-connector pointer-events-none absolute top-0 bottom-0 z-[1] w-[14px] -left-[14px] md:w-[22px] md:-left-[22px] min-[1340px]:w-[60px] min-[1340px]:-left-[60px] min-[1680px]:w-[104px] min-[1680px]:-left-[104px]"
       >
-        {geo && (
-          <>
-            {/* Track, then the beam filling it */}
-            <span className="tb-track" style={{ left: geo.x, top: geo.top, height: geo.bottom - geo.top }} />
-            <motion.span className="tb-fill" style={{ left: geo.x, top: geo.top, height: fill }} />
-            <motion.span className="tb-tip" style={{ left: geo.x, top: 0, y: tipY, opacity: tipOn }}>
-              {!reduce && <span className="tb-tip__ping" />}
-            </motion.span>
+        {geo && line && (
+          <div className={geo.wide ? 'tb is-wide' : 'tb'}>
+            <span className="tb-line" style={line} />
+            <span ref={windowRef} className="tb-window" style={line}>
+              <span ref={inkRef} className="tb-line tb-line--ink" style={{ height: geo.length }} />
+            </span>
 
-            {geo.nodes.map((n, i) => {
-              const on = i <= reached;
+            {geo.marks.map((mark, i) => {
+              const on = i < reached;
+              const branch = { left: geo.x, top: mark.y, width: geo.width - geo.x };
+              if (mark.section === undefined) return <span key={`c${i}`} className={`tb-branch ${on ? 'is-on' : ''}`} style={branch}><i /></span>;
+              const { section } = mark;
+              const last = section === stops.length - 1;
               return (
-                <span
-                  key={n.index}
-                  className={`tb-node ${geo.wide ? 'is-wide' : ''} ${on ? 'is-on' : ''} ${i === reached ? 'is-current' : ''}`}
-                  style={{ left: geo.x, top: n.y }}
-                >
-                  <span className="tb-node__dot" />
-                  {geo.wide && <span className="tb-node__num">{n.index}</span>}
-                  {!reduce && on && <span className="tb-node__pulse" />}
+                <span key={`s${section}`}>
+                  <span className={`tb-branch tb-branch--head ${on ? 'is-on' : ''}`} style={{ ...branch, width: branch.width - 6 }} />
+                  <span
+                    className={`tb-node ${last ? 'is-last' : ''} ${on ? 'is-on' : ''} ${section === current ? 'is-current' : ''}`}
+                    style={{ left: geo.x, top: mark.y }}
+                  >
+                    {geo.wide ? <span className="tb-node__num">{twoDigits(section + 1)}</span> : <span className="tb-node__dot" />}
+                    {!reduce && on && <span className="tb-node__pulse" />}
+                  </span>
+                  {geo.wide && (
+                    <span className={`tb-label ${on ? 'is-on' : ''}`} style={{ left: geo.x, top: mark.y + 32 }}>
+                      {stops[section].label}
+                    </span>
+                  )}
                 </span>
               );
             })}
-            {geo.wide &&
-              geo.nodes.map((n, i) => (
-                <span
-                  key={`l${n.index}`}
-                  className={`tb-label ${i <= reached ? 'is-on' : ''}`}
-                  style={{ left: geo.x, top: n.y + 30 }}
-                >
-                  {n.label}
-                </span>
-              ))}
-            <span
-              className={`tb-end ${reached === geo.nodes.length - 1 ? 'is-on' : ''}`}
-              style={{ left: geo.x, top: geo.bottom }}
-            />
-          </>
+
+            <span ref={tipRef} className="tb-tip" style={{ left: geo.x, top: geo.top }}>
+              <span className="tb-tip__wet" />
+              <span ref={nibRef} className="tb-nib">
+                <svg viewBox="0 0 16 26">
+                  <path className="tb-nib__body" d="M8 26 1.4 12.4C1.4 7.6 4 4 5 0h6c1 4 3.6 7.6 3.6 12.4Z" />
+                  <path className="tb-nib__slit" d="M8 25V13.6" />
+                  <circle className="tb-nib__hole" cx="8" cy="12" r="1.7" />
+                </svg>
+              </span>
+            </span>
+          </div>
         )}
       </div>
       {children}

@@ -1,108 +1,77 @@
-// Theme switch animation, in two waves from the point where the switch was
-// pressed:
+// The theme change: the sky of the header's switch, over the whole page.
 //
-//   1. In:  a wave in the new theme's background colour spreads out with a
-//           soft, feathered edge lit by a brass glow, while brass sparks burst
-//           from the press and a small sun (to light) or moon (to dark) turns
-//           in at the centre.
-//   2. Out: the theme changes underneath, and a second wave opens from the
-//           same point, uncovering the page in its new colours edge to edge.
+//   1. The sky of the present theme comes over the page. Its sun (or moon)
+//      flies out of the switch to its place in it, and land rises below.
+//   2. Out of sight the theme changes, while the wheel turns: the sun goes
+//      down behind the land, the sky burns out, and the moon comes up on the
+//      other side with the stars; a lighthouse lights its lamp. Or the other
+//      way round, from night to day.
+//   3. The new sky clears to the new page, and the moon flies back into the
+//      switch.
+//
+// Everything that moves is a layer of its own that only moves, turns or fades,
+// so it is the graphics card's work: while the page takes its new colours, a
+// long job on a slow computer, the sky goes on without a stutter.
 //
 // This is a plain fixed overlay on purpose. The View Transitions API (the
 // browser snapshots the whole page) crashed the tab in some browsers with the
-// page's WebGL canvases. The waves are a mask driven by two registered CSS
-// custom properties (--tc-r, --tc-h); without @property support the curtain
-// falls back to a hard-edged circle. With reduced motion the theme simply
-// changes. Styles: index.css, "Theme switch waves".
+// page's WebGL canvases. With reduced motion the theme simply changes.
+// Shapes: lib/sky.ts. Styles: index.css, "Theme change".
 
-const IN_MS = 520;
-const OUT_MS = 680;
-const IN_EASING = 'cubic-bezier(0.6, 0, 0.3, 1)';
-const OUT_EASING = 'cubic-bezier(0.22, 0.7, 0.25, 1)';
-// Width of the wave's soft edge, in px.
-const FEATHER = 110;
-const SPARKS = 18;
-// --fam-bg of each theme (index.css, "Ink & Signal"). The curtain must be
-// exactly the page colour it lands on, or the page jumps when it opens.
-const BACKGROUND = { dark: '#101010', light: '#f5f4f0' };
+import { CLOUD, DAY, MOON, NIGHT, RAYS, restIn, STAR, SUN_RADIUS, TO_DAY, TO_NIGHT, VIEW } from '@/lib/sky';
 
-// Filled sun with a ring of rays, and a half moon, drawn big at the press.
-const SUN_SVG =
-  '<svg viewBox="0 0 64 64"><g class="tg-rays" stroke="currentColor" stroke-width="3" stroke-linecap="round">' +
-  '<path d="M32 4v7M32 53v7M4 32h7M53 32h7M12.2 12.2l5 5M46.8 46.8l5 5M12.2 51.8l5-5M46.8 17.2l5-5"/></g>' +
-  '<circle cx="32" cy="32" r="13" fill="currentColor"/></svg>';
-const MOON_SVG =
-  '<svg viewBox="0 0 24 24"><path fill="currentColor" d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>' +
-  '<circle cx="9" cy="11" r="0.9" fill="rgba(3,19,27,0.16)"/><circle cx="11" cy="16.5" r="1.3" fill="rgba(3,19,27,0.12)"/></svg>';
-// Particles thrown from the press: four-point stars to dark, clouds to light.
-const STAR_SVG = '<svg viewBox="0 0 24 24"><path fill="currentColor" d="M12 0c1 7 5 11 12 12-7 1-11 5-12 12-1-7-5-11-12-12 7-1 11-5 12-12z"/></svg>';
-const CLOUD_SVG =
-  '<svg viewBox="0 0 64 40"><path fill="currentColor" d="M18 38h32a12 12 0 0 0 1-24A17 17 0 0 0 19 12 13 13 0 0 0 18 38z"/></svg>';
-const CLOUDS = 9;
+// All times in ms from the press.
+const COVERED = 340;
+const TURN_FROM = 280;
+const TURNED = 1130;
+// The new sky clears as the wheel comes to rest; by night the beam goes round first.
+const CLEAR_FROM = { day: 1000, night: 1140 };
+const CLEARING = 480;
 
-/** Fired on document once the big sun or moon at the press has faded, so the
- *  switch under it can play its own change in view (ui/ThemeToggle). */
-export const PRESS_CLEAR_EVENT = 'themeswitch:clear';
-/** Fired on document when both waves are over. */
-export const SWITCH_DONE_EVENT = 'themeswitch:done';
+const SOFT = 'cubic-bezier(0.22, 1, 0.36, 1)';
+const TURN = 'cubic-bezier(0.5, 0.05, 0.25, 1)';
 
-let lastPress = { x: 0, y: 0, at: -Infinity };
+// The land, drawn 1440 wide and 320 high; narrow screens show its middle.
+const LAND = { w: 1440, h: 320, lampX: 880, lampY: 86 };
+const land = (time: 'day' | 'night') => `<svg viewBox="0 0 ${LAND.w} ${LAND.h}" preserveAspectRatio="xMidYMax slice" class="is-${time}">
+  <path class="sky__far" d="M0 150C160 90 300 70 470 110S760 190 930 120 1230 60 1440 130V320H0Z"/>
+  <path class="sky__near" d="M0 236C180 176 360 192 540 228S800 262 890 206 1180 156 1440 220V320H0Z"/>
+  <path class="sky__tower" d="M864 216L869 100H891L896 216Z"/><path class="sky__band" d="M867.200 142H892.800L894 170H866Z"/>
+  <path class="sky__lamp" d="M870 74h20v22h-20z"/><path class="sky__cap" d="M864 102v-7h32v7zM866 75l14-17 14 17z"/></svg>`;
+const SUN = `<svg viewBox="-12 -12 24 24"><path d="${RAYS}" stroke="#c4301c" stroke-width="1.6" stroke-linecap="round"/><circle r="${SUN_RADIUS}" fill="#c4301c"/></svg>`;
+const MOON_SVG = `<svg viewBox="-12 -12 24 24"><path transform="scale(0.86)" d="${MOON}" fill="#e2452f"/></svg>`;
+
+const stars = () =>
+  `<svg width="100%" height="100%">${Array.from({ length: 34 }, (_, i) => {
+    const size = 4 + Math.random() * (i % 5 ? 6 : 16);
+    return `<svg x="${(Math.random() * 98).toFixed(1)}%" y="${(Math.random() * 92).toFixed(1)}%" width="${size}" height="${size}" viewBox="0 0 24 24"><path d="${STAR}" fill="${i % 6 ? '#f1efec' : '#e0563f'}"/></svg>`;
+  }).join('')}</svg>`;
+const clouds = () =>
+  [[14, 24, 150], [66, 14, 210], [82, 38, 110]]
+    .map(([x, y, w]) => `<svg viewBox="0 0 64 40" style="left:${x}%;top:${y}%;width:min(${w}px,${w / 6}vw)"><path d="${CLOUD}" fill="#fff"/></svg>`)
+    .join('');
+
+let lastPress = { x: -1, y: -1 };
 if (typeof window !== 'undefined') {
-  window.addEventListener(
-    'pointerdown',
-    (event) => {
-      lastPress = { x: event.clientX, y: event.clientY, at: performance.now() };
-    },
-    { capture: true, passive: true },
-  );
+  window.addEventListener('pointerdown', (event) => { lastPress = { x: event.clientX, y: event.clientY }; }, { capture: true, passive: true });
 }
 
-/** Where the switch was pressed, or the focused control for keyboard use. */
-const origin = () => {
-  if (performance.now() - lastPress.at < 1500) return { x: lastPress.x, y: lastPress.y };
-  const focused = document.activeElement;
-  if (focused instanceof HTMLElement && focused !== document.body) {
-    const rect = focused.getBoundingClientRect();
-    return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
-  }
-  return { x: window.innerWidth - 80, y: 40 };
+/** The window of the switch that was pressed; the phone menu has one of its own. */
+const pressedWindow = () => {
+  const boxes = [...document.querySelectorAll('.tt__window')].map((view) => view.getBoundingClientRect()).filter((box) => box.width > 0);
+  return boxes.find((box) => lastPress.x >= box.left && lastPress.x <= box.right && lastPress.y >= box.top && lastPress.y <= box.bottom) ?? boxes[0];
 };
 
-// index.css registers --tc-r and --tc-h with @property, which is what makes
-// them animatable; browsers with @property also have CSS.registerProperty.
-const supportsWaves = () =>
-  typeof CSS !== 'undefined' &&
-  'registerProperty' in CSS &&
-  CSS.supports('mask-image', 'radial-gradient(circle, #000, transparent)');
-
-const el = (className: string) => {
-  const node = document.createElement('div');
-  node.className = className;
-  node.setAttribute('aria-hidden', 'true');
-  return node;
-};
-
-// 'in' while the first wave covers the page, 'out' while the second opens it.
-let phase: 'idle' | 'in' | 'out' = 'idle';
-// The latest switch press wins. A press during the first wave only changes
-// which theme it lands on; a press during the second waits for it to finish
-// and then runs a fresh pair of waves.
-let latestApply: (() => void) | null = null;
+let running = false;
 let queued: { apply: () => void; dark: boolean } | null = null;
 
-/** Whether the waves are running (the theme has not finished changing). */
-export const isThemeSwitching = () => phase !== 'idle';
-
 /**
- * Switches the theme between the two waves. `apply` updates the DOM to the
- * new theme; `dark` is the theme being switched to.
+ * Changes the theme under the sky. `apply` updates the page to the new theme,
+ * `dark` is the theme it changes to. Pressed again meanwhile, it runs once
+ * more afterwards.
  */
 export const runThemeTransition = (apply: () => void, dark: boolean) => {
-  if (phase === 'in') {
-    latestApply = apply;
-    return;
-  }
-  if (phase === 'out') {
+  if (running) {
     queued = { apply, dark };
     return;
   }
@@ -110,219 +79,125 @@ export const runThemeTransition = (apply: () => void, dark: boolean) => {
     apply();
     return;
   }
-  phase = 'in';
-  latestApply = apply;
+  running = true;
+  const root = document.documentElement;
+  const W = root.clientWidth;
+  const H = window.innerHeight;
 
-  const { x, y } = origin();
-  const reach = Math.ceil(Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y)));
-  const waves = supportsWaves();
-  const full = reach + FEATHER;
-
-  // ---------------------------------------------------------------- curtain
-  // The curtain is the new theme's colour with a texture of its own: stars
-  // twinkling on the way to dark, sun rays from the press on the way to light.
-  const curtain = el(`theme-curtain ${dark ? 'to-dark' : 'to-light'}`);
-  curtain.style.backgroundColor = dark ? BACKGROUND.dark : BACKGROUND.light;
-  curtain.style.setProperty('--tc-x', `${x}px`);
-  curtain.style.setProperty('--tc-y', `${y}px`);
-  if (waves) {
-    curtain.classList.add('is-wave');
-    curtain.style.setProperty('--tc-x', `${x}px`);
-    curtain.style.setProperty('--tc-y', `${y}px`);
-    curtain.style.setProperty('--tc-f', `${FEATHER}px`);
-  } else {
-    curtain.style.clipPath = `circle(0px at ${x}px ${y}px)`;
-  }
-
-  // Brass glow riding the wave's edge, one for each wave.
-  const ring = (cls: string) => {
-    const node = el(`theme-curtain-ring ${cls}`);
-    Object.assign(node.style, {
-      left: `${x - full}px`,
-      top: `${y - full}px`,
-      width: `${full * 2}px`,
-      height: `${full * 2}px`,
-    });
+  const sky = document.createElement('div');
+  sky.className = 'sky';
+  sky.setAttribute('aria-hidden', 'true');
+  const layer = (name: string, html = '') => {
+    const node = document.createElement('div');
+    node.className = `sky__${name}`;
+    node.innerHTML = html;
+    sky.append(node);
     return node;
   };
-  const ringIn = ring('is-in');
-  const ringOut = ring('is-out');
+  const [was, will] = dark ? (['day', 'night'] as const) : (['night', 'day'] as const);
 
-  // Sun or moon turning in at the press.
-  const glyph = el('theme-glyph');
-  glyph.innerHTML = dark ? MOON_SVG : SUN_SVG;
-  glyph.classList.add(dark ? 'to-dark' : 'to-light');
-  glyph.style.left = `${x}px`;
-  glyph.style.top = `${y}px`;
+  const airWas = layer(`air sky__air--${was}`);
+  const glow = layer('air sky__air--glow');
+  const airWill = layer(`air sky__air--${will}`);
+  const starry = layer('stars', stars());
+  const cloudy = layer('clouds', clouds());
+  const wheel = layer('wheel', `<div class="sky__orb"><div>${SUN}</div></div><div class="sky__orb"><div>${MOON_SVG}</div></div>`);
+  const landWas = layer('land', land(was));
+  const beam = layer('beam');
+  const landWill = layer('land', land(will));
 
-  // Ripples: thin accent rings running out from the press after the wave.
-  const ripples = [0, 1, 2].map(() => {
-    const node = el('theme-ripple');
-    node.style.left = `${x}px`;
-    node.style.top = `${y}px`;
-    return node;
-  });
+  // The wheel stands on the horizon; its size follows the smaller side.
+  const radius = Math.min(W * 0.4, H * 0.5);
+  const orb = Math.max(84, Math.min(148, Math.min(W, H) * 0.17));
+  sky.style.setProperty('--r', `${radius}px`);
+  sky.style.setProperty('--orb', `${orb}px`);
+  const landScale = Math.max(W / LAND.w, (H * 0.36) / LAND.h);
+  beam.style.left = `${W / 2 + (LAND.lampX - LAND.w / 2) * landScale}px`;
+  beam.style.top = `${H - (LAND.h - LAND.lampY) * landScale}px`;
 
-  // Light pouring out of the sun or moon.
-  const halo = el(`theme-halo ${dark ? 'to-dark' : 'to-light'}`);
-  halo.style.left = `${x}px`;
-  halo.style.top = `${y}px`;
+  const run = (node: Element, frames: Keyframe[], from: number, to: number, easing = 'ease-in-out') =>
+    node.animate(frames, { duration: to - from, delay: from, easing, fill: 'both' });
+  const show = [{ opacity: 0 }, { opacity: 1 }];
+  const hide = [{ opacity: 1 }, { opacity: 0 }];
 
-  // Stars scatter on the way to dark, clouds drift out on the way to light.
-  const sparks: HTMLDivElement[] = [];
-  const count = dark ? SPARKS : CLOUDS;
-  for (let i = 0; i < count; i += 1) {
-    const spark = el(dark ? 'theme-star' : 'theme-cloud');
-    spark.innerHTML = dark ? STAR_SVG : CLOUD_SVG;
-    spark.style.left = `${x}px`;
-    spark.style.top = `${y}px`;
-    sparks.push(spark);
+  // From its place in the sky to its place in the switch, for the sun or the moon.
+  const box = pressedWindow();
+  const toSwitch = (night: boolean) => {
+    if (!box) return 'scale(0)';
+    const angle = ((night ? NIGHT - 180 : DAY) * Math.PI) / 180;
+    const inWindow = restIn(night);
+    const unit = Math.max(box.width / VIEW.w, box.height / VIEW.h);
+    const x = box.left + box.width / 2 + (inWindow.x - VIEW.w / 2) * unit - (W / 2 + radius * Math.sin(angle));
+    const y = box.top + box.height / 2 + (inWindow.y - VIEW.h / 2) * unit - (H * 0.74 - radius * Math.cos(angle));
+    return `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) scale(${((unit * 24) / orb).toFixed(3)})`;
+  };
+  const [sun, moon] = [...wheel.querySelectorAll('.sky__orb > div')];
+  const [leaving, coming] = dark ? [sun, moon] : [moon, sun];
+
+  document.body.append(sky);
+  root.classList.add('sky-over');
+
+  // 1. The present sky comes over the page.
+  const covered = run(airWas, show, 0, COVERED, 'ease-out');
+  run(leaving, [{ transform: toSwitch(!dark) }, { transform: 'none' }], 0, 520, SOFT);
+  run(landWas, [{ transform: 'translateY(101%)' }, { transform: 'none' }], 0, 520, SOFT);
+
+  // 2. The wheel turns, and with it the sky.
+  const start = dark ? DAY : NIGHT;
+  // Small screens show the whole wheel: the one below waits until the land is up.
+  run(coming, [{ opacity: 0 }, { opacity: 1 }], 500, 520);
+  run(wheel, [{ transform: `rotate(${start}deg)` }, { transform: `rotate(${start + (dark ? TO_NIGHT : TO_DAY)}deg)` }], TURN_FROM, TURNED, TURN);
+  run(glow, show, 360, 620);
+  run(airWill, show, 600, 900);
+  run(landWill, show, 520, 860);
+  if (dark) {
+    run(cloudy, [{ opacity: 0, transform: 'none' }, { opacity: 0.9, offset: 0.45 }, { opacity: 0, transform: 'translateX(-7vw)' }], 0, 760);
+    run(starry, [{ opacity: 0, transform: 'scale(1.12)' }, { opacity: 1, transform: 'none' }], 660, 1080, SOFT);
+    run(beam, [
+      { opacity: 0, transform: 'rotate(3deg) scaleX(0.05)' },
+      { opacity: 0.85, transform: 'rotate(3deg) scaleX(1)', offset: 0.4 },
+      { opacity: 0.3, transform: 'rotate(3deg) scaleX(0)', offset: 0.68 },
+      { opacity: 0, transform: 'rotate(3deg) scaleX(-0.8)' },
+    ], 800, 1500);
+  } else {
+    beam.remove();
+    run(starry, [{ opacity: 0 }, { opacity: 1, offset: 0.45 }, { opacity: 0, transform: 'scale(1.08)' }], 0, 640);
+    run(cloudy, [{ opacity: 0, transform: 'translateX(5vw)' }, { opacity: 0.9, transform: 'none' }], 760, 1130, SOFT);
   }
-
-  document.body.append(curtain, ringIn, ringOut, ...ripples, halo, ...sparks, glyph);
 
   const finish = () => {
-    document.documentElement.classList.remove('theme-switching');
-    document.dispatchEvent(new Event(SWITCH_DONE_EVENT));
-    curtain.remove();
-    ringIn.remove();
-    ringOut.remove();
-    glyph.remove();
-    halo.remove();
-    ripples.forEach((node) => node.remove());
-    sparks.forEach((spark) => spark.remove());
-    phase = 'idle';
+    root.classList.remove('sky-over');
+    sky.remove();
+    running = false;
     const next = queued;
     queued = null;
-    if (next) runThemeTransition(next.apply, next.dark);
+    if (next && next.dark !== dark) runThemeTransition(next.apply, next.dark);
   };
 
-  // ------------------------------------------------------------- the press
-  sparks.forEach((spark, i) => {
-    const angle = (i / count) * Math.PI * 2 + Math.random() * 0.6;
-    if (dark) {
-      // Stars: shoot out, twinkle once on the way, settle and fade.
-      const distance = 90 + Math.random() * 220;
-      const dx = Math.cos(angle) * distance;
-      const dy = Math.sin(angle) * distance;
-      const size = 0.5 + Math.random() * 0.9;
-      spark.animate(
-        [
-          { transform: `translate(-50%, -50%) translate(0, 0) scale(0) rotate(0deg)`, opacity: 0 },
-          { opacity: 1, offset: 0.15 },
-          { transform: `translate(-50%, -50%) translate(${dx * 0.7}px, ${dy * 0.7}px) scale(${size * 1.5}) rotate(45deg)`, opacity: 1, offset: 0.55 },
-          { transform: `translate(-50%, -50%) translate(${dx}px, ${dy}px) scale(${size * 0.6}) rotate(90deg)`, opacity: 0 },
-        ],
-        { duration: 1000 + Math.random() * 500, delay: 80 + Math.random() * 160, easing: 'cubic-bezier(0.15, 0.7, 0.3, 1)', fill: 'both' },
-      );
-    } else {
-      // Clouds: puff up and drift outward, slower and softer.
-      const distance = 120 + Math.random() * 200;
-      const dx = Math.cos(angle) * distance;
-      const dy = Math.sin(angle) * distance * 0.6;
-      const size = 0.6 + Math.random() * 0.8;
-      spark.animate(
-        [
-          { transform: `translate(-50%, -50%) translate(0, 0) scale(0.2)`, opacity: 0 },
-          { opacity: 0.95, offset: 0.25 },
-          { transform: `translate(-50%, -50%) translate(${dx}px, ${dy}px) scale(${size})`, opacity: 0 },
-        ],
-        { duration: 1300 + Math.random() * 400, delay: Math.random() * 180, easing: 'cubic-bezier(0.2, 0.6, 0.3, 1)', fill: 'both' },
-      );
-    }
+  // The theme changes once nothing of the page shows. Colour transitions are
+  // off for that moment, so what comes out from under the sky is final.
+  const changed = covered.finished.catch(() => undefined).then(() => {
+    root.classList.add('theme-switching');
+    apply();
+    // Two frames, not one: this runs in a frame's animation step, so a single
+    // requestAnimationFrame would still land before that frame's style pass.
+    return new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => {
+      root.classList.remove('theme-switching');
+      done();
+    })));
   });
 
-  halo.animate(
-    [
-      { transform: 'translate(-50%, -50%) scale(0.2)', opacity: 0 },
-      { transform: 'translate(-50%, -50%) scale(1)', opacity: 1, offset: 0.35 },
-      { transform: 'translate(-50%, -50%) scale(2.6)', opacity: 0 },
-    ],
-    { duration: IN_MS + OUT_MS, easing: 'cubic-bezier(0.2, 0.6, 0.3, 1)', fill: 'both' },
-  );
-
-  const glyphRun = glyph.animate(
-    [
-      { transform: 'translate(-50%, -50%) scale(0.3) rotate(-90deg)', opacity: 0 },
-      { transform: 'translate(-50%, -50%) scale(1.15) rotate(8deg)', opacity: 1, offset: 0.45 },
-      { transform: 'translate(-50%, -50%) scale(1) rotate(0deg)', opacity: 1, offset: 0.7 },
-      { transform: 'translate(-50%, -50%) scale(1.4) rotate(0deg)', opacity: 0 },
-    ],
-    { duration: IN_MS + OUT_MS * 0.6, easing: 'ease-out', fill: 'forwards' },
-  );
-  glyphRun.finished.catch(() => undefined).then(() => document.dispatchEvent(new Event(PRESS_CLEAR_EVENT)));
-
-  const rippleScale = (reach * 0.9) / 40; // ripples are 80px across
-  ripples.forEach((node, i) => {
-    node.animate(
-      [
-        { transform: 'translate(-50%, -50%) scale(0.2)', opacity: 0 },
-        { opacity: 0.85 - i * 0.2, offset: 0.12 },
-        { transform: `translate(-50%, -50%) scale(${rippleScale})`, opacity: 0 },
-      ],
-      { duration: IN_MS + OUT_MS, delay: i * 140, easing: 'cubic-bezier(0.2, 0.6, 0.3, 1)', fill: 'both' },
-    );
+  // 3. The new sky clears, never before the page under it is ready.
+  const rested = run(sky, [], 0, CLEAR_FROM[will]);
+  Promise.all([changed, rested.finished.catch(() => undefined)]).then(() => {
+    airWas.remove();
+    glow.remove();
+    landWas.remove();
+    leaving.remove();
+    run(airWill, hide, 40, CLEARING);
+    run(landWill, [{ transform: 'none' }, { transform: 'translateY(101%)' }], 0, CLEARING, 'cubic-bezier(0.5, 0, 0.75, 0.4)');
+    run(dark ? starry : cloudy, hide, 0, CLEARING * 0.8);
+    run(coming, [{ transform: 'none' }, { transform: toSwitch(dark) }], 0, CLEARING + 60, 'cubic-bezier(0.5, 0, 0.2, 1)')
+      .finished.catch(() => undefined).then(finish);
   });
-
-  // ---------------------------------------------------------------- wave in
-  // The ring's scale is linear in the eased progress, like the wave's
-  // radius, so it stays on the wave's edge.
-  ringIn.animate(
-    [
-      { transform: 'scale(0)', opacity: 0.9 },
-      { transform: 'scale(0.8)', opacity: 1, offset: 0.8 },
-      { transform: 'scale(1)', opacity: 0 },
-    ],
-    { duration: IN_MS, easing: IN_EASING, fill: 'forwards' },
-  );
-  const grow = waves
-    ? curtain.animate({ '--tc-r': ['0px', `${full}px`] } as PropertyIndexedKeyframes, {
-        duration: IN_MS,
-        easing: IN_EASING,
-        fill: 'forwards',
-      })
-    : curtain.animate(
-        { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${reach}px at ${x}px ${y}px)`] },
-        { duration: IN_MS, easing: IN_EASING, fill: 'forwards' },
-      );
-
-  grow.finished
-    .catch(() => undefined)
-    .then(() => {
-      // Colour transitions are off while the theme flips, so what the second
-      // wave uncovers is already the final colour, not a half-way tween.
-      document.documentElement.classList.add('theme-switching');
-      latestApply?.();
-      latestApply = null;
-      phase = 'out';
-      // Give the new theme a frame to paint under the curtain, then open it.
-      // Two frames, not one: this runs in a frame's animation step, so a
-      // single requestAnimationFrame would still land before that frame's
-      // style pass, and the flip and the line below would be styled together.
-      requestAnimationFrame(() => requestAnimationFrame(() => {
-        // Transitions come back on while the curtain still covers the page.
-        // The colours have already changed, so none of them starts, and the
-        // page is restyled once here, unseen, not as the second wave ends.
-        document.documentElement.classList.remove('theme-switching');
-        // --------------------------------------------------------- wave out
-        const open = waves
-          ? curtain.animate({ '--tc-h': ['0px', `${full}px`] } as PropertyIndexedKeyframes, {
-              duration: OUT_MS,
-              easing: OUT_EASING,
-              fill: 'forwards',
-            })
-          : curtain.animate({ opacity: [1, 0] }, { duration: OUT_MS * 0.6, easing: 'ease-out', fill: 'forwards' });
-        if (waves) {
-          ringOut.animate(
-            [
-              { transform: 'scale(0)', opacity: 0.8 },
-              { transform: 'scale(0.75)', opacity: 0.6, offset: 0.75 },
-              { transform: 'scale(1)', opacity: 0 },
-            ],
-            { duration: OUT_MS, easing: OUT_EASING, fill: 'forwards' },
-          );
-        }
-        open.finished.catch(() => undefined).then(finish);
-      }));
-    });
 };

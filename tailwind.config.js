@@ -5,6 +5,10 @@ export default {
     "./src/**/*.{js,ts,jsx,tsx}",
   ],
   darkMode: 'class',
+  // Tailwind sets some fifty variables on every single element of the page, for
+  // the few classes that use them (ring, shadow, transform). Only where they are
+  // used, the browser works out the page's styles in much less time.
+  experimental: { optimizeUniversalDefaults: true },
   theme: {
   	extend: {
   		fontFamily: {

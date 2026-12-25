@@ -28,7 +28,7 @@ module.exports = {
     },
     {
       // Ported WebGL fluid simulation, kept untyped under @ts-nocheck.
-      files: ['src/components/ui/SplashCursor.tsx'],
+      files: ['src/components/ui/fluid/scene.ts'],
       rules: {
         '@typescript-eslint/ban-ts-comment': 'off',
         '@typescript-eslint/no-explicit-any': 'off',

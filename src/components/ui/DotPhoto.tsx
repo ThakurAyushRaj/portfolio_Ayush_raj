@@ -1,0 +1,206 @@
+import React, { useEffect, useRef, type RefObject } from 'react';
+import { clamp, damp, lerp } from '@/lib/ease';
+import { pace } from '@/lib/pace';
+import { dotRadius, PITCH, printDots } from '@/lib/photoPrint';
+
+/**
+ * The photo on the CV's folder, printed in dots like the one on the loading
+ * screen. When the folder comes on screen, its dots come off the rings round
+ * the red disc, fly in on a spiral and settle, the face first; there each turns
+ * from red into its colour, and the paper it is printed on spreads out under
+ * it. After that they stand still, and only make way for the pointer.
+ *
+ * It is drawn dot by dot into a picture of its own, which takes a millisecond
+ * or two, and only while something moves. Lengths are in units of the folder,
+ * which is 336 of them wide (ResumeCard.tsx, .cvf__face in index.css).
+ */
+const FOLDER = 336;
+const WIDTH = 194;
+const HEIGHT = 241.2;
+/** Where the picture's corner is on the folder (from its top), and the disc's middle in the picture. */
+const CORNER = { x: 147, y: 28 };
+const DISC = { x: 124, y: 102.2 };
+const RINGS = [71, 80, 89, 98];
+/** The photo's pixels in units, and what of it is cut off on the left and left free above. */
+const SCALE = 0.6;
+const LEFT = 14;
+const TOP = 16.8;
+const FACE = { x: 226, y: 100 };
+const PAPER = [255, 250, 243];
+const INK = [11, 29, 38];
+const RED = [191, 46, 27];
+
+const GATHER_MS = 1700;
+/** How far round the pointer dots make way, and by how much. */
+const REACH = 21;
+const PUSH = 9;
+
+const smooth = (t: number) => {
+  const n = clamp(t, 0, 1);
+  return n * n * (3 - 2 * n);
+};
+
+/** Everything about the dots that does not change. */
+const readDots = () =>
+  printDots()
+    .map((dot) => {
+      const x = (dot.x - LEFT) * SCALE;
+      const y = dot.y * SCALE + TOP;
+      const far = Math.hypot(dot.x - FACE.x, (dot.y - FACE.y) * 0.75) / 300;
+      const angle = Math.random() * Math.PI * 2;
+      const ring = RINGS[Math.floor(Math.random() * RINGS.length)];
+      return {
+        x, y, r: dotRadius(dot, false) * PITCH * SCALE, red: dot.shirt ? 1 : 0,
+        fromX: DISC.x + Math.cos(angle) * ring, fromY: DISC.y + Math.sin(angle) * ring,
+        start: Math.min(1, far * 0.8 + Math.random() * 0.2) * 0.62,
+      };
+    })
+    .filter(({ x, y }) => x < WIDTH + 2 && y < HEIGHT + 2);
+
+const start = (canvas: HTMLCanvasElement, card: HTMLElement) => {
+  const context = canvas.getContext('2d');
+  if (!context) return undefined;
+  const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches || pace().level > 0;
+  const dots = readDots();
+  let width = 0;
+  let height = 0;
+  let unit = 1;
+  let picture = context.createImageData(1, 1);
+  // What covers each pixel, and how red the dot on it is.
+  let paper = new Uint8Array(1);
+  let ink = new Uint8Array(1);
+  let tint = new Uint8Array(1);
+  let gathered = -1; // how far, 0 to 1; below 0 it waits to be seen
+  const pointer = { x: 0, y: 0, on: false, atX: 0, atY: 0, power: 0 };
+  let last = 0;
+  let frame = 0;
+
+  const put = (layer: Uint8Array, x: number, y: number, r: number, red = -1) => {
+    const reach = r + 0.5;
+    const [top, bottom] = [Math.max(0, Math.floor(y - reach)), Math.min(height - 1, Math.ceil(y + reach))];
+    const [left, right] = [Math.max(0, Math.floor(x - reach)), Math.min(width - 1, Math.ceil(x + reach))];
+    for (let j = top; j <= bottom; j++) {
+      for (let i = left; i <= right; i++) {
+        const cover = clamp(reach - Math.hypot(i + 0.5 - x, j + 0.5 - y), 0, 1) * 255;
+        const at = j * width + i;
+        if (cover <= layer[at]) continue;
+        layer[at] = cover;
+        if (red >= 0) tint[at] = red * 255;
+      }
+    }
+  };
+
+  const draw = () => {
+    if (!width || gathered < 0) return;
+    [paper, ink, tint].forEach((layer) => layer.fill(0));
+    const sheet = PITCH * SCALE * 0.68;
+    dots.forEach((dot) => {
+      const land = smooth((gathered - dot.start) / 0.38);
+      const shown = smooth((land - 0.72) / 0.28);
+      // Round the disc, ever closer to its place.
+      const turn = (1 - land) * (1.5 + gathered);
+      const [wayX, wayY] = [lerp(dot.fromX, dot.x, land) - DISC.x, lerp(dot.fromY, dot.y, land) - DISC.y];
+      let x = DISC.x + wayX * Math.cos(turn) - wayY * Math.sin(turn);
+      let y = DISC.y + wayX * Math.sin(turn) + wayY * Math.cos(turn);
+      let near = 0;
+      if (pointer.power > 0.01) {
+        const [dx, dy] = [x - pointer.atX, y - pointer.atY];
+        const far = Math.hypot(dx, dy) || 1;
+        near = Math.exp(-((far / REACH) ** 2)) * pointer.power;
+        x += (dx / far) * near * PUSH;
+        y += (dy / far) * near * PUSH;
+      }
+      if (shown > 0) put(paper, x * unit, y * unit, sheet * shown * unit);
+      const fade = Math.min(1, gathered * 8);
+      put(ink, x * unit, y * unit, lerp(0.75 * fade, dot.r * (1 + near * 0.35), shown) * unit, Math.max(dot.red, 1 - shown));
+    });
+    const { data } = picture;
+    for (let at = 0, to = 0; at < paper.length; at++, to += 4) {
+      const cover = Math.max(paper[at], ink[at]);
+      data[to + 3] = cover;
+      if (!cover) continue;
+      const share = ink[at] / cover;
+      const red = tint[at] / 255;
+      for (let way = 0; way < 3; way++) data[to + way] = lerp(PAPER[way], lerp(INK[way], RED[way], red), share);
+    }
+    context.putImageData(picture, 0, 0);
+  };
+
+  const run = (now: number) => {
+    // A frame is dated from its start, which may be before `go` was called.
+    const dt = clamp((now - last) / 1000, 0, 0.05);
+    last = now;
+    if (gathered >= 0) gathered = Math.min(1, gathered + (dt * 1000) / GATHER_MS);
+    pointer.atX = damp(pointer.atX, pointer.x, 16, dt);
+    pointer.atY = damp(pointer.atY, pointer.y, 16, dt);
+    pointer.power = damp(pointer.power, pointer.on ? 1 : 0, 7, dt);
+    const left = Math.hypot(pointer.x - pointer.atX, pointer.y - pointer.atY);
+    const settled = pointer.on ? left < 0.1 && pointer.power > 0.99 : pointer.power < 0.01;
+    draw();
+    frame = gathered === 1 && settled ? 0 : requestAnimationFrame(run);
+  };
+  const go = () => {
+    if (frame || gathered < 0) return;
+    last = performance.now();
+    frame = requestAnimationFrame(run);
+  };
+
+  const measure = new ResizeObserver(() => {
+    const ratio = Math.min(2, window.devicePixelRatio || 1);
+    const [w, h] = [Math.round(canvas.offsetWidth * ratio), Math.round(canvas.offsetHeight * ratio)];
+    if (!w || (w === width && h === height)) return;
+    [width, height, unit] = [w, h, w / WIDTH];
+    [canvas.width, canvas.height] = [w, h];
+    picture = context.createImageData(w, h);
+    [paper, ink, tint] = [new Uint8Array(w * h), new Uint8Array(w * h), new Uint8Array(w * h)];
+    draw();
+  });
+  measure.observe(canvas);
+
+  // Measured on the card, which stands still, not on the photo, which leans.
+  const onMove = (event: PointerEvent) => {
+    if (still || event.pointerType === 'touch') return;
+    const box = card.getBoundingClientRect();
+    const share = FOLDER / box.width;
+    pointer.x = (event.clientX - box.left) * share - CORNER.x;
+    pointer.y = (event.clientY - box.top) * share - CORNER.y;
+    if (!pointer.on && pointer.power < 0.05) [pointer.atX, pointer.atY] = [pointer.x, pointer.y];
+    pointer.on = true;
+    go();
+  };
+  const onLeave = () => {
+    pointer.on = false;
+    go();
+  };
+  card.addEventListener('pointermove', onMove);
+  card.addEventListener('pointerleave', onLeave);
+
+  return {
+    show: () => {
+      if (gathered >= 0) return;
+      gathered = still ? 1 : 0;
+      go();
+    },
+    stop: () => {
+      cancelAnimationFrame(frame);
+      measure.disconnect();
+      card.removeEventListener('pointermove', onMove);
+      card.removeEventListener('pointerleave', onLeave);
+    },
+  };
+};
+
+/** `card` is what the pointer moves over; the dots gather when it is first seen. */
+export const DotPhoto: React.FC<{ card: RefObject<HTMLElement>; seen: boolean }> = ({ card, seen }) => {
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const photo = useRef<ReturnType<typeof start>>();
+  useEffect(() => {
+    if (!canvas.current || !card.current) return;
+    photo.current = start(canvas.current, card.current);
+    return () => photo.current?.stop();
+  }, [card]);
+  useEffect(() => {
+    if (seen) photo.current?.show();
+  }, [seen]);
+  return <canvas ref={canvas} data-lean="0" />;
+};

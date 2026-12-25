@@ -19,13 +19,17 @@ import {
 } from 'lucide-react';
 import { SectionHeader } from '@/components/ui/SectionHeader';
 import { SpotlightCard } from '@/components/ui/SpotlightCard';
+import { AskBar } from '@/components/ui/AskBar';
 import { LocalTime, ClockGlyph } from '@/components/ui/LocalTime';
+import { GlassButton } from '@/components/ui/GlassButton';
+import { LockButton } from '@/components/ui/LockButton';
 import { GlassIcon } from '@/components/ui/GlassIcon';
+import { SendButton } from '@/components/ui/SendButton';
 import { EASE_OUT, calm } from '@/lib/motionVariants';
 import { sendContactEmail } from '@/lib/sendEmail';
-import { BrandMark } from '@/components/ui/BrandMark';
+import { BrandTile } from '@/components/ui/BrandMark';
 import { whenAtRest } from '@/lib/viewport';
-import { useLitAtRest } from '@/lib/litAtRest';
+import { useLit } from '@/lib/lit';
 
 // Contact, set as a messenger: a profile card (animated cover, avatar with a
 // turning ring and online dot, quick facts, channels) beside a chat. The chat
@@ -41,6 +45,8 @@ const MESSAGE_MAX = 1000;
 const MESSAGE_MIN = 10;
 const TOPICS = ['Job opportunity', 'Freelance project', 'Collaboration', 'Just saying hi'];
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+const ASK_FIRST = ['Is he open to new roles?', 'Which AI projects has he built?', 'What is his tech stack?', 'How soon can he reply?'];
 
 interface Channel {
   label: string;
@@ -171,27 +177,14 @@ const ProfileCover: React.FC = () => {
   );
 };
 
-const Avatar: React.FC<{ size?: 'lg' | 'sm' }> = ({ size = 'lg' }) => {
-  const reduce = useReducedMotion();
-  return (
-    <span className={`ct-avatar ct-avatar--${size}`}>
-      {/* A transform string (not rotate) runs as a browser animation on the GPU. */}
-      <motion.span
-        className="ct-avatar__ring"
-        style={{ transform: 'rotate(0deg)' }}
-        animate={reduce ? undefined : { transform: 'rotate(360deg)' }}
-        transition={{ duration: 6, repeat: Infinity, ease: 'linear' }}
-        aria-hidden="true"
-      />
-      <span className="ct-avatar__face">
-        <BrandMark className="w-[62%] h-[62%]" />
-      </span>
-      <span className="ct-avatar__status" aria-hidden="true">
-        <span className="motion-safe:animate-ping absolute inset-0 rounded-full bg-fam-success opacity-60" />
-      </span>
+const Avatar: React.FC<{ size?: 'lg' | 'sm' }> = ({ size = 'lg' }) => (
+  <span className={`ct-avatar ct-avatar--${size}`}>
+    <BrandTile />
+    <span className="ct-avatar__status" aria-hidden="true">
+      <span className="motion-safe:animate-ping absolute inset-0 rounded-full bg-fam-success opacity-60" />
     </span>
-  );
-};
+  </span>
+);
 
 // ── Chat ──────────────────────────────────────────────────────────────
 type Step = 'intro' | 'name' | 'email' | 'subject' | 'message' | 'review' | 'sending' | 'done' | 'failed';
@@ -273,51 +266,42 @@ const SentBurst: React.FC = () => (
 
 const STEP_LABELS = ['Name', 'Email', 'Topic', 'Message'];
 
-const introItem: Variants = {
-  hidden: { opacity: 0, transform: 'translateY(12px)' },
-  show: { opacity: 1, transform: 'translateY(0px)', transition: { duration: 0.5, ease: EASE_OUT } },
-};
+const CALM = { rise: calm(rise), fact: calm(fact) };
 
-const CALM = { rise: calm(rise), fact: calm(fact), introItem: calm(introItem) };
-
-// The start of the conversation, as messengers show it: who you are
-// writing to. Fills the top of an empty thread; scrolls away as it grows.
-const ThreadIntro: React.FC = () => {
-  const reduce = useReducedMotion();
-  const item = reduce ? CALM.introItem : introItem;
-  return (
-    <motion.div
-      className="ct-intro"
-      initial="hidden"
-      whileInView="show"
-      viewport={{ once: true, amount: 0.4 }}
-      variants={{ hidden: {}, show: { transition: { staggerChildren: 0.08 } } }}
-    >
-      <motion.div variants={item} className="ct-intro__avatar">
-        <span className="ct-intro__halo" aria-hidden="true" />
-        <Avatar size="lg" />
-      </motion.div>
-      <motion.p variants={item} className="font-display text-[1.6rem] leading-tight text-fam-text mt-3">
-        Ayush <em className="italic text-fam-accent">Raj</em>
-      </motion.p>
-      <motion.p variants={item} className="text-sm text-fam-muted mt-1">
-        Software Development Engineer · aNquest Media
-      </motion.p>
-      <motion.div variants={item} className="flex flex-wrap justify-center gap-2 mt-4">
-        <span className="ct-intro__chip"><span className="ct-intro__dot" />Online</span>
-        <span className="ct-intro__chip">Replies &lt; 24 hours</span>
-        <span className="ct-intro__chip"><LocalTime /></span>
-      </motion.div>
-      <motion.p variants={item} className="ct-intro__note">
-        Four quick questions and your message lands in my inbox.
-      </motion.p>
-    </motion.div>
-  );
-};
+// The message as a postcard, written while the chat goes on: every answer
+// lands on its line, and the postmark comes down once it is sent. Decorative:
+// the chat says all of it in words.
+const POST_LINES: ['name' | 'email' | 'subject', string][] = [['name', 'From'], ['email', 'Reply to'], ['subject', 'About']];
+const Postcard: React.FC<{ data: { name: string; email: string; subject: string; message: string }; step: Step }> = ({ data, step }) => (
+  <div className="po" data-sent={step === 'done' || undefined} aria-hidden="true">
+    <div className="po__text" data-now={step === 'message' || undefined}>
+      <p className="po__hello">Dear Ayush,</p>
+      <p className="po__body" key={data.message}>{data.message}</p>
+      <p className="po__sign" key={`by-${data.name}`}>{data.name && firstName(data.name)}</p>
+    </div>
+    <div className="po__side">
+      <span className="po__stamp"><BrandTile still /></span>
+      <svg className="po__mark" viewBox="0 0 120 60" fill="none">
+        <circle cx="30" cy="30" r="27" />
+        <circle cx="30" cy="30" r="20" />
+        <path d="M60 16q7-6 15 0t15 0 15 0 15 0M60 26q7-6 15 0t15 0 15 0 15 0M60 36q7-6 15 0t15 0 15 0 15 0M60 46q7-6 15 0t15 0 15 0 15 0" />
+        <text x="30" y="34" textAnchor="middle">SENT</text>
+      </svg>
+      <dl>
+        {POST_LINES.map(([field, label]) => (
+          <div key={field} data-now={step === field || undefined}>
+            <dt>{label}</dt>
+            <dd key={data[field]}>{data[field]}</dd>
+          </div>
+        ))}
+      </dl>
+    </div>
+  </div>
+);
 
 const BotFace: React.FC<{ show: boolean }> = ({ show }) => (
   <span className={`ct-face ${show ? '' : 'is-hidden'}`} aria-hidden="true">
-    <BrandMark className="w-[68%] h-[68%]" />
+    <BrandTile still />
   </span>
 );
 
@@ -390,7 +374,7 @@ const ChatCard: React.FC = () => {
   // Keep the newest bubble in view, inside the thread only.
   useEffect(() => {
     const el = threadRef.current;
-    if (el) el.scrollTo({ top: el.scrollHeight, behavior: reduce ? 'auto' : 'smooth' });
+    if (el && msgs.length) el.scrollTo({ top: el.scrollHeight, behavior: reduce ? 'auto' : 'smooth' });
   }, [msgs, typing, step, reduce]);
 
   // The thread fades under the header and the compose bar only once it is long
@@ -608,23 +592,14 @@ const ChatCard: React.FC = () => {
         </ol>
         <AnimatePresence>
           {canRestart && (
-            <motion.button
-              type="button"
-              className="Btn ct-head__btn"
-              onClick={() => restart('Start over')}
+            <motion.span
               initial={{ opacity: 0, scale: 0.6, rotate: 90 }}
               animate={{ opacity: 1, scale: 1, rotate: 0 }}
               exit={{ opacity: 0, scale: 0.6 }}
-              whileTap={{ scale: 0.88 }}
               transition={{ type: 'spring', stiffness: 320, damping: 20 }}
-              aria-label="Start over"
-              data-tip="Start over"
             >
-              <span className="BG" aria-hidden="true" />
-              <span className="svgContainer">
-                <RotateCcw className="w-3.5 h-3.5" />
-              </span>
-            </motion.button>
+              <LockButton size="sm" data-does="turn" onClick={() => restart('Start over')} aria-label="Start over" data-tip="Start over"><RotateCcw aria-hidden="true" /></LockButton>
+            </motion.span>
           )}
         </AnimatePresence>
         <motion.span
@@ -636,10 +611,12 @@ const ChatCard: React.FC = () => {
         />
       </div>
 
+      <Postcard data={data} step={step} />
+
       {/* Thread: an absolutely placed scroller, so new bubbles never grow the
           card. Wheel and touch scroll it while it can move, then hand over to
           the page (wheel handler above; no overscroll lock). */}
-      <div className="ct-stage relative flex-1 min-h-[min(24rem,58svh)] sm:min-h-[24rem]">
+      <div className="ct-stage relative flex-1 min-h-[min(20rem,52svh)] sm:min-h-[20rem]">
         <div
           ref={threadRef}
           role="log"
@@ -649,7 +626,6 @@ const ChatCard: React.FC = () => {
           className="ct-thread absolute inset-0 overflow-y-auto px-3 sm:px-5 py-5 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-fam-accent"
         >
           <div className="min-h-full flex flex-col">
-          <ThreadIntro />
           <div className="mt-auto pt-6">
           <p className="ct-day"><span>Today</span></p>
           <AnimatePresence initial={false}>
@@ -783,6 +759,7 @@ const ChatCard: React.FC = () => {
       {/* Footer: quick replies sit just above the compose bar; when the next
           step is a choice, they replace it. */}
       <form
+        data-dial-avoid
         className="ct-foot border-t border-fam-line px-3 sm:px-5 py-3"
         onSubmit={(e) => {
           e.preventDefault();
@@ -800,21 +777,9 @@ const ChatCard: React.FC = () => {
               exit={{ opacity: 0, y: 6, transition: { duration: 0.15 } }}
             >
               {replies.map(({ label, onClick, primary, icon: Icon }) => (
-                <motion.button
-                  key={label}
-                  type="button"
-                  variants={reply}
-                  whileHover={{ y: -2 }}
-                  whileTap={{ scale: 0.94 }}
-                  onClick={onClick}
-                  className={`cf-topic ${primary ? 'is-on' : ''}`}
-                >
-                  {primary && <span className="cf-topic__pill" />}
-                  <span className="relative inline-flex items-center gap-1.5 whitespace-nowrap">
-                    {Icon && <Icon className="w-3.5 h-3.5" />}
-                    {label}
-                  </span>
-                </motion.button>
+                <motion.span key={label} variants={reply}>
+                  <GlassButton size="sm" icon={Icon && <Icon />} on={primary} onClick={onClick}>{label}</GlassButton>
+                </motion.span>
               ))}
             </motion.div>
           )}
@@ -856,29 +821,7 @@ const ChatCard: React.FC = () => {
                 {draft.length}/{MESSAGE_MAX}
               </span>
             )}
-            <motion.button
-              type="submit"
-              className="Btn ct-compose__send"
-              disabled={!inputOpen || busy || !draft.trim()}
-              whileTap={{ scale: 0.88 }}
-              aria-label="Send reply"
-            >
-              <span className="BG" aria-hidden="true" />
-              <span className="svgContainer">
-              <AnimatePresence mode="popLayout" initial={false}>
-                <motion.span
-                  key={sent}
-                  className="grid place-items-center"
-                  initial={reduce ? false : { x: -14, y: 14, opacity: 0 }}
-                  animate={{ x: 0, y: 0, opacity: 1 }}
-                  exit={reduce ? undefined : { x: 18, y: -18, opacity: 0, transition: { duration: 0.22, ease: 'easeIn' } }}
-                  transition={{ type: 'spring', stiffness: 380, damping: 22, delay: 0.12 }}
-                >
-                  <Send className="w-4 h-4" />
-                </motion.span>
-              </AnimatePresence>
-              </span>
-            </motion.button>
+            <SendButton state={!inputOpen || busy ? 'off' : draft.trim() ? 'ready' : 'empty'} label="Send reply" sent={sent} />
           </div>
         )}
         <AnimatePresence>
@@ -904,7 +847,7 @@ const ChatCard: React.FC = () => {
 export const Contact: React.FC = () => {
   const reduce = useReducedMotion();
   const moves = reduce ? CALM : { rise, fact };
-  const tileHover = useLitAtRest();
+  const tileHover = useLit();
   const [copied, setCopied] = useState<string | null>(null);
 
   const copy = (value: string) => {
@@ -919,6 +862,15 @@ export const Contact: React.FC = () => {
         <SectionHeader index="05" label="Get in touch" icon={<Mail />} lead="Let's Build" accent="Together">
           Open to Software Development Engineer roles and full-stack project work. Email, call, or send a message below.
         </SectionHeader>
+
+        {/* A quick question does not have to wait for a reply */}
+        <div className="ct-ask" data-stop>
+          <div>
+            <p className="ct-ask__title">Need an answer <em>right now?</em></p>
+            <p className="ct-ask__text">My AI assistant knows this portfolio and replies in seconds.</p>
+          </div>
+          <AskBar questions={ASK_FIRST} />
+        </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-stretch">
           {/* ── Profile ───────────────────────────────────────────────── */}
@@ -944,7 +896,7 @@ export const Contact: React.FC = () => {
                 </div>
               </motion.div>
 
-              <motion.div variants={moves.rise} className="-mt-14 px-2 space-y-3">
+              <motion.div variants={moves.rise} data-dial-avoid="dial" className="-mt-14 px-2 space-y-3">
                 <Avatar />
                 <div>
                   <h3 className="font-display text-[1.9rem] leading-none tracking-[-0.02em] text-fam-text">Ayush Raj</h3>
@@ -953,7 +905,7 @@ export const Contact: React.FC = () => {
               </motion.div>
 
               {/* Quick facts: one strip of three readouts, the time with a live clock face. */}
-              <motion.dl variants={factStagger} className="ct-stats">
+              <motion.dl variants={factStagger} data-dial-avoid="dial" className="ct-stats">
                 <motion.div variants={moves.fact} className="ct-stat">
                   <dt><ClockGlyph className="ct-stat__icon" />Local time</dt>
                   <dd><LocalTime /></dd>
@@ -979,27 +931,25 @@ export const Contact: React.FC = () => {
                       {...(download ? { download } : {})}
                     />
                     <span className="ct-tile__icon">
-                      <GlassIcon><Icon className="w-4 h-4" /></GlassIcon>
+                      <GlassIcon><Icon /></GlassIcon>
                     </span>
                     <span className="min-w-0">
                       <span className="ct-tile__label">{label}</span>
                       <span className="ct-tile__value truncate">{softBreak(value)}</span>
                     </span>
                     {copyValue ? (
-                      <motion.button
-                        type="button"
-                        onClick={() => copy(copyValue)}
-                        className="ct-tile__action relative z-[2]"
-                        aria-label={copied === copyValue ? `${label} copied` : `Copy ${label.toLowerCase()}`}
-                        whileTap={{ scale: 0.85 }}
-                      >
+                      <span className="ct-tile__copy">
                         <CopiedBubble show={copied === copyValue} />
-                        {copied === copyValue ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-                      </motion.button>
-                    ) : (
-                      <span className="ct-tile__action ct-tile__arrow" aria-hidden="true">
-                        <ArrowUpRight className="w-3.5 h-3.5" />
+                        <GlassButton
+                          size="xs"
+                          icon={copied === copyValue ? <Check /> : <Copy />}
+                          on={copied === copyValue}
+                          onClick={() => copy(copyValue)}
+                          aria-label={copied === copyValue ? `${label} copied` : `Copy ${label.toLowerCase()}`}
+                        />
                       </span>
+                    ) : (
+                      <ArrowUpRight className="ct-tile__arrow" aria-hidden="true" />
                     )}
                   </li>
                 ))}

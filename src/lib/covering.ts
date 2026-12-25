@@ -1,6 +1,7 @@
 // Tells when a control that floats over the page (the scroll dial, the chat
 // launcher) sits on one of the page's main controls, marked data-dial-avoid
-// (the hero's buttons, the footer's last row), so it can step aside.
+// (the hero's buttons, the footer's last row), so it can step aside. Marked
+// data-dial-avoid="dial", it is only the dial that steps aside for it.
 //
 // An observer whose root is shrunk to the control's own box reports when a
 // marked element enters or leaves it, so scrolling reads no layout at all.
@@ -9,7 +10,10 @@
 
 const px = (n: number) => `${-Math.max(0, Math.round(n))}px`;
 
-export function watchCovering(el: HTMLElement, onChange: (covering: boolean) => void) {
+export const FOR_ALL = '[data-dial-avoid]:not([data-dial-avoid="dial"])';
+export const FOR_DIAL = '[data-dial-avoid]';
+
+export function watchCovering(el: HTMLElement, onChange: (covering: boolean) => void, marked = FOR_ALL) {
   const covered = new Set<Element>();
   let observer: IntersectionObserver | null = null;
 
@@ -37,7 +41,7 @@ export function watchCovering(el: HTMLElement, onChange: (covering: boolean) => 
       // 0.001 also reports an element that first touched the edge moving in.
       { rootMargin: `${px(r.top)} ${px(vw - r.right)} ${px(vh - r.bottom)} ${px(r.left)}`, threshold: [0, 0.001] },
     );
-    document.querySelectorAll('[data-dial-avoid]').forEach((node) => observer?.observe(node));
+    document.querySelectorAll(marked).forEach((node) => observer?.observe(node));
   };
 
   return { measure, stop };

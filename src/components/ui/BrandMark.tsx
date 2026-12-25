@@ -12,7 +12,7 @@ import React, { useId } from 'react';
 
 interface ARMarkProps {
   className?: string;
-  /** Skip the draw-in (the splash's flying copy). */
+  /** Skip the draw-in. */
   still?: boolean;
 }
 
@@ -33,25 +33,7 @@ export const ARMark: React.FC<ARMarkProps> = ({ className = '', still = false })
   );
 };
 
-interface BrandMarkProps {
-  className?: string;
-  anchor?: boolean;
-  label?: string;
-}
-
-export const BrandMark: React.FC<BrandMarkProps> = ({ className = '', anchor = false, label }) => (
-  <span
-    className={`brand-mark ${className}`}
-    {...(label ? { role: 'img', 'aria-label': label } : { 'aria-hidden': true })}
-    {...(anchor ? { 'data-brand-logo': '' } : {})}
-  >
-    <ARMark />
-  </span>
-);
-
-// The tile the mark sits in: a hairline frame draws itself in, then four
-// accent corner brackets close in on the mark like a viewfinder. On hover
-// the brackets open outward and the tile tilts (index.css, .brand-tile).
+// The four brackets of the tile, closing in on the mark like a viewfinder.
 const CORNERS = [
   ['tl', 'M1 13V9a8 8 0 0 1 8-8h4'],
   ['tr', 'M39 1h4a8 8 0 0 1 8 8v4'],
@@ -59,14 +41,35 @@ const CORNERS = [
   ['bl', 'M13 51H9a8 8 0 0 1-8-8v-4'],
 ] as const;
 
-export const BrandTile: React.FC<{ children: React.ReactNode }> = ({ children }) => (
-  <span className="brand-tile">
-    <svg className="brand-tile__frame" viewBox="0 0 52 52" aria-hidden="true" preserveAspectRatio="none">
+interface BrandTileProps {
+  /** Side of the tile, or --bt from around it; the header's size when neither is given. */
+  size?: string;
+  /** Drawn at once, for the small copies in the chats. */
+  still?: boolean;
+  anchor?: boolean;
+  label?: string;
+  className?: string;
+}
+
+/**
+ * The logo, the same wherever it stands: header, loading screen, assistant,
+ * contact and footer. A hairline frame draws itself, then four accent brackets
+ * close in on the mark. In a .brand link, hovering opens them again and tilts
+ * the tile (index.css, .brand-tile).
+ */
+export const BrandTile: React.FC<BrandTileProps> = ({ size, still = false, anchor = false, label, className = '' }) => (
+  <span
+    className={`brand-tile ${still ? 'is-still' : ''} ${className}`}
+    style={size ? ({ '--bt': size } as React.CSSProperties) : undefined}
+    {...(label ? { role: 'img', 'aria-label': label } : { 'aria-hidden': true })}
+    {...(anchor ? { 'data-brand-logo': '' } : {})}
+  >
+    <svg className="brand-tile__frame" viewBox="0 0 52 52" aria-hidden="true">
       <rect className="brand-tile__base" x="1" y="1" width="50" height="50" rx="9" pathLength={100} />
       {CORNERS.map(([k, d]) => (
         <path key={k} className={`brand-tile__corner is-${k}`} d={d} pathLength={1} />
       ))}
     </svg>
-    {children}
+    <ARMark still={still} />
   </span>
 );

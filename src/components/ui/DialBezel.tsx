@@ -6,6 +6,9 @@ export const DIAL_CENTER = 120;
 export const DIAL_RING_R = 96;
 export const DIAL_RING_C = 2 * Math.PI * DIAL_RING_R;
 export const DIAL_TICKS = 60;
+// The broken line outside the bezel: five dashes of 120 and gaps of 40.
+export const DIAL_ORBIT_R = 124;
+export const DIAL_ORBIT = 800;
 
 const TICK_LINES = Array.from({ length: DIAL_TICKS }, (_, i) => {
   const major = i % 5 === 0;

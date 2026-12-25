@@ -2,24 +2,28 @@ import React, { useEffect, useRef } from 'react';
 import { cancelFrame, frame } from 'framer-motion';
 import { appSignals } from '@/lib/appSignals';
 import { frameTime } from '@/lib/frameTime';
-import { watchCovering } from '@/lib/covering';
+import { FOR_DIAL, watchCovering } from '@/lib/covering';
 import { onViewportResize, onViewportScroll, viewport } from '@/lib/viewport';
+import { activeSection, onActiveSection, type SectionId } from '@/lib/activeSection';
 import { smoothScrollTo } from '@/lib/smoothScroll';
-import { BezelTicks, DIAL_CENTER, DIAL_RING_C, DIAL_RING_R } from '@/components/ui/DialBezel';
+import { scrub } from '@/lib/scrub';
+import { BezelTicks, DIAL_CENTER, DIAL_ORBIT, DIAL_ORBIT_R, DIAL_RING_C, DIAL_RING_R } from '@/components/ui/DialBezel';
 
-// The splash screen's load gauge does not disappear: it already sits in the
-// bottom-left corner, drawn like this one, and when the splash opens this
-// gauge takes over in its place (or flies in from wherever it was drawn). The ring fills as
-// the page scrolls, the bezel turns with it, the label names the section being
-// read, and a click goes back to the top.
+// The loading screen's gauge does not disappear: it already sits in the
+// bottom-left corner, drawn like this one, and when the page opens this gauge
+// takes over in its place. The ring fills as the page scrolls, the bezel turns
+// with it, the label names the section being read, and a click goes back to
+// the top.
 //
-// It is drawn in four stacked parts: the still one (face, ticks, track, number)
-// and the three that move with the scroll. In one drawing, all 60 ticks were
-// redrawn in every frame, the largest single cost of a scroll. While the needle
-// moves each part has a layer of its own (.is-turning), so the bezel and the
-// head only turn and just the ring is redrawn; at rest they are one drawing again.
+// It is drawn in three stacked parts: the still one (face, ticks, track, number)
+// and the two that move with the scroll. In one drawing, all 60 ticks were
+// redrawn in every frame. The ring and the broken line outside the bezel are
+// redrawn on a layer of their own while the needle moves (.is-turning); they go
+// round by where their dashes begin. The head slides round on its circle
+// (lib/scrub.ts). Turned by a transform instead, both made the browser put all
+// the layers of the page together again in every frame of a scroll.
 
-const SECTION_NAMES: Record<string, string> = {
+const SECTION_NAMES: Record<SectionId, string> = {
   hero: 'Intro',
   experience: 'Experience',
   projects: 'Projects',
@@ -28,28 +32,33 @@ const SECTION_NAMES: Record<string, string> = {
   contact: 'Contact',
 };
 const GLYPHS = 'ABCDEFGHJKLMNPQRSTUVWXYZ0123456789#%&<>/';
-const FLIGHT_MS = 1000;
+/** The head's way round, from the top: its shift in shares of the drawing, on a circle of 96 straight bits. */
+const HEAD_PATH = Array.from({ length: 97 }, (_, i) => {
+  const turn = (i / 96) * Math.PI * 2;
+  const share = (n: number) => `${((n * DIAL_RING_R * 100) / 240).toFixed(3)}%`;
+  return `translate(${share(Math.sin(turn))}, ${share(1 - Math.cos(turn))})`;
+});
+/** How long it stays above the loading screen, while that clears. */
+const RAISED_MS = 1200;
 
 export const ScrollDial: React.FC = () => {
   const rootRef = useRef<HTMLButtonElement | null>(null);
-  const flightRef = useRef<HTMLSpanElement | null>(null);
   const ringRef = useRef<SVGCircleElement | null>(null);
   const headRef = useRef<SVGSVGElement | null>(null);
-  const orbitRef = useRef<SVGSVGElement | null>(null);
+  const orbitRef = useRef<SVGCircleElement | null>(null);
   const ticksRef = useRef<SVGGElement | null>(null);
   const pctRef = useRef<SVGTextElement | null>(null);
   const labelRef = useRef<HTMLSpanElement | null>(null);
 
   useEffect(() => {
     const root = rootRef.current;
-    const flight = flightRef.current;
     const ring = ringRef.current;
     const head = headRef.current;
     const orbit = orbitRef.current;
     const ticks = ticksRef.current;
     const pct = pctRef.current;
     const label = labelRef.current;
-    if (!root || !flight || !ring || !head || !orbit || !ticks || !pct || !label) return;
+    if (!root || !ring || !head || !orbit || !ticks || !pct || !label) return;
 
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     let maxScroll = 1;
@@ -61,8 +70,7 @@ export const ScrollDial: React.FC = () => {
     let running = false;
     let last = 0;
     let visible = false;
-    let flying = false;
-    let currentSection = 'hero';
+    let currentSection = activeSection();
     let announceTimer = 0;
     let decodeFrame = 0;
     const timers: number[] = [];
@@ -72,10 +80,12 @@ export const ScrollDial: React.FC = () => {
       target = Math.min(1, Math.max(0, viewport.scrollY / maxScroll));
     };
 
+    const headWay = scrub(head, HEAD_PATH);
     const render = (p: number) => {
       ring.style.strokeDashoffset = String(DIAL_RING_C * (1 - p));
-      head.style.transform = `rotate(${(p * 360).toFixed(2)}deg)`;
-      orbit.style.transform = `rotate(${(p * -540).toFixed(2)}deg)`;
+      headWay.to(p * 1000);
+      // One and a half turns back over the page.
+      orbit.style.strokeDashoffset = String(p * 1.5 * DIAL_ORBIT);
       const lit = Math.round(p * ticks.children.length);
       while (litTicks < lit) ticks.children[litTicks++]?.classList.add('is-lit');
       while (litTicks > lit) ticks.children[--litTicks]?.classList.remove('is-lit');
@@ -115,13 +125,13 @@ export const ScrollDial: React.FC = () => {
     // On short screens the dial can sit on top of a main control (the hero
     // buttons at 1280x800, say). Anything marked data-dial-avoid makes the
     // dial fade out while they overlap. Opacity only, so its box never moves.
-    const covering = watchCovering(root, (covered) => root.classList.toggle('is-tucked', covered));
+    const covering = watchCovering(root, (covered) => root.classList.toggle('is-tucked', covered), FOR_DIAL);
     const checkTuck = () => {
-      if (visible && !flying) covering.measure();
+      if (visible) covering.measure();
     };
 
-    // On phones the dial sits over the content, so it shows while the page
-    // moves and steps aside once reading stops (.is-rest, phones only).
+    // On phones and tablets the dial sits over the content, so it shows while
+    // the page moves and steps aside once it stops (.is-rest, small screens only).
     let restTimer = 0;
     let resting = false;
     const wake = () => {
@@ -139,7 +149,7 @@ export const ScrollDial: React.FC = () => {
       if (visible) kick();
     };
 
-    // Section name swaps in with the same glyph decode the splash uses.
+    // The section's name swaps in letter by letter.
     const decodeLabel = (text: string) => {
       cancelAnimationFrame(decodeFrame);
       if (reducedMotion) {
@@ -161,27 +171,18 @@ export const ScrollDial: React.FC = () => {
     };
 
     const announce = () => {
-      if (!visible || flying) return;
-      decodeLabel(SECTION_NAMES[currentSection] ?? currentSection);
+      if (!visible) return;
+      decodeLabel(SECTION_NAMES[currentSection]);
       root.classList.add('is-announcing');
       window.clearTimeout(announceTimer);
       announceTimer = window.setTimeout(() => root.classList.remove('is-announcing'), 2200);
     };
 
-    const sectionObserver = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          if (!entry.isIntersecting) continue;
-          const id = (entry.target as HTMLElement).id;
-          if (id === currentSection || !SECTION_NAMES[id]) continue;
-          currentSection = id;
-          root.setAttribute('data-section', id);
-          announce();
-        }
-      },
-      { rootMargin: '-45% 0px -45% 0px' },
-    );
-    document.querySelectorAll('section[id]').forEach((section) => sectionObserver.observe(section));
+    const offSection = onActiveSection(() => {
+      currentSection = activeSection();
+      root.setAttribute('data-section', currentSection);
+      announce();
+    });
 
     measure();
     label.textContent = SECTION_NAMES[currentSection];
@@ -197,71 +198,33 @@ export const ScrollDial: React.FC = () => {
       visible = true;
       root.classList.add('is-visible');
       measure();
-      const splashDial = document.querySelector('.splash__dial');
-      if (reducedMotion || !splashDial) {
+      if (reducedMotion || !document.querySelector('.splash__dial')) {
         shown = target;
         render(shown);
         checkTuck();
         return;
       }
-
-      const from = splashDial.getBoundingClientRect();
-      const to = flight.getBoundingClientRect();
-      // The splash gauge is drawn in this one's place: take over the full
-      // ring there and drain it to the scroll position.
-      const inPlace =
-        Math.abs(from.left - to.left) < 3 && Math.abs(from.top - to.top) < 3 && Math.abs(from.width - to.width) < 3;
-      if (inPlace) {
-        // Stay above the splash while its ink is still opening.
-        root.classList.add('is-raised');
-        shown = 1;
-        render(1);
-        lambda = 3.2;
-        kick();
-        timers.push(
-          window.setTimeout(() => {
-            lambda = 14;
-            announce();
-            checkTuck();
-          }, 700),
-          window.setTimeout(() => root.classList.remove('is-raised'), FLIGHT_MS + 200),
-        );
-        return;
-      }
-
-      // Otherwise fly from the splash dial's exact position and size into the
-      // corner, starting with the splash's full ring and thin strokes, and
-      // settle into the gauge: strokes thicken and the ring drains.
-      const scale = from.width / to.width;
-      const dx = from.left - to.left;
-      const dy = from.top - to.top;
-      flying = true;
-      root.classList.add('is-flying', 'is-thin');
+      // Take over the full ring of the loading screen and drain it to the
+      // scroll position.
+      root.classList.add('is-raised');
       shown = 1;
       render(1);
       lambda = 3.2;
-      flight.animate(
-        [{ transform: `translate(${dx}px, ${dy}px) scale(${scale})` }, { transform: 'none' }],
-        { duration: FLIGHT_MS, easing: 'cubic-bezier(0.65, 0, 0.25, 1)' },
-      );
-      requestAnimationFrame(() => {
-        root.classList.remove('is-thin');
-        kick();
-      });
+      kick();
       timers.push(
         window.setTimeout(() => {
-          flying = false;
           lambda = 14;
-          root.classList.remove('is-flying');
           announce();
           checkTuck();
-        }, FLIGHT_MS),
+        }, 700),
+        window.setTimeout(() => root.classList.remove('is-raised'), RAISED_MS),
       );
     };
     const offReveal = appSignals.on('splash-reveal', show);
 
     return () => {
       offReveal();
+      headWay.stop();
       cancelFrame(step);
       cancelFrame(startTurning);
       covering.stop();
@@ -273,7 +236,7 @@ export const ScrollDial: React.FC = () => {
       offScroll();
       offResize();
       resizeObserver.disconnect();
-      sectionObserver.disconnect();
+      offSection();
     };
   }, []);
 
@@ -287,7 +250,7 @@ export const ScrollDial: React.FC = () => {
       data-section="hero"
       onClick={() => smoothScrollTo(0)}
     >
-      <span ref={flightRef} className="scroll-dial__flight">
+      <span className="scroll-dial__gauge">
         <svg className="scroll-dial__svg dial-svg" viewBox="0 0 240 240" aria-hidden="true">
           <circle className="scroll-dial__face" cx={DIAL_CENTER} cy={DIAL_CENTER} r={116} />
           <BezelTicks ref={ticksRef} className="dial-tick" />
@@ -303,15 +266,7 @@ export const ScrollDial: React.FC = () => {
             00
           </text>
         </svg>
-        <svg
-          ref={orbitRef}
-          className="scroll-dial__svg scroll-dial__part dial-svg dial-orbit dial-orbit--outer"
-          viewBox="0 0 240 240"
-          aria-hidden="true"
-        >
-          <circle cx={DIAL_CENTER} cy={DIAL_CENTER} r={124} />
-        </svg>
-        <svg className="scroll-dial__svg scroll-dial__part dial-svg" viewBox="0 0 240 240" aria-hidden="true">
+        <svg className="scroll-dial__svg scroll-dial__part scroll-dial__ring dial-svg" viewBox="0 0 240 240" aria-hidden="true">
           <defs>
             <linearGradient id="scroll-dial-brass" x1="0" y1="0" x2="1" y2="1">
               <stop offset="0%" style={{ stopColor: 'var(--dial-brass-deep)' }} />
@@ -319,6 +274,9 @@ export const ScrollDial: React.FC = () => {
               <stop offset="100%" style={{ stopColor: 'var(--dial-brass-light)' }} />
             </linearGradient>
           </defs>
+          <g className="dial-orbit dial-orbit--outer">
+            <circle ref={orbitRef} cx={DIAL_CENTER} cy={DIAL_CENTER} r={DIAL_ORBIT_R} pathLength={DIAL_ORBIT} />
+          </g>
           <circle
             ref={ringRef}
             className="dial-ring"

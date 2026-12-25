@@ -1,11 +1,21 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { memo, useCallback, useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
-import { ArrowUp, ArrowUpRight, Briefcase, Check, CheckCircle2, Copy, Layers, Mail, Plus, RotateCcw, Send, Sparkles, UserCheck, X, Bot } from 'lucide-react';
-import { ARMark } from '@/components/ui/BrandMark';
+import { ArrowLeft, ArrowUpRight, Bot, Briefcase, Check, CheckCircle2, Copy, GraduationCap, Layers, Mail, Maximize2, Minimize2, Plus, RotateCcw, Send, Sparkles, UserCheck } from 'lucide-react';
+import { BrandTile } from '@/components/ui/BrandMark';
 import { CloseButton } from '@/components/ui/CloseButton';
+import { SendButton } from '@/components/ui/SendButton';
+import { GlassButton } from '@/components/ui/GlassButton';
 import { LockButton } from '@/components/ui/LockButton';
+import { GlassIcon } from '@/components/ui/GlassIcon';
 import { watchCovering } from '@/lib/covering';
 import { sendContactEmail } from '@/lib/sendEmail';
+import { useActiveSection, type SectionId } from '@/lib/activeSection';
+import { SECTION_ASK, onAskAssistant } from '@/lib/assistant';
+import { EASE_OUT } from '@/lib/motionVariants';
+import { showProject } from '@/lib/projectLink';
+import { PROJECTS } from '@/data/projects';
+
+const LAUNCH_ROUND = 14; // the launcher's corners, which the panel grows out of
 
 // Portfolio assistant: a chat that answers questions about Ayush from the
 // site's own content. Replies stream from /api/chat (api/chat.ts, Gemini on
@@ -20,9 +30,19 @@ import { sendContactEmail } from '@/lib/sendEmail';
 // composer follow 21st's message-thread, thinking-indicator and
 // prompt-composer patterns, in the site's own tokens.
 //
-// "Message Ayush": visitors can leave their name, email and message right in
-// the chat (optionally with the chat attached). It goes out through EmailJS
-// with the same template as the Contact section (src/lib/sendEmail.ts).
+// The panel has two tabs: "Ask AI", the chat, and "Send a message", where
+// visitors leave their name, email and message (optionally with the chat
+// attached). It goes out through EmailJS with the same template as the Contact
+// section (src/lib/sendEmail.ts).
+//
+// It opens from all over the page (lib/assistant.ts). The launcher follows the
+// section being read: its label names what to ask about, a ring goes out from
+// it when the section changes, and in a few places it offers a question.
+//
+// An answer that names a project leads to it: the project's card on the page is
+// one click below the text. The greeting by the time of day is after 21st "AI
+// Chat Card" (arihantcodes), the field with its row of tools after "AI Chat
+// Composer" (emiralbayrak038).
 
 interface Turn {
   role: 'user' | 'model';
@@ -56,9 +76,15 @@ interface Geo {
 // (clientWidth/Height: the viewport without its scrollbar, which is what
 // fixed right/bottom offsets are measured from.)
 const viewport = () => ({ w: document.documentElement.clientWidth, h: document.documentElement.clientHeight });
-const panelBox = (from: Box, narrow: boolean): Box => {
+const panelBox = (from: Box, narrow: boolean, wide: boolean): Box => {
   const v = viewport();
-  return narrow ? { w: v.w, h: v.h, r: 0, b: 0 } : { w: Math.min(410, v.w - 32), h: Math.min(660, v.h - 100), r: from.r, b: from.b };
+  if (narrow) return { w: v.w, h: v.h, r: 0, b: 0 };
+  return { w: Math.min(wide ? 860 : 456, v.w - 32), h: wide ? v.h - from.b - 24 : Math.min(780, v.h - 72), r: from.r, b: from.b };
+};
+
+const greeting = () => {
+  const hour = new Date().getHours();
+  return hour >= 5 && hour < 12 ? 'Good morning.' : hour >= 12 && hour < 17 ? 'Good afternoon.' : 'Good evening.';
 };
 
 const SUGGESTIONS: { q: string; Icon: React.ComponentType<{ className?: string }> }[] = [
@@ -66,8 +92,12 @@ const SUGGESTIONS: { q: string; Icon: React.ComponentType<{ className?: string }
   { q: 'Which AI projects has he built?', Icon: Bot },
   { q: 'What is his tech stack?', Icon: Layers },
   { q: 'Is he open to new roles?', Icon: UserCheck },
-  { q: 'How can I contact him?', Icon: Mail },
+  { q: 'What did Ayush study?', Icon: GraduationCap },
+  { q: 'Give me a quick summary of Ayush.', Icon: Sparkles },
 ];
+// Where the launcher offers a question of its own accord, after its first one.
+const OFFER_IN: SectionId[] = ['projects', 'skills'];
+const TOPICS = ['A job', 'A project', 'Just hello'];
 
 const load = (): Turn[] => {
   try {
@@ -118,7 +148,30 @@ const inline = (text: string, keyBase: string): React.ReactNode[] => {
   return out;
 };
 
-const Rich: React.FC<{ text: string; streaming?: boolean }> = ({ text, streaming }) => {
+// The projects by name, without what the title puts in brackets.
+const NAMED = PROJECTS.map((project) => ({
+  project,
+  name: new RegExp(`\\b${project.title.replace(/\s*\(.*\)$/, '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'i'),
+}));
+
+/** The projects an answer names, each a way to its card on the page. */
+const Named: React.FC<{ text: string; onGo: (id: string) => void }> = ({ text, onGo }) => {
+  const named = NAMED.filter(({ name }) => name.test(text)).slice(0, 4);
+  if (!named.length) return null;
+  return (
+    <ul className="ai-named" aria-label="Projects in this answer">
+      {named.map(({ project }) => (
+        <li key={project.id}>
+          <GlassButton size="xs" atEnd icon={<ArrowUpRight />} does="out" onClick={() => onGo(project.id)} aria-label={`Go to project ${project.indexNum}, ${project.title}`}>
+            <b>{project.indexNum}</b>{project.title}
+          </GlassButton>
+        </li>
+      ))}
+    </ul>
+  );
+};
+
+const Rich = memo<{ text: string; streaming?: boolean }>(({ text, streaming }) => {
   const blocks: React.ReactNode[] = [];
   let bullets: string[] = [];
   const flush = (key: string) => {
@@ -144,7 +197,43 @@ const Rich: React.FC<{ text: string; streaming?: boolean }> = ({ text, streaming
       {blocks}
     </div>
   );
+});
+
+// Half a link, or a **bold** not closed yet, at the end of a text still coming in.
+const soFar = (text: string) => {
+  const whole = text.replace(/\[([^\]]*)(\]\([^)]*|\])?$/, '$1').replace(/\*+$/, '');
+  return (whole.match(/\*\*/g)?.length ?? 0) % 2 ? `${whole}**` : whole;
 };
+
+/** An answer on its way. It comes in pieces of a sentence or more and is written
+    out evenly, a little faster the more there is to catch up on. */
+const Writing: React.FC<{ text: string; more: boolean; onGrow: () => void; onDone: () => void }> = ({ text, more, onGrow, onDone }) => {
+  const reduce = useReducedMotion();
+  const [shown, setShown] = useState(0);
+  const left = text.length - shown;
+  useEffect(() => {
+    onGrow();
+    if (left <= 0) {
+      if (!more) onDone();
+      return;
+    }
+    if (reduce || document.hidden) {
+      setShown(text.length);
+      return;
+    }
+    const frame = requestAnimationFrame(() => setShown((n) => n + Math.max(1, Math.ceil((text.length - n) / 18))));
+    return () => cancelAnimationFrame(frame);
+  }, [left, text, more, reduce, onGrow, onDone]);
+  return <Rich text={soFar(text.slice(0, shown))} streaming />;
+};
+
+/** The assistant's sign: its red disc in a ring of bars that a wave runs round. */
+const Orb: React.FC = () => (
+  <span className="ai-orb" aria-hidden="true">
+    {Array.from({ length: 32 }, (_, i) => <i key={i} style={{ '--i': i } as React.CSSProperties} />)}
+    <span><Sparkles /></span>
+  </span>
+);
 
 const CopyButton: React.FC<{ text: string }> = ({ text }) => {
   const [done, setDone] = useState(false);
@@ -178,6 +267,7 @@ const MessageForm: React.FC<{
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [message, setMessage] = useState('');
+  const [topic, setTopic] = useState('');
   const [withChat, setWithChat] = useState(Boolean(transcript));
   const [status, setStatus] = useState<'idle' | 'sending' | 'error'>('idle');
   const [touched, setTouched] = useState(false);
@@ -194,6 +284,7 @@ const MessageForm: React.FC<{
     message: message.trim().length < 5 ? 'Please write a short message.' : '',
   };
   const valid = !errors.name && !errors.email && !errors.message;
+  const subject = `${topic ? `${topic}: message` : 'Message'} via the portfolio assistant`;
   const body = () => (withChat && transcript ? `${message.trim()}\n\n---\nTheir chat with the portfolio assistant:\n${transcript}` : message.trim());
 
   const submit = async (e?: React.FormEvent) => {
@@ -202,7 +293,7 @@ const MessageForm: React.FC<{
     if (!valid || status === 'sending') return;
     setStatus('sending');
     try {
-      await sendContactEmail({ name: name.trim(), email: email.trim(), subject: 'Message via the portfolio assistant', message: body() });
+      await sendContactEmail({ name: name.trim(), email: email.trim(), subject, message: body() });
       onSent({ name: name.trim(), email: email.trim() });
     } catch (err) {
       console.error('Assistant message failed to send', err);
@@ -210,34 +301,37 @@ const MessageForm: React.FC<{
     }
   };
 
-  const mailto = `mailto:${EMAIL}?subject=${encodeURIComponent('Message via the portfolio assistant')}&body=${encodeURIComponent(`${body()}\n\n${name.trim()}`)}`;
+  const mailto = `mailto:${EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(`${body()}\n\n${name.trim()}`)}`;
   const show = (k: keyof typeof errors) => touched && errors[k];
 
   return (
     <form className="ai-form" onSubmit={submit} noValidate aria-label="Leave Ayush a message">
       <div className="ai-form__head">
-        <span className="ai-form__icon" aria-hidden="true">
-          <Mail className="w-4 h-4" />
-        </span>
-        <div className="min-w-0">
-          <p className="ai-form__title">Leave Ayush a message</p>
-          <p className="ai-form__sub">It goes straight to his inbox. He usually replies within 24 hours.</p>
-        </div>
+        <p className="ai-form__title">Leave Ayush <em>a message.</em></p>
+        <p className="ai-form__sub">It goes straight to his inbox. He usually replies within 24 hours.</p>
       </div>
 
-      <label className={`ai-field ${show('name') ? 'is-invalid' : ''}`}>
-        <span className="ai-field__label">Your name</span>
-        <input ref={nameRef} type="text" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} maxLength={80} placeholder="Full name" />
-        {show('name') && <span className="ai-field__err">{errors.name}</span>}
-      </label>
-      <label className={`ai-field ${show('email') ? 'is-invalid' : ''}`}>
-        <span className="ai-field__label">Your email</span>
-        <input type="email" inputMode="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} maxLength={120} placeholder="you@example.com" />
-        {show('email') && <span className="ai-field__err">{errors.email}</span>}
-      </label>
+      <fieldset className="ai-topics">
+        <legend className="ai-field__label">What is it about?</legend>
+        {TOPICS.map((name) => (
+          <GlassButton key={name} size="sm" aria-pressed={topic === name} onClick={() => setTopic((now) => (now === name ? '' : name))}>{name}</GlassButton>
+        ))}
+      </fieldset>
+      <div className="ai-form__pair">
+        <label className={`ai-field ${show('name') ? 'is-invalid' : ''}`}>
+          <span className="ai-field__label">Your name</span>
+          <input ref={nameRef} type="text" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} maxLength={80} placeholder="Full name" />
+          {show('name') && <span className="ai-field__err">{errors.name}</span>}
+        </label>
+        <label className={`ai-field ${show('email') ? 'is-invalid' : ''}`}>
+          <span className="ai-field__label">Your email</span>
+          <input type="email" inputMode="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} maxLength={120} placeholder="you@example.com" />
+          {show('email') && <span className="ai-field__err">{errors.email}</span>}
+        </label>
+      </div>
       <label className={`ai-field ${show('message') ? 'is-invalid' : ''}`}>
         <span className="ai-field__label">Message</span>
-        <textarea rows={3} value={message} onChange={(e) => setMessage(e.target.value)} maxLength={1500} placeholder="A job, a project, or just hello…" />
+        <textarea rows={5} value={message} onChange={(e) => setMessage(e.target.value)} maxLength={1500} placeholder="A job, a project, or just hello…" />
         {show('message') && <span className="ai-field__err">{errors.message}</span>}
       </label>
       {transcript && (
@@ -258,20 +352,10 @@ const MessageForm: React.FC<{
       )}
 
       <div className="ai-form__actions">
-        <button type="button" className="ai-btn ai-btn--ghost" onClick={onCancel} disabled={status === 'sending'}>
-          Cancel
-        </button>
-        <button type="submit" className="ai-btn ai-btn--primary" disabled={status === 'sending'}>
-          {status === 'sending' ? (
-            <>
-              <span className="ai-spin" aria-hidden="true" /> Sending…
-            </>
-          ) : (
-            <>
-              <Send className="w-3.5 h-3.5" /> {status === 'error' ? 'Try again' : 'Send to Ayush'}
-            </>
-          )}
-        </button>
+        <GlassButton icon={<ArrowLeft />} does="left" onClick={onCancel} disabled={status === 'sending'}>Chat</GlassButton>
+        <GlassButton type="submit" icon={status === 'sending' ? <span className="ai-spin" /> : <Send />} does="out" className="ai-form__send" disabled={status === 'sending'}>
+          {status === 'sending' ? 'Sending…' : status === 'error' ? 'Try again' : 'Send to Ayush'}
+        </GlassButton>
       </div>
     </form>
   );
@@ -284,9 +368,13 @@ export const AssistantBot: React.FC<{ hidden?: boolean }> = ({ hidden = false })
   const [turns, setTurns] = useState<Turn[]>(load);
   const [draft, setDraft] = useState('');
   const [busy, setBusy] = useState(false);
-  const [nudge, setNudge] = useState(false);
+  const [nudge, setNudge] = useState<SectionId | null>(null);
+  const section = useActiveSection();
   const [geo, setGeo] = useState<Geo | null>(null);
   const [writing, setWriting] = useState(false);
+  // The last answer is still being written out, though all of it may be here.
+  const [typing, setTyping] = useState(false);
+  const [wide, setWide] = useState(false);
   const listRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const launcherRef = useRef<HTMLButtonElement>(null);
@@ -327,58 +415,78 @@ export const AssistantBot: React.FC<{ hidden?: boolean }> = ({ hidden = false })
     }
   }, [turns]);
 
-  // One gentle hint per visit, a few seconds after the site appears.
-  useEffect(() => {
-    if (hidden || open) return;
-    let seen = false;
-    try {
-      seen = sessionStorage.getItem(NUDGE_KEY) === '1';
-    } catch {
-      /* ignore */
-    }
-    if (seen || turns.length) return;
-    const show = window.setTimeout(() => setNudge(true), 4200);
-    const hide = window.setTimeout(() => setNudge(false), 4200 + 7000);
-    return () => {
-      window.clearTimeout(show);
-      window.clearTimeout(hide);
-    };
-  }, [hidden, open, turns.length]);
-
-  useEffect(() => {
-    if (!nudge) return;
+  // It speaks up a few seconds after the site appears, then once more in each
+  // of OFFER_IN when the visitor stays there: a question that fits what they
+  // are looking at. Dismissed or used once, it keeps quiet for the visit.
+  const offered = useRef(new Set<SectionId>());
+  const quiet = useRef(false);
+  const keepQuiet = useCallback(() => {
+    quiet.current = true;
+    setNudge(null);
     try {
       sessionStorage.setItem(NUDGE_KEY, '1');
     } catch {
-      /* ignore */
+      /* private mode */
     }
+  }, []);
+  useEffect(() => {
+    try {
+      quiet.current = quiet.current || sessionStorage.getItem(NUDGE_KEY) === '1';
+    } catch {
+      /* private mode */
+    }
+    // Not at the end of the page: there it would lie over the footer's controls.
+    if (hidden || open || quiet.current || turns.length || section === 'contact' || offered.current.has(section)) return;
+    const firstTime = offered.current.size === 0;
+    if (!firstTime && !OFFER_IN.includes(section)) return;
+    const show = window.setTimeout(() => {
+      offered.current.add(section);
+      setNudge(section);
+    }, firstTime ? 4200 : 2600);
+    return () => window.clearTimeout(show);
+  }, [hidden, open, section, turns.length]);
+  // It goes with the section it was about.
+  useEffect(() => setNudge((now) => (now === section ? now : null)), [section]);
+  useEffect(() => {
+    if (!nudge) return;
+    const hide = window.setTimeout(() => setNudge(null), 7500);
+    return () => window.clearTimeout(hide);
   }, [nudge]);
 
-  // Newest message in view.
+  // Newest message in view. An answer that grows keeps its end on screen, unless
+  // the reader has scrolled up to something else.
+  const count = turns.length;
+  const settled = !busy && !typing;
   useEffect(() => {
     const el = listRef.current;
     if (el) el.scrollTo({ top: el.scrollHeight, behavior: reduce ? 'auto' : 'smooth' });
-  }, [turns, busy, open, reduce]);
+  }, [count, settled, open, writing, reduce]);
+  const follow = useCallback(() => {
+    const el = listRef.current;
+    if (el && el.scrollHeight - el.scrollTop - el.clientHeight < 140) el.scrollTop = el.scrollHeight;
+  }, []);
+  const written = useCallback(() => setTyping(false), []);
 
   const openPanel = useCallback(() => {
-    setNudge(false);
+    keepQuiet();
     const el = launcherRef.current;
     if (el) {
       const r = el.getBoundingClientRect();
       const v = viewport();
       const from = { w: r.width, h: r.height, r: v.w - r.right, b: v.h - r.bottom };
-      setGeo({ from, to: panelBox(from, narrow) });
+      setGeo({ from, to: panelBox(from, narrow, wide) });
     }
     setOpen(true);
-  }, [narrow]);
+  }, [narrow, wide, keepQuiet]);
 
   // Keep the open panel fitted to the window.
   useEffect(() => {
     if (!open) return;
-    const onResize = () => setGeo((g) => (g ? { ...g, to: panelBox(g.from, window.matchMedia('(max-width: 639px)').matches) } : g));
+    const onResize = () => setGeo((g) => (g ? { ...g, to: panelBox(g.from, window.matchMedia('(max-width: 639px)').matches, wide) } : g));
+    onResize();
     window.addEventListener('resize', onResize);
     return () => window.removeEventListener('resize', onResize);
-  }, [open]);
+  }, [open, wide]);
 
   const close = useCallback(() => {
     setOpen(false);
@@ -420,6 +528,7 @@ export const AssistantBot: React.FC<{ hidden?: boolean }> = ({ hidden = false })
       const history = [...kept.filter((t) => !t.sent), { role: 'user' as const, text }];
       setTurns([...kept, { role: 'user', text }, { role: 'model', text: '' }]);
       setBusy(true);
+      setTyping(true);
       const controller = new AbortController();
       abortRef.current = controller;
       const setReply = (reply: string, error = false) =>
@@ -450,6 +559,7 @@ export const AssistantBot: React.FC<{ hidden?: boolean }> = ({ hidden = false })
         if (!reply.trim()) throw new Error('No answer came back. Please try again.');
       } catch (error) {
         if (controller.signal.aborted) return;
+        setTyping(false);
         setReply(error instanceof Error && error.message ? error.message : 'Something went wrong. Please try again.', true);
       } finally {
         setBusy(false);
@@ -459,21 +569,51 @@ export const AssistantBot: React.FC<{ hidden?: boolean }> = ({ hidden = false })
     [busy, turns],
   );
 
+  // Stopped: what is written so far stays; a question without an answer goes
+  // back into the field, unless something new has been written there.
+  const stop = () => {
+    abortRef.current?.abort();
+    setBusy(false);
+    setTyping(false);
+    const answer = turns[turns.length - 1];
+    if (answer?.role !== 'model' || answer.text) return;
+    setDraft((now) => (now.trim() ? now : turns[turns.length - 2]?.text ?? ''));
+    setTurns(turns.slice(0, -2));
+  };
   const reset = () => {
     abortRef.current?.abort();
     setBusy(false);
+    setTyping(false);
     setWriting(false);
     setTurns([]);
     inputRef.current?.focus();
   };
 
-  const openForm = () => {
-    setWriting(true);
-    window.setTimeout(() => {
-      const el = listRef.current;
-      if (el) el.scrollTo({ top: el.scrollHeight, behavior: reduce ? 'auto' : 'smooth' });
-    }, 60);
+  const openForm = () => setWriting(true);
+  const showChat = () => {
+    setWriting(false);
+    window.setTimeout(() => inputRef.current?.focus({ preventScroll: true }), 60);
   };
+
+  // Called from somewhere else on the page.
+  const answerCall = useRef<Parameters<typeof onAskAssistant>[0]>(() => undefined);
+  answerCall.current = ({ question, write }) => {
+    if (!open) openPanel();
+    setWriting(Boolean(write));
+    if (!question) return;
+    // One question at a time: while an answer is on its way the next one waits
+    // in the field.
+    if (busy) setDraft(question);
+    else void ask(question);
+  };
+  useEffect(() => onAskAssistant((call) => answerCall.current(call)), []);
+
+  // On phones the panel covers the page, so it closes first.
+  const goToProject = (id: string) => {
+    if (narrow) close();
+    window.setTimeout(() => showProject(id), narrow ? 420 : 0);
+  };
+
   const transcript = turns
     .filter((t) => !t.error && !t.sent && t.text)
     .map((t) => `${t.role === 'user' ? 'Visitor' : 'Assistant'}: ${t.text}`)
@@ -484,11 +624,14 @@ export const AssistantBot: React.FC<{ hidden?: boolean }> = ({ hidden = false })
   const lastUser = [...turns].reverse().find((t) => t.role === 'user');
   const showRetry = !busy && last?.error && lastUser;
   const asked = new Set(turns.filter((t) => t.role === 'user').map((t) => t.text));
-  const answered = !busy && !writing && last?.role === 'model' && !last.error && !last.sent && Boolean(last.text);
+  const answered = settled && !writing && last?.role === 'model' && !last.error && !last.sent && Boolean(last.text);
   const followUps = answered ? SUGGESTIONS.filter((s) => !asked.has(s.q)).slice(0, 3) : [];
+  // The question about the section on screen comes first.
+  const here = SECTION_ASK[section];
+  const starters = [...SUGGESTIONS].sort((a, b) => Number(b.q === here.question) - Number(a.q === here.question)).slice(0, 5);
   // The model is told to point to the "Message Ayush" button; put it right there.
   const offerMessage = answered && /message ayush/i.test(last.text);
-  const streamingIndex = busy && last?.role === 'model' && last.text ? turns.length - 1 : -1;
+  const streamingIndex = typing && last?.role === 'model' && last.text ? turns.length - 1 : -1;
 
   const morph = !reduce && geo;
   const shape = (b: Box, round: number) => ({ width: b.w, height: b.h, right: b.r, bottom: b.b, borderRadius: round });
@@ -516,136 +659,135 @@ export const AssistantBot: React.FC<{ hidden?: boolean }> = ({ hidden = false })
               <motion.div
                 className="ai-nudge"
                 role="status"
-                initial={{ opacity: 0, y: 8, scale: 0.96 }}
-                animate={{ opacity: 1, y: 0, scale: 1 }}
-                exit={{ opacity: 0, y: 6, scale: 0.97 }}
+                initial={{ opacity: 0, transform: 'translateY(8px) scale(0.96)' }}
+                animate={{ opacity: 1, transform: 'translateY(0px) scale(1)' }}
+                exit={{ opacity: 0, transform: 'translateY(6px) scale(0.97)' }}
                 transition={{ type: 'spring', stiffness: 360, damping: 28 }}
               >
-                <button type="button" className="ai-nudge__body" onClick={openPanel}>
-                  <span className="ai-nudge__kicker">Portfolio assistant</span>
-                  Got a question? Ask me about Ayush&rsquo;s work.
+                <button type="button" className="ai-nudge__body" onClick={() => answerCall.current({ question: SECTION_ASK[nudge].question })}>
+                  <span className="ai-nudge__kicker">You could ask</span>
+                  {SECTION_ASK[nudge].question}
                 </button>
-                <button type="button" className="ai-nudge__close" onClick={() => setNudge(false)} aria-label="Dismiss">
-                  <X className="w-3 h-3" />
-                </button>
+                <CloseButton size="sm" className="ai-nudge__close" label="Dismiss" onClick={keepQuiet} />
               </motion.div>
             )}
           </AnimatePresence>
 
-          <motion.button
-            ref={launcherRef}
-            type="button"
-            className="ai-launch"
-            onClick={openPanel}
-            whileTap={reduce ? undefined : { scale: 0.97 }}
-            aria-label="Ask the portfolio assistant about Ayush"
-            aria-haspopup="dialog"
-            aria-expanded={false}
-          >
-            <motion.span className="ai-launch__inner" {...fadeIn}>
-              <span className="ai-launch__icon" aria-hidden="true">
-                <Sparkles className="w-[18px] h-[18px]" />
-              </span>
-              <span className="ai-launch__text">
-                <span className="ai-launch__label">Ask about Ayush</span>
-                <span className="ai-launch__meta">
-                  <span className="ai-launch__dot" aria-hidden="true" />
-                  AI assistant
+          <div className="ai-dock__pill">
+            <button
+              ref={launcherRef}
+              type="button"
+              className="Btn gb ai-launch"
+              onClick={openPanel}
+              aria-label="Ask the portfolio assistant about Ayush"
+              aria-haspopup="dialog"
+              aria-expanded={false}
+            >
+              <span className="BG" aria-hidden="true" />
+              <span className="ai-launch__edge" aria-hidden="true"><span className="ai-launch__beam" /></span>
+              <motion.span className="svgContainer" {...fadeIn}>
+                <span className="gb__icon" aria-hidden="true"><Sparkles /></span>
+                <span className="ai-launch__text">
+                  <span className="ai-launch__label">
+                    <AnimatePresence mode="popLayout" initial={false}>
+                      <motion.span
+                        key={here.label}
+                        initial={{ transform: 'translateY(110%)', opacity: 0 }}
+                        animate={{ transform: 'translateY(0%)', opacity: 1 }}
+                        exit={{ transform: 'translateY(-110%)', opacity: 0 }}
+                        transition={{ duration: reduce ? 0 : 0.45, ease: EASE_OUT }}
+                      >
+                        {here.label}
+                      </motion.span>
+                    </AnimatePresence>
+                  </span>
+                  <span className="ai-launch__meta">
+                    <span className="ai-launch__dot" aria-hidden="true" />
+                    AI assistant
+                  </span>
                 </span>
-              </span>
-              <span className="ai-launch__bars" aria-hidden="true">
-                <i />
-                <i />
-                <i />
-                <i />
-              </span>
-            </motion.span>
-          </motion.button>
+                <span className="ai-launch__bars" aria-hidden="true">
+                  <i />
+                  <i />
+                  <i />
+                  <i />
+                </span>
+              </motion.span>
+            </button>
+            {/* Goes out from the pill once, each time another section comes up */}
+            <span key={section} className="ai-dock__ring" aria-hidden="true" />
+          </div>
         </motion.div>
       )}
 
       {open && (
         <motion.section
           key="panel"
-          className={`ai-panel ${morph ? 'is-morph' : ''}`}
+          className={`ai-panel ${morph ? 'is-morph' : ''} ${wide ? 'is-wide' : ''}`}
           role="dialog"
           aria-modal={narrow ? true : undefined}
           aria-label="Portfolio assistant"
           {...(morph
             ? {
-                initial: shape(geo.from, geo.from.h / 2),
+                initial: shape(geo.from, LAUNCH_ROUND),
                 animate: { ...shape(geo.to, narrow ? 0 : 20), transition: MORPH },
-                exit: { ...shape(geo.from, geo.from.h / 2), transition: { type: 'spring', bounce: 0, duration: 0.38 } },
+                exit: { ...shape(geo.from, LAUNCH_ROUND), transition: { type: 'spring', bounce: 0, duration: 0.38 } },
               }
             : { initial: { opacity: 0 }, animate: { opacity: 1 }, exit: { opacity: 0 } })}
         >
           <motion.div className="ai-panel__inner" style={morph ? { width: geo.to.w, height: geo.to.h } : undefined} {...fadeIn}>
-            <header className="ai-head">
-              <span className={`ai-avatar ${busy ? 'is-busy' : ''}`} aria-hidden="true">
-                <ARMark still />
-              </span>
+            <div className="ai-head">
+              <BrandTile size="2.85rem" className={busy ? 'is-busy' : ''} />
               <div className="min-w-0 flex-1">
                 <p className="ai-head__title">Ask about Ayush</p>
                 <p className="ai-head__sub" aria-live="polite">
                   <span className={`ai-head__dot ${busy ? 'is-busy' : ''}`} aria-hidden="true" />
-                  {busy ? <span className="ai-shimmer">Thinking…</span> : 'Online · from this site'}
+                  {busy ? <span className="ai-shimmer">Thinking…</span> : 'AI · answers from this site'}
                 </p>
               </div>
               {/* One group of tiles, the close button last, clear of the corner bracket. */}
               <div className="ai-head__actions">
-                <LockButton size="sm" className="ai-icon-btn ai-icon-btn--mail" onClick={openForm} aria-label="Message Ayush" data-tip="Message Ayush" disabled={writing}>
-                  <Mail className="w-4 h-4" aria-hidden="true" />
-                </LockButton>
-                {turns.length > 0 && (
-                  <LockButton size="sm" className="ai-icon-btn ai-icon-btn--new" onClick={reset} aria-label="Start a new chat" data-tip="New chat">
-                    <Plus className="w-4 h-4" aria-hidden="true" />
+                {turns.length > 0 && !writing && (
+                  <LockButton size="sm" data-does="turn" onClick={reset} aria-label="Start a new chat" data-tip="New chat"><Plus aria-hidden="true" /></LockButton>
+                )}
+                {!narrow && (
+                  <LockButton size="sm" onClick={() => setWide((was) => !was)} aria-label={wide ? 'Smaller window' : 'Larger window'} data-tip={wide ? 'Smaller' : 'Larger'}>
+                    {wide ? <Minimize2 aria-hidden="true" /> : <Maximize2 aria-hidden="true" />}
                   </LockButton>
                 )}
                 <CloseButton size="sm" label="Close the assistant" tip="Close" delay={0.25} onClick={close} />
               </div>
-            </header>
+            </div>
 
-            <div ref={listRef} className="ai-list" data-lenis-prevent role="log" aria-live="polite" aria-busy={busy}>
-              {turns.length === 0 && !writing && (
+            {/* Two ways in: an answer now, or a message to Ayush himself */}
+            <div className="ai-tabs" role="group" aria-label="Ask the AI or write to Ayush" data-at={writing ? 'write' : 'ask'}>
+              <span className="ai-tabs__tile" aria-hidden="true" />
+              <button type="button" aria-pressed={!writing} onClick={showChat}>
+                <Sparkles aria-hidden="true" />Ask AI
+              </button>
+              <button type="button" aria-pressed={writing} onClick={openForm}>
+                <Mail aria-hidden="true" />Send a message
+              </button>
+            </div>
+
+            <div ref={listRef} hidden={writing} className="ai-list" data-lenis-prevent role="log" aria-live="polite" aria-busy={busy}>
+              {turns.length === 0 && (
                 <div className="ai-intro">
-                  <div className="ai-intro__mark" aria-hidden="true">
-                    <span className="ai-intro__ring" />
-                    <span className="ai-intro__ring is-2" />
-                    <ARMark still />
+                  <div className="ai-hello">
+                    <Orb />
+                    <p>{greeting()} What would you like to <em>know?</em></p>
                   </div>
-                  <p className="ai-intro__hi">
-                    Hi, I&rsquo;m Ayush&rsquo;s <em>assistant.</em>
-                  </p>
                   <p className="ai-intro__text">Ask about his work, projects, skills, education or how to reach him. Every answer comes from this portfolio.</p>
-                  {!writing && (
-                    <motion.button
-                      type="button"
-                      className="ai-cta"
-                      onClick={openForm}
-                      initial={reduce ? false : { opacity: 0, y: 8 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      transition={{ delay: 0.18, duration: 0.3 }}
-                    >
-                      <span className="ai-cta__icon" aria-hidden="true">
-                        <Mail className="w-4 h-4" />
-                      </span>
-                      <span className="ai-cta__text">
-                        <span className="ai-cta__title">Leave Ayush a message</span>
-                        <span className="ai-cta__sub">Your name, email and message go straight to his inbox.</span>
-                      </span>
-                      <ArrowUpRight className="ai-cta__go w-4 h-4" aria-hidden="true" />
-                    </motion.button>
-                  )}
-                  <p className="ai-intro__label">Or try asking</p>
-                  <ul className="ai-suggest">
-                    {SUGGESTIONS.map(({ q, Icon }, i) => (
-                      <motion.li key={q} initial={reduce ? false : { opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.22 + i * 0.05, duration: 0.3 }}>
-                        <button type="button" className="ai-suggest__btn" onClick={() => ask(q)}>
-                          <span className="ai-suggest__icon" aria-hidden="true">
-                            <Icon className="w-3.5 h-3.5" />
+                  <ul className="ai-asks">
+                    {starters.map(({ q, Icon }, i) => (
+                      <motion.li key={q} initial={reduce ? false : { opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 + i * 0.05, duration: 0.4, ease: EASE_OUT }}>
+                        <button type="button" onClick={() => ask(q)} data-here={q === here.question || undefined}>
+                          <span className="ai-asks__icon"><GlassIcon><Icon /></GlassIcon></span>
+                          <span className="ai-asks__q">
+                            {q === here.question && <small>About this section</small>}
+                            {q}
                           </span>
-                          <span className="ai-suggest__q">{q}</span>
-                          <ArrowUpRight className="ai-suggest__go w-3.5 h-3.5" aria-hidden="true" />
+                          <ArrowUpRight className="ai-asks__go" aria-hidden="true" />
                         </button>
                       </motion.li>
                     ))}
@@ -656,9 +798,7 @@ export const AssistantBot: React.FC<{ hidden?: boolean }> = ({ hidden = false })
               {turns.map((t, i) =>
                 t.sent ? (
                   <motion.div key={i} className="ai-row is-bot" initial={reduce ? false : { opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3 }}>
-                    <span className="ai-row__mark" aria-hidden="true">
-                      <ARMark still />
-                    </span>
+                    <BrandTile size="1.95rem" still />
                     <div className="ai-sent" role="status">
                       <p className="ai-sent__title">
                         <CheckCircle2 className="w-4 h-4" aria-hidden="true" /> Message sent
@@ -680,9 +820,7 @@ export const AssistantBot: React.FC<{ hidden?: boolean }> = ({ hidden = false })
                   </motion.div>
                 ) : (
                   <motion.div key={i} className="ai-row is-bot" initial={reduce ? false : { opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.25 }}>
-                    <span className="ai-row__mark" aria-hidden="true">
-                      <ARMark still />
-                    </span>
+                    <BrandTile size="1.95rem" still />
                     <div className={`ai-msg ai-msg--bot ${t.error ? 'is-error' : ''}`}>
                       {!t.text ? (
                         <span className="ai-thinking" aria-label="Thinking">
@@ -693,13 +831,18 @@ export const AssistantBot: React.FC<{ hidden?: boolean }> = ({ hidden = false })
                             <i />
                           </span>
                         </span>
+                      ) : i === streamingIndex ? (
+                        <Writing text={t.text} more={busy} onGrow={follow} onDone={written} />
                       ) : (
-                        <Rich text={t.text} streaming={i === streamingIndex} />
+                        <Rich text={t.text} />
                       )}
                       {t.text && !t.error && i !== streamingIndex && (
-                        <div className="ai-msg__acts">
-                          <CopyButton text={t.text} />
-                        </div>
+                        <>
+                          <Named text={t.text} onGo={goToProject} />
+                          <div className="ai-msg__acts">
+                            <CopyButton text={t.text} />
+                          </div>
+                        </>
                       )}
                     </div>
                   </motion.div>
@@ -707,29 +850,13 @@ export const AssistantBot: React.FC<{ hidden?: boolean }> = ({ hidden = false })
               )}
 
               {showRetry && (
-                <button type="button" className="ai-pill ai-pill--retry" onClick={() => ask(lastUser!.text)}>
-                  <RotateCcw className="w-3.5 h-3.5" /> Try again
-                </button>
+                <GlassButton size="sm" className="ai-retry" icon={<RotateCcw />} does="turn" onClick={() => ask(lastUser!.text)}>Try again</GlassButton>
               )}
 
               {offerMessage && (
-                <motion.button
-                  type="button"
-                  className="ai-cta ai-cta--inline"
-                  onClick={openForm}
-                  initial={reduce ? false : { opacity: 0, y: 6 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: 0.1 }}
-                >
-                  <span className="ai-cta__icon" aria-hidden="true">
-                    <Mail className="w-4 h-4" />
-                  </span>
-                  <span className="ai-cta__text">
-                    <span className="ai-cta__title">Message Ayush</span>
-                    <span className="ai-cta__sub">Name, email and message, straight to his inbox.</span>
-                  </span>
-                  <ArrowUpRight className="ai-cta__go w-4 h-4" aria-hidden="true" />
-                </motion.button>
+                <motion.div className="ai-offer" initial={reduce ? false : { opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }}>
+                  <GlassButton icon={<Mail />} onClick={openForm}>Message Ayush</GlassButton>
+                </motion.div>
               )}
 
               {answered && (
@@ -737,38 +864,29 @@ export const AssistantBot: React.FC<{ hidden?: boolean }> = ({ hidden = false })
                   <span className="ai-next__label">Ask next</span>
                   <div className="ai-next__row">
                     {followUps.map(({ q }) => (
-                      <button key={q} type="button" className="ai-pill" onClick={() => ask(q)}>
-                        {q}
-                      </button>
+                      <GlassButton key={q} size="sm" onClick={() => ask(q)}>{q}</GlassButton>
                     ))}
                     {!offerMessage && (
-                      <button type="button" className="ai-pill ai-pill--mail" onClick={openForm}>
-                        <Mail className="w-3.5 h-3.5" aria-hidden="true" /> Leave a message
-                      </button>
+                      <GlassButton size="sm" icon={<Mail />} onClick={openForm}>Leave a message</GlassButton>
                     )}
                   </div>
                 </motion.div>
               )}
 
-              {writing && (
-                <motion.div className="ai-row is-bot" initial={reduce ? false : { opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ type: 'spring', stiffness: 380, damping: 32 }}>
-                  <span className="ai-row__mark" aria-hidden="true">
-                    <ARMark still />
-                  </span>
-                  <MessageForm
-                    transcript={transcript}
-                    onCancel={() => {
-                      setWriting(false);
-                      inputRef.current?.focus({ preventScroll: true });
-                    }}
-                    onSent={(who) => {
-                      setWriting(false);
-                      setTurns((all) => [...all.filter((t) => !t.error), { role: 'model', text: 'Message sent', sent: who }]);
-                    }}
-                  />
-                </motion.div>
-              )}
             </div>
+
+            {writing && (
+              <motion.div className="ai-write" data-lenis-prevent initial={reduce ? false : { opacity: 0, x: 18 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.3, ease: EASE_OUT }}>
+                <MessageForm
+                  transcript={transcript}
+                  onCancel={showChat}
+                  onSent={(who) => {
+                    setWriting(false);
+                    setTurns((all) => [...all.filter((turn) => !turn.error), { role: 'model', text: 'Message sent', sent: who }]);
+                  }}
+                />
+              </motion.div>
+            )}
 
             {!writing && (
             <form
@@ -784,8 +902,7 @@ export const AssistantBot: React.FC<{ hidden?: boolean }> = ({ hidden = false })
                 rows={1}
                 value={draft}
                 maxLength={MAX_CHARS}
-                placeholder="Ask anything about Ayush…"
-                data-tip="Enter to send, Shift+Enter for a new line"
+                placeholder={turns.length ? 'Ask a follow-up…' : 'Ask anything about Ayush…'}
                 aria-label="Your question"
                 aria-describedby="ai-compose-hint"
                 onChange={(e) => setDraft(e.target.value)}
@@ -796,15 +913,12 @@ export const AssistantBot: React.FC<{ hidden?: boolean }> = ({ hidden = false })
                   }
                 }}
               />
-              {draft.length > MAX_CHARS - 150 && (
-                <span className="ai-compose__count">
-                  {draft.length}/{MAX_CHARS}
+              <div className="ai-compose__bar">
+                <span id="ai-compose-hint" className="ai-compose__hint">
+                  {draft.length > MAX_CHARS - 150 ? `${draft.length} of ${MAX_CHARS}` : <span><kbd>Enter</kbd> to send, <kbd>Shift</kbd> + <kbd>Enter</kbd> for a new line</span>}
                 </span>
-              )}
-              <span id="ai-compose-hint" className="sr-only">Enter to send, Shift+Enter for a new line</span>
-              <button type="submit" className="ai-compose__send" disabled={busy || !draft.trim()} aria-label="Send" data-tip="Send (Enter)">
-                <ArrowUp className="w-4 h-4" strokeWidth={2.5} />
-              </button>
+                <SendButton state={busy ? 'busy' : draft.trim() ? 'ready' : 'empty'} onStop={stop} />
+              </div>
             </form>
             )}
             <p className="ai-foot">

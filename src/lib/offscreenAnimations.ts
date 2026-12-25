@@ -1,4 +1,5 @@
 import { cancelFrame, frame } from 'framer-motion';
+import { pace } from '@/lib/pace';
 
 // Looping animations (creepy-eye blinks, pings, wave bars, the avatar ring...)
 // cost a style pass per element every frame, on the screen or not. Loops far
@@ -10,6 +11,9 @@ import { cancelFrame, frame } from 'framer-motion';
 // screen, and the loops of one element pause and play together. A loop kept
 // in step with real time (the clock's second hand) is marked data-realtime
 // and left running.
+//
+// On the slowest computers (lib/pace.ts) the page's loops end altogether, and
+// each thing rests the way it does for those who ask for less motion.
 //
 // The distance comes from an IntersectionObserver, never from reading boxes:
 // a box read inside an off-screen section (content-visibility: auto) makes
@@ -63,6 +67,10 @@ export function startOffscreenAnimations(): () => void {
       if (effect.getTiming().iterations !== Infinity) continue;
       const target = effect.target;
       if (target.closest('[data-realtime]')) continue;
+      if (pace().level === 2 && target.closest('main, header, footer, .ai-dock')) {
+        animation.cancel();
+        continue;
+      }
       const list = found.get(target);
       if (list) list.push(animation);
       else found.set(target, [animation]);

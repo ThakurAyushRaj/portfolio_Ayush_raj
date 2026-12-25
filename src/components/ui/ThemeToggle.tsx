@@ -1,149 +1,83 @@
 /*
- * Theme switch: a small sky. Day (light theme) is a red sun with turning rays
- * in a warm dawn sky with two drifting clouds; night (dark theme) slides the
- * sun across while a shadow passes over it and leaves a red crescent in a
- * graphite sky where four-point stars come out and twinkle. The sun, rays,
- * crescent, stars and clouds are the same shapes the theme-change waves use
- * (lib/themeTransition.ts), so the switch and the page change read as one.
- * Layout after 21st's "Sky Toggle" (ravikatiyar162). Styles: index.css,
- * "Theme switch (sky)". The whole switch is drawn in em, so `size` scales it.
+ * Theme switch: a small window on to a hill by the sea, set in the same glass
+ * tile as the header's other buttons. By day a red sun stands over it; pressed,
+ * the sun goes down on the right, the sky burns out, and the moon comes up from
+ * the left while the stars come out and the lighthouse lights its lamp.
+ *
+ * The theme change plays the same sky over the whole page
+ * (lib/themeTransition.ts): the sun leaves this window for it and the moon
+ * comes back into it, so meanwhile the window stands without one
+ * (html.sky-over). Shapes: lib/sky.ts. Styles: index.css, "Theme switch".
  */
 import React, { useEffect, useId, useRef, useState } from 'react';
-import { isThemeSwitching, PRESS_CLEAR_EVENT, SWITCH_DONE_EVENT } from '@/lib/themeTransition';
+import { CLOUD, DAY, MOON, NIGHT, RAYS, STAR, SUN_RADIUS, TO_DAY, TO_NIGHT, VIEW } from '@/lib/sky';
 
 interface ThemeToggleProps {
   isDark: boolean;
   onToggle: (isDark: boolean) => void;
-  /** Base font size; the switch is 10.4em by 5.4em. */
-  size?: string;
   className?: string;
 }
 
-const STAR = 'M12 0c1 7 5 11 12 12-7 1-11 5-12 12-1-7-5-11-12-12 7-1 11-5 12-12z';
-const CLOUD = 'M18 38h32a12 12 0 0 0 1-24A17 17 0 0 0 19 12 13 13 0 0 0 18 38z';
-
-// Stars sit left of where the moon lands. x, y and size in em; the delay
-// staggers their arrival, the period and offset keep their twinkles apart.
+// Clear of the moon's place. x, y and size in the window's units.
 const STARS = [
-  { x: 1.3, y: 1.0, s: 1.1, d: 0.12, t: 2.6, o: 0 },
-  { x: 3.1, y: 2.8, s: 0.75, d: 0.22, t: 3.4, o: 0.7 },
-  { x: 4.3, y: 0.95, s: 0.6, d: 0.3, t: 2.2, o: 1.3 },
-  { x: 1.9, y: 3.6, s: 0.55, d: 0.36, t: 3.0, o: 0.4, red: true },
-  { x: 4.5, y: 3.4, s: 0.7, d: 0.42, t: 2.8, o: 1.8 },
+  { x: 9, y: 7, s: 6 },
+  { x: 21, y: 15, s: 4.2 },
+  { x: 31, y: 5, s: 3.6 },
+  { x: 14, y: 21, s: 3, red: true },
+  { x: 69, y: 6, s: 4 },
 ];
 
-const RAYS = Array.from({ length: 8 }, (_, i) => {
-  const a = (i * Math.PI) / 4;
-  const [c, s] = [Math.cos(a), Math.sin(a)];
-  return { x1: c * 7.6, y1: s * 7.6, x2: c * 10.4, y2: s * 10.4 };
-});
-
-export const ThemeToggle: React.FC<ThemeToggleProps> = ({ isDark, onToggle, size = '6px', className = '' }) => {
-  const uid = useId().replace(/:/g, '');
-  // What the sky shows. The switch itself follows the theme at once, but the
-  // theme waves draw a big sun or moon right over the switch, so the sky waits
-  // until that has faded (or the waves are over) and then plays in view.
-  const [night, setNight] = useState(isDark);
+export const ThemeToggle: React.FC<ThemeToggleProps> = ({ isDark, onToggle, className = '' }) => {
+  const id = useId().replace(/:/g, '');
+  // The wheel goes on in the same direction with every change.
+  const [turn, setTurn] = useState(isDark ? NIGHT : DAY);
+  const shown = useRef(isDark);
   useEffect(() => {
-    if (night === isDark) return;
-    if (!isThemeSwitching()) {
-      setNight(isDark);
-      return;
-    }
-    const show = () => setNight(isDark);
-    document.addEventListener(PRESS_CLEAR_EVENT, show);
-    document.addEventListener(SWITCH_DONE_EVENT, show);
-    return () => {
-      document.removeEventListener(PRESS_CLEAR_EVENT, show);
-      document.removeEventListener(SWITCH_DONE_EVENT, show);
-    };
-  }, [isDark, night]);
-
-  // Counts the sky's flips, so the knob's stretch replays on each one but not
-  // on load. Two animation names take turns, which restarts it without
-  // remounting the SVG (that would cut the sun-to-moon transitions short).
-  const [moves, setMoves] = useState(0);
-  const shown = useRef(night);
-  useEffect(() => {
-    if (shown.current === night) return;
-    shown.current = night;
-    setMoves((n) => n + 1);
-  }, [night]);
+    if (shown.current === isDark) return;
+    shown.current = isDark;
+    setTurn((now) => now + (isDark ? TO_NIGHT : TO_DAY));
+  }, [isDark]);
 
   return (
-    <label
-      className={`tt ${className}`}
-      style={{ '--toggle-size': size } as React.CSSProperties}
-      data-tip={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
-    >
-      <input
-        className="tt__input"
-        type="checkbox"
-        role="switch"
-        aria-label="Dark mode"
-        checked={isDark}
-        onChange={(e) => onToggle(e.target.checked)}
-      />
-      <span className={`tt__track${night ? ' is-night' : ''}`} aria-hidden="true">
-        <span className="tt__night" />
-        {STARS.map((st, i) => (
-          <span
-            key={i}
-            className={`tt__star${st.red ? ' tt__star--red' : ''}`}
-            style={
-              {
-                left: `${st.x}em`,
-                top: `${st.y}em`,
-                width: `${st.s}em`,
-                height: `${st.s}em`,
-                '--d': `${st.d}s`,
-                '--t': `${st.t}s`,
-                '--o': `${st.o}s`,
-              } as React.CSSProperties
-            }
-          >
-            <svg viewBox="0 0 24 24">
-              <path d={STAR} />
+    <label className={`Btn tt ${className}`} data-tip={isDark ? 'Switch to light mode' : 'Switch to dark mode'}>
+      <input className="tt__input" type="checkbox" role="switch" aria-label="Dark mode" checked={isDark} onChange={(e) => onToggle(e.target.checked)} />
+      <span className="BG" aria-hidden="true" />
+      <span className={`tt__window${isDark ? ' is-night' : ''}`} aria-hidden="true">
+        <svg viewBox={`0 0 ${VIEW.w} ${VIEW.h}`} preserveAspectRatio="xMidYMid slice">
+          <defs>
+            <linearGradient id={`${id}d`} x2="0" y2="1"><stop stopColor="#fdf6f1" /><stop offset="0.8" stopColor="#f3c6b5" /></linearGradient>
+            <linearGradient id={`${id}g`} x2="0" y2="1"><stop stopColor="#5a1c14" /><stop offset="0.5" stopColor="#cf452c" /><stop offset="0.85" stopColor="#f6b596" /></linearGradient>
+            <linearGradient id={`${id}n`} x2="0" y2="1"><stop stopColor="#090909" /><stop offset="0.55" stopColor="#191919" /><stop offset="0.9" stopColor="#4a1a12" /></linearGradient>
+            <linearGradient id={`${id}b`} x1="1" x2="0"><stop stopColor="#ffd9bd" stopOpacity="0.9" /><stop offset="1" stopColor="#ffd9bd" stopOpacity="0" /></linearGradient>
+            <radialGradient id={`${id}s`} cx="36%" cy="32%" r="72%"><stop stopColor="#e4573f" /><stop offset="0.58" stopColor="#bf2e1b" /><stop offset="1" stopColor="#8c1f11" /></radialGradient>
+          </defs>
+          <rect width="76" height="43" fill={`url(#${id}d)`} />
+          <rect className="tt__glow" width="76" height="43" fill={`url(#${id}g)`} />
+          <rect className="tt__dark" width="76" height="43" fill={`url(#${id}n)`} />
+          {STARS.map(({ x, y, s, red }, i) => (
+            <svg key={i} x={x - s / 2} y={y - s / 2} width={s} height={s} viewBox="0 0 24 24" overflow="visible">
+              <path className="tt__star" d={STAR} fill={red ? '#e0563f' : '#f1efec'} style={{ '--i': i } as React.CSSProperties} />
             </svg>
-          </span>
-        ))}
-        <span className="tt__cloud tt__cloud--a">
-          <svg viewBox="0 0 64 40">
-            <path d={CLOUD} />
-          </svg>
-        </span>
-        <span className="tt__cloud tt__cloud--b">
-          <svg viewBox="0 0 64 40">
-            <path d={CLOUD} />
-          </svg>
-        </span>
-        <span className="tt__knob">
-          <span className={`tt__body${moves ? (moves % 2 ? ' is-moving-a' : ' is-moving-b') : ''}`}>
-            <svg className="tt__orb" viewBox="-12 -12 24 24">
-              <defs>
-                <radialGradient id={`${uid}-g`} cx="36%" cy="32%" r="72%">
-                  <stop offset="0" stopColor="#e4573f" />
-                  <stop offset="0.58" stopColor="#bf2e1b" />
-                  <stop offset="1" stopColor="#8c1f11" />
-                </radialGradient>
-                <mask id={`${uid}-m`} maskUnits="userSpaceOnUse" x="-12" y="-12" width="24" height="24">
-                  <rect x="-12" y="-12" width="24" height="24" fill="#fff" />
-                  <circle className="tt__shade" r="6.9" fill="#000" />
-                </mask>
-              </defs>
-              <g className="tt__rays">
-                <g className="tt__spin">
-                  {RAYS.map((r, i) => (
-                    <line key={i} {...r} />
-                  ))}
-                </g>
+          ))}
+          <g className="tt__lean">
+            <g className="tt__wheel" style={{ transform: `rotate(${turn}deg)` }}>
+              <g transform={`translate(${VIEW.x} ${VIEW.y - VIEW.r}) rotate(${-DAY})`}>
+                <path className="tt__rays" d={RAYS} />
+                <circle r={SUN_RADIUS} fill={`url(#${id}s)`} />
               </g>
-              <g mask={`url(#${uid}-m)`}>
-                <circle className="tt__disc" r="8.4" fill={`url(#${uid}-g)`} />
-              </g>
-            </svg>
-          </span>
-        </span>
+              <path transform={`translate(${VIEW.x} ${VIEW.y + VIEW.r}) rotate(${-NIGHT}) scale(0.86)`} d={MOON} fill="#e2452f" />
+            </g>
+          </g>
+          <svg x="35" y="16" width="17" height="10.6" viewBox="0 0 64 40" overflow="visible"><path className="tt__cloud" d={CLOUD} /></svg>
+          <svg x="4" y="5" width="11" height="6.9" viewBox="0 0 64 40" overflow="visible"><path className="tt__cloud tt__cloud--b" d={CLOUD} /></svg>
+          <path className="tt__far" d="M0 43V33c9-5 16-5 25-1s17 4 26-1 17-5 25-2v14z" />
+          <path className="tt__beam" d="M66.5 19.9L14 6V33Z" fill={`url(#${id}b)`} />
+          <path className="tt__near" d="M0 43v-4c12-4 22-3 33-.500s21-.5 27-3.500 11-2 16 1v7z" />
+          <g className="tt__tower">
+            <path d="M63.700 35.500l.9-13.500h3.800l.9 13.500z" /><path className="tt__band" d="M64.300 27.200h4.400l.2 3.200h-4.800z" />
+            <path className="tt__lamp" d="M65 18.400h3v3h-3z" /><path className="tt__cap" d="M64 22.200v-.9h5v.9zM64.300 18.500l2.200-2.700 2.200 2.700z" />
+          </g>
+        </svg>
       </span>
     </label>
   );

@@ -1,19 +1,55 @@
-import React, { useRef } from 'react';
+import React, { useId, useRef } from 'react';
 import { SectionHeader } from '@/components/ui/SectionHeader';
+import { SubjectArt, type Subject } from '@/components/ui/SubjectArt';
 import { motion, useInView, useReducedMotion } from 'framer-motion';
-import { riseItem } from '@/lib/motionVariants';
-import { SpotlightCard } from '@/components/ui/SpotlightCard';
+import { gridStagger, riseItemGpu, calm } from '@/lib/motionVariants';
+import { useLit } from '@/lib/lit';
 import { GraduationCap, MapPin, CheckCircle2, Check } from 'lucide-react';
 
-interface EducationItem {
-  degree: string;
-  institution: string;
-  period: string;
-  location: string;
-  details?: string;
-  highlight?: boolean;
-  score?: string;
-}
+/**
+ * Education as paper: the degree is a sheet in a double frame with a seal
+ * that is stamped on as it comes into view. The two school years beside it are
+ * the same paper in small, each with the seal of its class. What was studied is
+ * drawn in pen on squared paper, on all three (ui/SubjectArt.tsx). Styles:
+ * "Education" in index.css. The seal is after 21st "Rubber stamp" (xevrion) and
+ * the badge of "Card Stack" (MotionUI Kit).
+ */
+
+type Subjects = [name: string, art: Subject][];
+
+const DEGREE = {
+  title: 'Bachelor of Technology (B.Tech), Computer Science',
+  school: 'IIMT College of Engineering',
+  years: [2021, 2022, 2023, 2024, 2025],
+  place: 'Greater Noida, Uttar Pradesh, India',
+  courses: [
+    ['Data Structures & Algorithms', 'tree'],
+    ['Database Management Systems', 'database'],
+    ['Operating Systems', 'schedule'],
+    ['Computer Networks', 'network'],
+    ['Object-Oriented Programming', 'classes'],
+    ['Full Stack Web Architecture', 'layers'],
+  ] as Subjects,
+};
+
+const SCHOOL: { grade: string; stage: string; board: string; year: number; place: string; subjects: Subjects }[] = [
+  {
+    grade: 'XII',
+    stage: 'Senior Secondary, Science',
+    board: 'Bihar School Examination Board (BSEB)',
+    year: 2021,
+    place: 'Patna, Bihar, India',
+    subjects: [['Mathematics', 'curve'], ['Physics', 'atom'], ['Chemistry', 'flask'], ['Computer Applications', 'code']],
+  },
+  {
+    grade: 'X',
+    stage: 'Secondary Education',
+    board: 'Central Board of Secondary Education (CBSE)',
+    year: 2019,
+    place: 'New Delhi, India',
+    subjects: [['Science', 'sprout'], ['Mathematics', 'angle'], ['Computer Science fundamentals', 'prompt']],
+  },
+];
 
 // The degree's years on one line (after 21st "Product Timeline" /
 // "Milestone Timeline"): the track runs exactly between the first and last
@@ -22,64 +58,29 @@ interface EducationItem {
 // study; the last marker is the graduation, with a check.
 const FILL_S = 1.8;
 const YearTrack: React.FC<{ years: number[] }> = ({ years }) => {
-  const reduce = useReducedMotion();
   const ref = useRef<HTMLDivElement>(null);
   const inView = useInView(ref, { once: true, amount: 0.6 });
   const n = years.length;
   const edge = `${50 / n}%`; // centre of the first and last column
-  const at = (i: number) => (reduce ? 0 : 0.2 + (FILL_S * i) / (n - 1));
+  const at = (i: number) => ({ '--at': `${(0.2 + (FILL_S * i) / (n - 1)).toFixed(2)}s` }) as React.CSSProperties;
   return (
-    <div ref={ref} className="edu-track" style={{ '--edge': edge } as React.CSSProperties}>
+    <div ref={ref} className="edu-track" data-on={inView || undefined} style={{ '--edge': edge, '--fill': `${FILL_S}s` } as React.CSSProperties}>
       <span className="sr-only">{`${years[0]} to ${years[n - 1]}`}</span>
       <div className="edu-track__line" aria-hidden="true">
-        <motion.span
-          className="edu-track__fill"
-          initial={{ scaleX: 0 }}
-          animate={{ scaleX: inView ? 1 : 0 }}
-          transition={{ duration: reduce ? 0 : FILL_S, ease: [0.45, 0, 0.25, 1], delay: reduce ? 0 : 0.2 }}
-        />
-        {!reduce && (
-          <motion.span
-            className="edu-track__head"
-            initial={{ left: '0%', opacity: 0 }}
-            animate={inView ? { left: '100%', opacity: [0, 1, 1, 0] } : {}}
-            transition={{ duration: FILL_S, ease: [0.45, 0, 0.25, 1], delay: 0.2, opacity: { duration: FILL_S + 0.3, times: [0, 0.1, 0.85, 1], delay: 0.2 } }}
-          />
-        )}
+        <span className="edu-track__fill" />
+        <span className="edu-track__head" />
       </div>
       <ol className="edu-track__years" style={{ gridTemplateColumns: `repeat(${n}, 1fr)` }} aria-hidden="true">
         {years.map((y, i) => {
           const last = i === n - 1;
           return (
             <li key={y} className="edu-track__year">
-              {i > 0 && (
-                <motion.span
-                  className="edu-track__span"
-                  initial={{ opacity: 0, y: 4 }}
-                  animate={inView ? { opacity: 1, y: 0 } : {}}
-                  transition={{ duration: 0.4, delay: at(i - 0.5) }}
-                >
-                  Year {i}
-                </motion.span>
-              )}
-              <motion.span
-                className={`edu-track__node ${last ? 'is-last' : ''}`}
-                initial={false}
-                animate={inView ? 'on' : 'off'}
-                variants={{
-                  off: { scale: 1 },
-                  on: { scale: [1, 1.35, 1], transition: { duration: 0.45, delay: at(i) } },
-                }}
-              >
-                <motion.span
-                  className="edu-track__node-fill"
-                  initial={{ scale: 0 }}
-                  animate={{ scale: inView ? 1 : 0 }}
-                  transition={{ type: 'spring', stiffness: 420, damping: 20, delay: at(i) }}
-                >
+              {i > 0 && <span className="edu-track__span" style={at(i - 0.5)}>Year {i}</span>}
+              <span className={`edu-track__node ${last ? 'is-last' : ''}`} style={at(i)}>
+                <span className="edu-track__node-fill">
                   {last && <Check className="w-3 h-3" strokeWidth={3} />}
-                </motion.span>
-              </motion.span>
+                </span>
+              </span>
               <span className={`edu-track__label ${last ? 'is-last' : ''}`}>{y}</span>
               {(i === 0 || last) && (
                 <span className="edu-track__note">{i === 0 ? 'Started' : 'Graduated'}</span>
@@ -92,119 +93,98 @@ const YearTrack: React.FC<{ years: number[] }> = ({ years }) => {
   );
 };
 
-export const Education: React.FC = () => {
-  const educationList: EducationItem[] = [
-    {
-      degree: 'Bachelor of Technology (B.Tech), Computer Science',
-      institution: 'IIMT College of Engineering',
-      period: '2021 – 2025',
-      location: 'Greater Noida, Uttar Pradesh, India',
-      details: 'Core engineering coursework in Data Structures & Algorithms, Database Management Systems, Operating Systems, Computer Networks, Object-Oriented Programming, and Full Stack Web Architecture.',
-      highlight: true
-    },
-    {
-      degree: 'Class XII (Senior Secondary — Science)',
-      institution: 'Bihar School Examination Board (BSEB)',
-      period: '2021',
-      location: 'Patna, Bihar, India',
-      details: 'Specialization in Mathematics, Physics, Chemistry, and Computer Applications with foundational problem-solving principles.',
-      highlight: false
-    },
-    {
-      degree: 'Class X (Secondary Education)',
-      institution: 'Central Board of Secondary Education (CBSE)',
-      period: '2019',
-      location: 'New Delhi, India',
-      details: 'Comprehensive foundational curriculum in Science, Mathematics, and Computer Science fundamentals.',
-      highlight: false
-    }
-  ];
+// The edge of the seal: a circle with 28 soft teeth.
+const TEETH = Array.from({ length: 28 * 8 }, (_, i) => {
+  const angle = (i / (28 * 8)) * Math.PI * 2;
+  const r = 56 + 2.6 * Math.cos(angle * 28);
+  return `${(60 + r * Math.cos(angle)).toFixed(2)} ${(60 + r * Math.sin(angle)).toFixed(2)}`;
+}).join('L');
 
+const Seal: React.FC<{ words: string; children: React.ReactNode }> = ({ words, children }) => {
+  const ring = `ed-seal-${useId().replace(/:/g, '')}`;
+  return (
+    <div className="ed-seal" aria-hidden="true">
+      <svg viewBox="0 0 120 120">
+        <path className="ed-seal__edge" d={`M${TEETH}Z`} />
+        <circle className="ed-seal__ring" cx="60" cy="60" r="49" />
+        <circle className="ed-seal__ring" cx="60" cy="60" r="31" />
+      </svg>
+      {/* The lettering turns, so it is a drawing (and a layer) of its own. */}
+      <svg className="ed-seal__words" viewBox="0 0 120 120">
+        <defs><path id={ring} d="M60 60m-37 0a37 37 0 1 1 74 0a37 37 0 1 1 -74 0" /></defs>
+        <text><textPath href={`#${ring}`} textLength="230">{words}</textPath></text>
+      </svg>
+      <span className="ed-seal__mark">{children}</span>
+    </div>
+  );
+};
+
+const Corners: React.FC = () => <span className="ed-corners" aria-hidden="true"><i /><i /><i /><i /></span>;
+
+const Foot: React.FC<{ place: string }> = ({ place }) => (
+  <p className="ed-foot">
+    <span><MapPin aria-hidden="true" />{place}</span>
+    <span><CheckCircle2 aria-hidden="true" />Completed &amp; Verified</span>
+  </p>
+);
+
+export const Education: React.FC = () => {
+  const reduce = useReducedMotion();
+  const rise = reduce ? calm(riseItemGpu) : riseItemGpu;
+  const lift = useLit();
   return (
     <section id="education" className="py-12 md:py-16 border-t border-fam-line relative">
-
       <div className="space-y-8 md:space-y-10">
         {/* Section Header */}
-        <SectionHeader index="04" label="B.Tech, Computer Science" icon={<GraduationCap />} lead="Where I" accent="Studied">
+        <SectionHeader index="04" label="B.Tech, Computer Science" icon={<GraduationCap />} lead="Where I" accent="Studied" ask="What did Ayush study?">
           My engineering degree, and the school years before it.
         </SectionHeader>
 
-        {/* Bento: the degree large, school years stacked beside it */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 lg:grid-rows-2 gap-5">
-          {educationList.map((edu, idx) => {
-            const lead = idx === 0;
-            const years = edu.period.match(/\d{4}/g)?.map(Number) ?? [];
-            const span = years.length === 2 ? Array.from({ length: years[1] - years[0] + 1 }, (_, i) => years[0] + i) : [];
-            return (
-              <SpotlightCard
-                key={idx}
-                as="article"
-                tilt={lead ? 2 : 3}
-                className={lead ? 'lg:col-span-2 lg:row-span-2' : ''}
-              >
-                <motion.div
-                  className={`relative flex flex-col h-full overflow-hidden rounded-[inherit] ${lead ? 'p-7 md:p-10 gap-7' : 'p-6 md:p-7 gap-4'}`}
-                  initial="hidden"
-                  whileInView="show"
-                  viewport={{ once: true, amount: 0.12 }}
-                  variants={{ hidden: {}, show: { transition: { staggerChildren: 0.08, delayChildren: 0.1 + idx * 0.08 } } }}
-                >
-                  <span
-                    className={`spot-numeral absolute -right-2 select-none ${lead ? '-bottom-6 text-[9rem] md:text-[12rem]' : '-top-4 text-[6rem]'}`}
-                    aria-hidden="true"
-                  >
-                    {years[years.length - 1] ?? ''}
-                  </span>
+        <motion.div className="ed" variants={gridStagger} initial="hidden" whileInView="show" viewport={{ once: true, amount: 0.15 }}>
+          {/* The degree */}
+          <motion.article className="ed-degree" data-stop variants={rise} {...lift}>
+            <Corners />
+            <span className="spot-numeral" aria-hidden="true">{DEGREE.years[DEGREE.years.length - 1]}</span>
+            <div className="ed-head">
+              <p className="ed-kicker"><b>Degree</b>{`${DEGREE.years[0]} – ${DEGREE.years[DEGREE.years.length - 1]}`}</p>
+              <Seal words="B.TECH · COMPUTER SCIENCE · 2021–2025 · "><GraduationCap /></Seal>
+              <h3>{DEGREE.title}</h3>
+              <p className="ed-school">{DEGREE.school}</p>
+            </div>
 
-                  <motion.div variants={riseItem} className="relative flex items-center justify-between gap-3">
-                    <span className={`spot-chip ${edu.highlight ? '!text-fam-accent !border-fam-accent/40' : ''}`}>
-                      {lead ? 'Degree' : 'Secondary'}
-                    </span>
-                    <span className="font-mono text-[11px] uppercase tracking-[0.16em] text-fam-muted tabular-nums">{edu.period}</span>
-                  </motion.div>
+            <div>
+              <h4 className="ed-label">Coursework</h4>
+              <ol className="ed-desk ed-desk--degree">
+                {DEGREE.courses.map(([name, art], i) => (
+                  <li key={name}><b aria-hidden="true">{String(i + 1).padStart(2, '0')}</b><SubjectArt of={art} /><span>{name}</span></li>
+                ))}
+              </ol>
+            </div>
 
-                  <motion.div variants={riseItem} className="relative space-y-2">
-                    <h3
-                      className={`font-display leading-[1.08] tracking-[-0.025em] text-fam-text ${lead ? 'text-[2rem] md:text-[2.8rem] max-w-xl' : 'text-[1.45rem]'}`}
-                    >
-                      {edu.degree}
-                    </h3>
-                    <p className={`font-display italic text-fam-accent ${lead ? 'text-xl' : 'text-base'}`}>{edu.institution}</p>
-                  </motion.div>
+            <YearTrack years={DEGREE.years} />
+            <Foot place={DEGREE.place} />
+          </motion.article>
 
-                  {edu.details && (
-                    <motion.p
-                      variants={riseItem}
-                      className={`relative text-fam-muted leading-relaxed ${lead ? 'max-w-xl' : 'text-sm'}`}
-                    >
-                      {edu.details}
-                    </motion.p>
-                  )}
-
-                  {lead && span.length > 1 && (
-                    <motion.div variants={riseItem} className="relative max-w-xl">
-                      <YearTrack years={span} />
-                    </motion.div>
-                  )}
-
-                  <motion.div
-                    variants={riseItem}
-                    className="relative mt-auto pt-4 border-t border-fam-line flex flex-wrap items-center justify-between gap-x-4 gap-y-2 font-mono text-[11px]"
-                  >
-                    <span className="flex items-center gap-1.5 text-fam-muted">
-                      <MapPin className="w-3.5 h-3.5 shrink-0" />
-                      {edu.location}
-                    </span>
-                    <span className="flex items-center gap-1.5 text-fam-text">
-                      <CheckCircle2 className="w-3.5 h-3.5 shrink-0 text-fam-accent" />
-                      Completed &amp; Verified
-                    </span>
-                  </motion.div>
-                </motion.div>
-              </SpotlightCard>
-            );
-          })}
-        </div>
+          {/* School */}
+          <div className="ed-cards">
+            {SCHOOL.map((school) => (
+              <motion.article key={school.grade} className="ed-card" variants={rise} {...lift}>
+                <Corners />
+                <div className="ed-card__head">
+                  <h3 className="ed-kicker"><b>Class {school.grade}</b></h3>
+                  <p className="ed-card__stage">{school.stage}</p>
+                  <p className="ed-school">{school.board}</p>
+                </div>
+                <Seal words={`COMPLETED · VERIFIED · ${school.year} · `}><b>{school.grade}</b></Seal>
+                <ul className="ed-desk" style={{ '--n': school.subjects.length } as React.CSSProperties}>
+                  {school.subjects.map(([name, art]) => <li key={name}><SubjectArt of={art} />{name}</li>)}
+                </ul>
+                <p className="ed-card__place"><MapPin aria-hidden="true" />{school.place}<span className="sr-only">. Completed and verified</span></p>
+                <p className="spot-numeral">{school.year}</p>
+              </motion.article>
+            ))}
+          </div>
+        </motion.div>
       </div>
     </section>
   );
