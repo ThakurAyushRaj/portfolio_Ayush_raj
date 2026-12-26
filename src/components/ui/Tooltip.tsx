@@ -4,7 +4,7 @@ import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 
 // One tooltip for the whole site, in place of the browser's title box. Any
 // element with data-tip="…" gets it: on hover after a short delay (at once
-// when moving from one tipped element to the next), or on keyboard focus.
+// when moving from one tipped element to the next), or when Tab reaches it.
 // Touch never shows it, and typing in a field never does either. The look is
 // per theme (.tip in index.css). It is visual only: every tipped control
 // already has an accessible name, so the tooltip is hidden from screen readers.
@@ -31,6 +31,8 @@ export const TooltipLayer: React.FC = () => {
   const tipRef = useRef<HTMLDivElement>(null);
   const target = useRef<HTMLElement | null>(null);
   const suppressed = useRef<HTMLElement | null>(null);
+  // Focus that a dialog sets by itself, while it still moves in, shows none.
+  const tabbed = useRef(false);
   const timer = useRef<number>();
   const watcher = useRef<MutationObserver>();
 
@@ -77,13 +79,14 @@ export const TooltipLayer: React.FC = () => {
     // A click hides it, and it stays hidden until the pointer leaves that element.
     const onDown = (e: PointerEvent) => {
       suppressed.current = tipped(e.target);
+      tabbed.current = false;
       hide();
     };
     const onFocusIn = (e: FocusEvent) => {
       const el = tipped(e.target);
       const node = e.target as HTMLElement;
       if (!el || node.matches(FIELD)) return;
-      if (!node.matches(':focus-visible')) return;
+      if (!tabbed.current || !node.matches(':focus-visible')) return;
       window.clearTimeout(timer.current);
       show(el);
     };
@@ -91,7 +94,10 @@ export const TooltipLayer: React.FC = () => {
       if (tipped(e.target) === target.current) hide();
     };
     // Any key hides it, as the browser's own does. Tab shows the next one on focus.
-    const onKey = () => hide();
+    const onKey = (e: KeyboardEvent) => {
+      tabbed.current = e.key === 'Tab';
+      hide();
+    };
 
     document.addEventListener('pointerover', onOver);
     document.addEventListener('pointerout', onOut);

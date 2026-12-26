@@ -154,6 +154,12 @@ const NAMED = PROJECTS.map((project) => ({
   name: new RegExp(`\\b${project.title.replace(/\s*\(.*\)$/, '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'i'),
 }));
 
+/** Questions about the parts of the project a question was about. */
+const partsOf = (question = '') => {
+  const project = NAMED.filter(({ name }) => name.test(question)).sort((a, b) => b.project.title.length - a.project.title.length)[0]?.project;
+  return (project?.areas ?? []).map(({ name }) => ({ label: `More on ${name}`, q: `Tell me more about "${name}" in the ${project!.title} project. How does it work?` }));
+};
+
 /** The projects an answer names, each a way to its card on the page. */
 const Named: React.FC<{ text: string; onGo: (id: string) => void }> = ({ text, onGo }) => {
   const named = NAMED.filter(({ name }) => name.test(text)).slice(0, 4);
@@ -625,7 +631,10 @@ export const AssistantBot: React.FC<{ hidden?: boolean }> = ({ hidden = false })
   const showRetry = !busy && last?.error && lastUser;
   const asked = new Set(turns.filter((t) => t.role === 'user').map((t) => t.text));
   const answered = settled && !writing && last?.role === 'model' && !last.error && !last.sent && Boolean(last.text);
-  const followUps = answered ? SUGGESTIONS.filter((s) => !asked.has(s.q)).slice(0, 3) : [];
+  // After an answer about a project: its parts first, then a general question.
+  const deeper = answered ? partsOf(lastUser?.text).filter((s) => !asked.has(s.q)).slice(0, 3) : [];
+  const general = answered ? SUGGESTIONS.filter((s) => !asked.has(s.q)).map(({ q }) => ({ q, label: q })) : [];
+  const followUps = [...deeper, ...general.slice(0, deeper.length ? 1 : 3)];
   // The question about the section on screen comes first.
   const here = SECTION_ASK[section];
   const starters = [...SUGGESTIONS].sort((a, b) => Number(b.q === here.question) - Number(a.q === here.question)).slice(0, 5);
@@ -863,8 +872,8 @@ export const AssistantBot: React.FC<{ hidden?: boolean }> = ({ hidden = false })
                 <motion.div className="ai-next" initial={reduce ? false : { opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.15 }}>
                   <span className="ai-next__label">Ask next</span>
                   <div className="ai-next__row">
-                    {followUps.map(({ q }) => (
-                      <GlassButton key={q} size="sm" onClick={() => ask(q)}>{q}</GlassButton>
+                    {followUps.map(({ q, label }) => (
+                      <GlassButton key={q} size="sm" onClick={() => ask(q)}>{label}</GlassButton>
                     ))}
                     {!offerMessage && (
                       <GlassButton size="sm" icon={<Mail />} onClick={openForm}>Leave a message</GlassButton>

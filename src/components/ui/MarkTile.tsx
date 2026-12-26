@@ -6,7 +6,7 @@ import { tint } from '@/lib/toolTone';
 
 /**
  * The tools and products that the first section names, as small tiles with
- * their marks, at the end of the line that names them. Most are there twice:
+ * their marks, beside his share of a product or in the row of tools. Most are there twice:
  * before that they stand on the loading screen, where they come out of the lens
  * one after another; when it opens, each flies to its own place (SplashScreen).
  * All sizes in it are in em, so that it looks the same at both ends of the way.

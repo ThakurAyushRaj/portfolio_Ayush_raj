@@ -1,11 +1,21 @@
 // The projects shown in "Things I've Built" (components/Projects.tsx).
 
-export type ProjectCategory = 'aNquest Media' | 'Full Stack' | 'Automation' | 'Mobile App' | 'Frontend';
+export type ProjectCategory = 'aNquest Media' | 'Automation' | 'Mobile App' | 'Frontend';
 
 /** One step of how a project works: its scene acts it out (ui/ProjectScene.tsx). */
 export interface FlowStep {
   title: string;
   detail: string;
+}
+
+/** One part of a project. `icon` names its mark in ui/ProjectAreas.tsx. */
+export interface ProjectArea {
+  name: string;
+  icon: string;
+  /** What it does, for someone who has never seen it. */
+  what: string;
+  /** Details that `what` leaves out, a few words each. */
+  points?: string[];
 }
 
 export interface ProjectCaseStudy {
@@ -19,10 +29,15 @@ export interface ProjectCaseStudy {
   problem: string;
   solution: string;
   tags: string[];
+  /** On the card. */
   features: string[];
+  /** In the dialog: badges at the top, and each explained further down. */
+  areas: ProjectArea[];
   metrics: { label: string; value: string }[];
   /** 3 or 4 steps; the scene for this id must know as many. */
   flow: FlowStep[];
+  /** Which part of it is my work, in a few words (never a percentage), and then what exactly. */
+  share: string;
   contribution: string;
   github: string;
   cloneUrl?: string;
@@ -41,29 +56,79 @@ export const PROJECTS: ProjectCaseStudy[] = [
     subtitle: 'Hospital & Clinic Management Platform',
     company: 'aNquest Media',
     isProduction: true,
-    description: 'Hospital and clinic management platform with modules for patients, appointments, prescriptions, scheduling, departments, staff management, inventory management, billing, spot billing and direct medicine billing.',
+    description: 'One platform for a hospital or clinic, from the patient\'s appointment to the bill. Every spot, a place where a doctor practises, has its own staff and stock: a prescription suggests what is in stock there, and its bill takes it off the count. WhatsApp keeps patients informed, and a super admin looks after plans, permissions and the global medicine list.',
     problem: 'A hospital or clinic runs patients, appointments, prescriptions, staff, stock and billing at once, and keeping them in separate tools makes the day hard to manage.',
-    solution: 'Build full-stack features for the EMR with React.js, TypeScript and Node.js, with Supabase (PostgreSQL) as the database, so every module works from one platform.',
-    tags: ['React.js', 'TypeScript', 'Node.js', 'Supabase', 'PostgreSQL', 'Healthcare'],
+    solution: 'Every module works from one platform: React.js and TypeScript in front, Node.js behind it, and Supabase (PostgreSQL) for the data. Stock is kept for each spot, so a prescription, its bill and a return all change the right inventory. The Meta WhatsApp Business API is built in, for the login OTP and for messages to patients.',
+    tags: ['React.js', 'TypeScript', 'Node.js', 'Supabase', 'PostgreSQL', 'Meta WhatsApp Business API'],
     metrics: [
-      { label: 'Domain', value: 'Healthcare' },
+      { label: 'Covers', value: '9 areas' },
       { label: 'Frontend', value: 'React.js + TS' },
       { label: 'Backend', value: 'Node.js' },
       { label: 'Database', value: 'Supabase' }
     ],
     features: [
-      'Patients, appointments, prescriptions and scheduling',
-      'Departments and staff management',
-      'Inventory management',
-      'Billing, spot billing and direct medicine billing'
+      'Patients, appointments and prescriptions, to print or share by link',
+      'Medicines suggested from the spot\'s own stock, with the batch',
+      'Handwritten prescriptions on a canvas',
+      'Inventory that follows every bill and return',
+      'A public page for each doctor, with booking and verified reviews',
+      'WhatsApp for appointments, prescriptions and a doctor\'s leave'
+    ],
+    areas: [
+      {
+        name: 'Patients & appointments', icon: 'patients',
+        what: 'Every patient has a record with all appointments and prescriptions. When an appointment is made or changed, the patient gets the time and a link on WhatsApp.',
+        points: ['Forms with different fields for each doctor', 'Print, or share by public link']
+      },
+      {
+        name: 'Prescriptions', icon: 'prescriptions',
+        what: 'The app picks the spot from the time of the prescription and suggests medicines that are in stock there. What is not in stock comes from the global list, and it says so.',
+        points: ['Batch shown with the suggestion', 'Medicine details fill in by themselves', 'Handwritten prescriptions on a canvas', 'Print or share by link, with the bills']
+      },
+      {
+        name: 'Doctors', icon: 'doctors',
+        what: 'Doctors set up their own spots, the places where they practise, and their own schedule. Each has a public page where patients book, and WhatsApp tells both sides.',
+        points: ['On leave: all patients get the dates', 'Reviews from verified numbers, one each']
+      },
+      {
+        name: 'Staff & departments', icon: 'staff',
+        what: 'Everyone who works there is created and managed in one place: doctors, compounders, pharmacists and pathology.',
+        points: ['Departments of doctors and compounders', 'Staff chosen for each spot', 'Accounts switched on and off']
+      },
+      {
+        name: 'Inventory', icon: 'inventory',
+        what: 'Every admin and every spot has a separate stock of medicines. A bill takes them off the count, and a return puts them back.',
+        points: ['Upload, edit and delete one by one or in bulk', 'Purchases, suppliers, payments and returns', 'Low-stock warnings at a level the admin sets']
+      },
+      {
+        name: 'Billing', icon: 'billing',
+        what: 'Bills are made for a prescription and for its medicines, or directly, without a prescription.',
+        points: ['Every patient\'s bills, payments and returns']
+      },
+      {
+        name: 'WhatsApp control', icon: 'whatsapp',
+        what: 'Each admin decides which message goes out, when, to whom and with which template. New templates and credits are requested from the super admin, who approves or rejects them.',
+        points: ['OTPs at login, for a new password, before a review', 'Usage, with all its details']
+      },
+      {
+        name: 'Super admin', icon: 'admin',
+        what: 'The level above all admins: it manages the users, their permissions and their plans, and uploads the global medicine list that everyone gets suggestions from.',
+        points: ['Subscription plans: on a demo or paying', 'A plan page adapted to each admin', 'Login OTP switched on or off']
+      },
+      {
+        name: 'Support & sessions', icon: 'support',
+        what: 'When something goes wrong, users raise a ticket. Admins also manage the sessions, their own and those of their users.',
+        points: ['A timeline for every user', 'Permissions set user by user']
+      }
     ],
     flow: [
-      { title: 'Appointments', detail: 'Patients, their appointments and the schedule on one platform.' },
-      { title: 'Prescriptions', detail: 'Prescriptions are handled on the same platform.' },
-      { title: 'Staff and inventory', detail: 'Departments, staff management and inventory management.' },
-      { title: 'Billing', detail: 'Billing, spot billing and direct medicine billing.' }
+      { title: 'A patient books', detail: 'On the doctor\'s public page. WhatsApp sends the time and the link.' },
+      { title: 'Medicines are suggested', detail: 'From the spot\'s own stock with the batch, or else from the global list.' },
+      { title: 'The bill moves the stock', detail: 'What is billed comes off that spot\'s inventory, and a return goes back on.' },
+      { title: 'WhatsApp tells the patient', detail: 'Appointments, prescriptions and the days a doctor is on leave.' }
     ],
-    contribution: 'Build full-stack features for the EMR (healthcare) product using React.js, TypeScript and Node.js, with Supabase (PostgreSQL) as the database, at aNquest Media.',
+    share: 'Patients, stock and billing',
+    contribution: 'Built its modules: patients and prescriptions, inventory, billing, staff, the super admin, the login OTP and the messages on WhatsApp.',
     github: 'https://github.com/ThakurAyushRaj',
     category: 'aNquest Media'
   },
@@ -72,32 +137,81 @@ export const PROJECTS: ProjectCaseStudy[] = [
     featured: true,
     indexNum: '02',
     title: 'HRMS',
-    subtitle: 'End-to-End Human Resource Management System',
+    subtitle: 'Complete HR Platform, from Hiring to Offboarding',
     company: 'aNquest Media',
     isProduction: true,
-    description: 'End-to-end HR platform: attendance with biometric integration, employee, leave, appraisal, document, notice and feedback management; job postings, candidate page and hiring; onboarding/offboarding, departments, schedules and assignment rules.',
+    description: 'One HR platform for the whole employee lifecycle. Attendance comes in from biometric devices and is worked out from each employee\'s shift, and approved leave goes into it. Recruitment runs from the career page through the interview rounds to onboarding, and appraisals are suggested from performance and attendance.',
     problem: 'HR work spans attendance, leave, appraisals, documents and hiring, and running it across disconnected manual processes is slow and error-prone.',
-    solution: 'Develop the HRMS end to end with React.js, Node.js, Express.js and MongoDB, bringing the whole employee lifecycle into one product.',
-    tags: ['React.js', 'JavaScript', 'Node.js', 'Express.js', 'MongoDB', 'HRMS'],
+    solution: 'One product for all of it, with React.js in front, Node.js and Express.js behind, and MongoDB for the data. Each organisation has its own biometric devices, and generated GET and POST APIs connect the recruitment to the career page of its website.',
+    tags: ['React.js', 'JavaScript', 'Node.js', 'Express.js', 'MongoDB'],
     metrics: [
-      { label: 'Domain', value: 'Human Resources' },
+      { label: 'Covers', value: '9 areas' },
       { label: 'Frontend', value: 'React.js' },
       { label: 'Backend', value: 'Node.js + Express' },
       { label: 'Database', value: 'MongoDB' }
     ],
     features: [
-      'Attendance with biometric integration',
-      'Employee, leave, appraisal, document, notice and feedback management',
-      'Job postings, candidate page and hiring',
-      'Onboarding/offboarding, departments, schedules and assignment rules'
+      'Biometric attendance: late, on time, early and total hours by shift',
+      'Leave that goes into the attendance once it is approved',
+      'Recruitment connected to a career page through generated APIs',
+      'As many interview rounds as needed, with reviews and marks',
+      'Onboarding with a checklist, from a hired candidate or from scratch',
+      'Appraisals suggested from performance and attendance'
+    ],
+    areas: [
+      {
+        name: 'Dashboard & employees', icon: 'dashboard',
+        what: 'Each person sees the dashboard that their permissions allow. Active employees are in one tab, inactive and suspended ones in another.',
+        points: ['Inactive can be activated again, suspended cannot']
+      },
+      {
+        name: 'Attendance & schedules', icon: 'attendance',
+        what: 'Attendance comes from the biometric device or is entered by hand, and a badge says which. The shift decides who is on time, late or early, and the hours are added up.',
+        points: ['Any number of schedules, with shifts and days off', 'Every employee is counted by their own schedule', 'Biometric devices set up for every organisation']
+      },
+      {
+        name: 'Leave', icon: 'leave',
+        what: 'An application is approved or rejected, and approved leave goes into the attendance by itself.',
+        points: ['Leave balance of each employee', 'New types of leave when needed']
+      },
+      {
+        name: 'Departments & documents', icon: 'departments',
+        what: 'There can be any number of departments, each with its own employees. The documents of an employee are uploaded with a description, to open again later.'
+      },
+      {
+        name: 'Onboarding & offboarding', icon: 'onboarding',
+        what: 'A checklist says what to collect from each new employee. It works for someone already created in the CRM and for someone completely new.',
+        points: ['From the CRM: details, employee ID, checklist', 'New: details, checklist, then a password', 'Offboarding suspends the account']
+      },
+      {
+        name: 'Recruitment', icon: 'recruitment',
+        what: 'A user connects the career page of their own website through generated GET and POST APIs, and the candidates arrive in the HRMS.',
+        points: ['Job openings with a choice of form fields', 'Candidates can be entered by hand too', 'Shortlist, hold, reject and more', 'Assigned to one HR, or in round robin']
+      },
+      {
+        name: 'Interviews & hiring', icon: 'interviews',
+        what: 'The rounds are planned at shortlisting: how many, when, and who takes them. Reviews and marks are saved at every round, and a hired candidate is onboarded from there.',
+        points: ['Rounds that are required or can be skipped', 'The final CTC completes the hiring', 'Shared details are already filled in']
+      },
+      {
+        name: 'Performance & appraisal', icon: 'performance',
+        what: 'Tasks are kept with their deadline and the day they were completed. From performance and attendance the app suggests an appraisal, which can be changed.',
+        points: ['Promotion and salary hike applied by themselves', 'A history of who got what, and how much']
+      },
+      {
+        name: 'Notices & feedback', icon: 'notices',
+        what: 'Notices go to all users, with a start, an end and a priority. Employees give feedback with their profile or anonymously.',
+        points: ['Birthday notices with several photos']
+      }
     ],
     flow: [
-      { title: 'Biometric attendance', detail: 'Attendance comes in through the biometric integration.' },
-      { title: 'Leave and appraisals', detail: 'Employee, leave, appraisal, document, notice and feedback management.' },
-      { title: 'Hiring', detail: 'Job postings, a candidate page and hiring.' },
-      { title: 'Onboarding to offboarding', detail: 'Onboarding, offboarding, departments, schedules and assignment rules.' }
+      { title: 'Attendance comes in', detail: 'From the biometric device. Late, on time and total hours follow from the shift.' },
+      { title: 'Leave is approved', detail: 'It goes into the attendance by itself.' },
+      { title: 'Interviews, round by round', detail: 'The review and the marks of every round are saved.' },
+      { title: 'Hired, then onboarded', detail: 'Known details fill in by themselves, and a checklist covers the rest.' }
     ],
-    contribution: 'Develop the HRMS (Human Resource Management System) end to end with React.js, Node.js, Express.js and MongoDB at aNquest Media.',
+    share: 'Interface, API and database',
+    contribution: 'Built the complete product independently: attendance, leave, recruitment, onboarding, appraisals and the dashboard over all of it.',
     github: 'https://github.com/ThakurAyushRaj',
     category: 'aNquest Media'
   },
@@ -105,12 +219,12 @@ export const PROJECTS: ProjectCaseStudy[] = [
     id: 'crm-real-estate',
     indexNum: '03',
     title: 'CRM (Real Estate)',
-    subtitle: 'Lead Management for Real Estate',
+    subtitle: 'Leads and Follow-ups for Real Estate',
     company: 'aNquest Media',
     isProduction: true,
-    description: 'Lead-management platform for real estate, built with React.js, TypeScript, Node.js and Supabase; I built the REST APIs and the Supabase schema.',
+    description: 'Helps real-estate teams track and follow up on leads in one place. Each lead is saved and assigned to a user, an AI agent calls the new ones by itself, agents call straight from the browser, and WhatsApp sends the follow-ups. Permissions decide which features each user gets.',
     problem: 'Real-estate teams handle many incoming leads, and tracking them by hand leads to missed follow-ups.',
-    solution: 'Built the REST APIs and Supabase schema behind the lead-management platform, and integrated calling and WhatsApp automation into it.',
+    solution: 'REST APIs on a Supabase (PostgreSQL) schema, under an interface of reusable components. Permissions set the features and the profile of each user. AI calling, agent calling on Vobiz and WhatsApp follow-ups are integrated, and the AI agent writes the lead\'s description and changes its status.',
     tags: ['React.js', 'TypeScript', 'Node.js', 'Supabase', 'PostgreSQL', 'REST APIs'],
     metrics: [
       { label: 'Domain', value: 'Real Estate' },
@@ -119,18 +233,46 @@ export const PROJECTS: ProjectCaseStudy[] = [
       { label: 'Database', value: 'Supabase' }
     ],
     features: [
-      'Lead management for real-estate teams',
-      'REST APIs and Supabase (PostgreSQL) schema',
-      'Calling and WhatsApp automation integrated into the CRM',
-      'AI voice calling for CRM leads'
+      'Every lead\'s data saved, and the lead assigned to a user',
+      'Permissions that decide which features each user gets',
+      'An AI agent that calls new leads, writes their description and changes their status',
+      'Calls from the browser and bridge calls on Vobiz',
+      'WhatsApp follow-ups built in',
+      'REST APIs, a Supabase (PostgreSQL) schema and reusable UI components'
+    ],
+    areas: [
+      {
+        name: 'Leads', icon: 'leads',
+        what: 'A lead is a possible customer. Each one is saved with its data and assigned to a user, who follows it up.',
+        points: ['Tracked and followed up in one place']
+      },
+      {
+        name: 'Users & permissions', icon: 'permissions',
+        what: 'Permissions decide which features a user gets, and the profile of each user is set up to match.'
+      },
+      {
+        name: 'AI calling', icon: 'agent',
+        what: 'An AI agent calls every new lead and asks for the details. From the answers it writes the description and changes the status.',
+        points: ['Follows up by itself']
+      },
+      {
+        name: 'Calls & WhatsApp', icon: 'calls',
+        what: 'Agents call a lead straight from the browser, or through a bridge: their own phone rings first, then the lead\'s.',
+        points: ['Automatic WhatsApp follow-ups']
+      },
+      {
+        name: 'Interface & APIs', icon: 'interface',
+        what: 'The interface uses components that can be used again. Behind it are the REST APIs of the CRM and its Supabase (PostgreSQL) schema.'
+      }
     ],
     flow: [
-      { title: 'A lead comes in', detail: 'Real-estate leads are managed in one place.' },
-      { title: 'Call from the CRM', detail: 'Calling is built in, with AI voice calling for CRM leads.' },
-      { title: 'Follow up on WhatsApp', detail: 'WhatsApp automation is integrated into the CRM.' },
-      { title: 'Saved through REST APIs', detail: 'REST APIs on a Supabase (PostgreSQL) schema.' }
+      { title: 'A lead is saved and assigned', detail: 'Its data goes into the CRM, and the lead to a user.' },
+      { title: 'It is called', detail: 'By the AI agent on its own, or by an agent from the browser.' },
+      { title: 'Follow up on WhatsApp', detail: 'Follow-up messages go out from the CRM.' },
+      { title: 'Notes and status saved', detail: 'REST APIs write them to Supabase (PostgreSQL).' }
     ],
-    contribution: 'Build full-stack features for the CRM (real estate) using React.js, TypeScript and Node.js with Supabase; built the REST APIs and Supabase schema at aNquest Media.',
+    share: 'UI, APIs and AI calling',
+    contribution: 'Worked on the interface, built the REST APIs, the Supabase schema and the permissions, had leads saved and assigned to users, and integrated AI calling, agent calling and WhatsApp follow-ups.',
     github: 'https://github.com/ThakurAyushRaj',
     category: 'aNquest Media'
   },
@@ -138,31 +280,61 @@ export const PROJECTS: ProjectCaseStudy[] = [
     id: 'whatsapp-automation',
     indexNum: '04',
     title: 'WhatsApp Automation',
-    subtitle: 'EMR Notifications & CRM Lead Follow-ups',
+    subtitle: 'OTPs, Appointments & Lead Follow-ups',
     company: 'aNquest Media',
     isProduction: true,
-    description: 'Automated WhatsApp messages in the EMR for doctors and patients on prescriptions, appointments and holidays, plus lead follow-ups in the CRM, on the Meta WhatsApp Business API.',
-    problem: 'Sending prescription, appointment and holiday updates and chasing leads by hand is slow and easy to miss.',
-    solution: 'Integrated the Meta WhatsApp Business API so the EMR and CRM send these messages automatically.',
-    tags: ['Meta WhatsApp Business API', 'Node.js', 'Webhooks', 'EMR', 'CRM'],
+    description: 'WhatsApp messages that send themselves, through Meta\'s API. In the EMR, an appointment that is booked or changed, a prescription and a doctor\'s leave each send their own message, and OTPs protect the login, a new password and the reviews. In the CRM, leads get their follow-ups. Every message uses a template approved by Meta.',
+    problem: 'Telling patients about appointments, prescriptions and a doctor\'s leave, and chasing leads, is slow by hand and easy to miss.',
+    solution: 'The message templates were taken through Meta\'s approval, then the Meta WhatsApp Business API was connected to what happens in the EMR: an appointment made or changed, a prescription, a leave, a login. The message goes out in the same way whether the appointment comes from the EMR, the doctor\'s portfolio page or the app.',
+    tags: ['Meta WhatsApp Business API', 'Node.js', 'Webhooks'],
     metrics: [
-      { label: 'Channel', value: 'WhatsApp' },
-      { label: 'API', value: 'Meta Business' },
-      { label: 'EMR', value: 'Doctors + Patients' },
-      { label: 'CRM', value: 'Lead Follow-ups' }
+      { label: 'API', value: 'Meta WhatsApp' },
+      { label: 'Templates', value: 'Meta-approved' },
+      { label: 'EMR', value: 'OTPs + updates' },
+      { label: 'CRM', value: 'Lead follow-ups' }
     ],
     features: [
-      'Prescription messages for doctors and patients in the EMR',
-      'Appointment and holiday notifications',
-      'Automated lead follow-ups in the CRM',
-      'Built on the Meta WhatsApp Business API'
+      'Appointment booked or changed: the message goes out by itself',
+      'Booked on the doctor\'s portfolio page or in the app: patient and doctor are both told',
+      'Prescriptions with their link, and a doctor\'s leave with its dates',
+      'OTPs at login, for a new password and before a review',
+      'Message templates approved by Meta',
+      'Automatic lead follow-ups in the CRM'
+    ],
+    areas: [
+      {
+        name: 'Meta API & templates', icon: 'meta',
+        what: 'Each message starts as a template that Meta has to approve. The Meta WhatsApp Business API is built into the EMR, so messages go out by themselves.',
+        points: ['Follow-ups to leads from the CRM']
+      },
+      {
+        name: 'Appointments', icon: 'patients',
+        what: 'The patient gets a message when an appointment is made, and another when it is changed. When a patient books, the doctor gets one as well.',
+        points: ['Booked on the doctor\'s portfolio page', 'Booked in the app']
+      },
+      {
+        name: 'Prescriptions & leave', icon: 'prescriptions',
+        what: 'A prescription reaches the patient with its link. When a doctor takes leave, all patients hear from which day to which day.'
+      },
+      {
+        name: 'OTPs', icon: 'otp',
+        what: 'A one-time password goes out by itself wherever someone has to be verified.',
+        points: ['At login', 'When the password is changed', 'Before a review, to verify the patient\'s number']
+      },
+      {
+        name: 'Admin control', icon: 'control',
+        what: 'Each admin decides what goes out, when, to whom and with which template. New templates and credits are requested from the super admin, who approves or rejects them.',
+        points: ['Usage, with all its details']
+      }
     ],
     flow: [
-      { title: 'Prescription message', detail: 'The EMR messages doctors and patients about prescriptions.' },
-      { title: 'Appointment and holiday notices', detail: 'Appointment and holiday updates go out automatically.' },
+      { title: 'Meta approves the template', detail: 'Each message starts as a template that Meta has to approve.' },
+      { title: 'An OTP is sent', detail: 'At login, for a new password, and before a review.' },
+      { title: 'Patient and doctor are told', detail: 'A new booking goes to both. Changes, prescriptions and leave are sent as well.' },
       { title: 'Lead follow-up', detail: 'The CRM follows up with its leads the same way.' }
     ],
-    contribution: 'Integrated WhatsApp automation into the EMR and CRM on the Meta WhatsApp Business API at aNquest Media.',
+    share: 'Start to finish',
+    contribution: 'Handled all of it: the templates and their approval by Meta, the API in the EMR, the automatic messages to patients and doctors, the OTPs, and the lead follow-ups in the CRM.',
     github: 'https://github.com/ThakurAyushRaj',
     category: 'aNquest Media'
   },
@@ -171,31 +343,65 @@ export const PROJECTS: ProjectCaseStudy[] = [
     featured: true,
     indexNum: '05',
     title: 'AI Voice Calling Agent',
-    subtitle: 'OpenAI Brain, Sarvam AI Speech & LiveKit',
+    subtitle: 'Calls New Leads, Takes Notes and Follows Up',
     company: 'aNquest Media',
-    description: 'Real-time AI calling for CRM leads: Sarvam AI handles speech-to-text and text-to-speech, OpenAI acts as the brain that understands context and replies, and LiveKit streams audio in real time to cut latency for natural conversations.',
-    problem: 'A voice AI call only feels natural when replies come quickly. Every turn passes through speech-to-text, the language model and text-to-speech, and each hand-off adds delay the caller can hear.',
-    solution: 'Built the agent with Node.js and TypeScript: Sarvam AI for speech-to-text and text-to-speech, OpenAI as the conversational brain, and LiveKit streaming the audio in real time.',
-    tags: ['Node.js', 'TypeScript', 'OpenAI', 'Sarvam AI STT', 'Sarvam AI TTS', 'LiveKit'],
+    isProduction: true,
+    description: 'Runs live in the CRM. When a new lead comes in, the agent calls it by itself, talks in real time and asks for the details. From the answers it writes the lead\'s description, changes the status, and takes the follow-up as well. Its prompts, temperature and delay are tuned so that it answers quickly and keeps to the facts.',
+    problem: 'A voice AI call only feels natural when the replies come quickly, and it only helps when they are true. Every turn passes through speech-to-text, the language model and text-to-speech: each hand-off adds delay the caller can hear, and a model left to itself makes things up.',
+    solution: 'An agent in Node.js and TypeScript, with Plivo for the phone calls. OpenAI, Claude, Sarvam AI and LiveKit were all integrated and compared, and the best carried forward: OpenAI as the brain, Sarvam AI for speech-to-text and text-to-speech, LiveKit for the audio in real time. In the CRM the agent works through tool calls, with permissions for what it may do.',
+    tags: ['Node.js', 'TypeScript', 'OpenAI', 'Sarvam AI STT', 'Sarvam AI TTS', 'LiveKit', 'Plivo'],
     metrics: [
       { label: 'Brain', value: 'OpenAI' },
-      { label: 'Speech-to-Text', value: 'Sarvam AI' },
-      { label: 'Text-to-Speech', value: 'Sarvam AI' },
-      { label: 'Transport', value: 'LiveKit' }
+      { label: 'Speech', value: 'Sarvam AI' },
+      { label: 'Audio', value: 'LiveKit' },
+      { label: 'Phone line', value: 'Plivo' }
     ],
     features: [
-      'Real-time AI calling for CRM leads',
-      'OpenAI as the brain that understands context and replies',
-      'Sarvam AI speech-to-text and text-to-speech',
-      'LiveKit real-time audio streaming to cut latency'
+      'Calls every new lead automatically, and follows up',
+      'Asks for the details and writes the lead\'s description',
+      'Works in the CRM through its own tools and permissions',
+      'Prompts and temperature tuned against hallucination',
+      'Delay brought down, so that the talk feels natural',
+      'OpenAI, Claude, Sarvam AI and LiveKit compared, the best carried forward'
+    ],
+    areas: [
+      {
+        name: 'Calls to leads', icon: 'calls',
+        what: 'When a new lead comes in, the agent calls by itself, asks for the details and understands the answers.',
+        points: ['Follows up by itself']
+      },
+      {
+        name: 'Prompts & tuning', icon: 'prompts',
+        what: 'The prompts tell the agent how to talk to a lead. Tuning brought down hallucination, where an AI makes things up, and the delay before each answer.',
+        points: ['Temperature set to suit these calls']
+      },
+      {
+        name: 'Models compared', icon: 'models',
+        what: 'The APIs of OpenAI, Claude, Sarvam AI and LiveKit were all integrated and tried out, and the best carried forward.',
+        points: ['OpenAI for the replies', 'Sarvam AI for speech, LiveKit for audio']
+      },
+      {
+        name: 'Tools', icon: 'tools',
+        what: 'Tool calls let the agent act in the CRM while it talks, instead of only talking.',
+        points: ['Writes the lead\'s description and notes', 'Changes the lead\'s status', 'Makes the follow-up call']
+      },
+      {
+        name: 'Permissions', icon: 'permissions',
+        what: 'They set what the agent may do in the CRM, and were built together with the tool calls so that both work as one.'
+      },
+      {
+        name: 'Phone line', icon: 'line',
+        what: 'Plivo carries the phone call, and LiveKit streams the audio in real time, with low latency.'
+      }
     ],
     flow: [
-      { title: 'The lead speaks', detail: 'LiveKit streams the audio in real time.' },
-      { title: 'Speech becomes text', detail: 'Sarvam AI handles speech-to-text.' },
-      { title: 'OpenAI writes the reply', detail: 'As the brain, it understands the context and answers.' },
-      { title: 'The reply is spoken', detail: 'Sarvam AI turns it into speech and LiveKit streams it back.' }
+      { title: 'A new lead gets a call', detail: 'The agent dials it automatically from the CRM, on Plivo.' },
+      { title: 'It asks, the lead answers', detail: 'Sarvam AI hears and speaks, OpenAI thinks, LiveKit carries the audio.' },
+      { title: 'Tools do the work', detail: 'With its permissions, it writes the lead\'s description and changes the status.' },
+      { title: 'It follows up', detail: 'The agent makes the follow-up call as well.' }
     ],
-    contribution: 'Built an AI voice-calling agent (OpenAI + Sarvam AI + LiveKit) for CRM leads at aNquest Media.',
+    share: 'The agent and its tools',
+    contribution: 'Wrote the prompts, integrated and compared the APIs, brought hallucination and delay down, and built the tools and permissions that connect the agent to the CRM.',
     github: 'https://github.com/ThakurAyushRaj',
     category: 'aNquest Media'
   },
@@ -203,31 +409,51 @@ export const PROJECTS: ProjectCaseStudy[] = [
     id: 'slack-bot',
     indexNum: '06',
     title: 'Slack Attendance Bot',
-    subtitle: 'Entry/Exit Tracking & Google Sheets API Automation',
+    subtitle: 'Attendance by Command, Recorded in Google Sheets',
     isProduction: false,
-    description: 'A Slack bot that automates entry/exit tracking, working-hours calculation, and break management with daily summaries synced live to Google Sheets.',
-    problem: 'Manual employee clock-ins and spreadsheet updates caused administrative overhead, missing entries, and inaccurate payroll calculation.',
-    solution: 'Built a Node.js/Express bot integrated with Slack Webhooks and Google Sheets API via OAuth 2.0 to automate time tracking directly from team channels.',
-    tags: ['Node.js', 'Express', 'Google Sheets API', 'Slack API', 'Webhooks'],
+    description: 'Teammates type a command in Slack for entry, exit or a break. The bot reads it, replies in the channel, posts a summary at the end of the day, and keeps a month-wise record of every employee in Google Sheets.',
+    problem: 'Clocking in by hand and updating spreadsheets takes time, and entries go missing.',
+    solution: 'A Node.js and Express.js bot on the Slack API with commands of its own. It works out the hours and writes them to Google Sheets through the Sheets API, with OAuth 2.0.',
+    tags: ['Node.js', 'Express.js', 'Slack API', 'Google Sheets API', 'Webhooks'],
     metrics: [
-      { label: 'Platform', value: 'Slack' },
+      { label: 'Commands', value: 'Entry, exit, break' },
       { label: 'Backend', value: 'Node.js + Express' },
-      { label: 'Integration', value: 'Google Sheets API' },
-      { label: 'Sync', value: 'OAuth 2.0' }
+      { label: 'Records', value: 'Google Sheets' },
+      { label: 'Summary', value: 'Every day end' }
     ],
     features: [
-      'Automated entry/exit tracking and break time logging via Slack slash commands',
-      'Live synchronization of employee timestamps to Google Sheets spreadsheets',
-      'Automated daily and weekly hours calculation digests for managers',
-      'Edge case handling for timezones and missed checkout reminders'
+      'Custom commands for entry, exit and breaks',
+      'A reply in the Slack channel to every command',
+      'A summary posted at the end of the day',
+      'Month-wise records of every employee in Google Sheets',
+      'Working hours calculated from entry, exit and breaks'
+    ],
+    areas: [
+      {
+        name: 'Commands', icon: 'commands',
+        what: 'Teammates type a command in Slack for entry, exit or a break. The bot reads it and replies in the channel.'
+      },
+      {
+        name: 'Working hours', icon: 'hours',
+        what: 'The hours of the day are worked out from entry, exit and breaks.'
+      },
+      {
+        name: 'Day-end summary', icon: 'summary',
+        what: 'At the end of the day the bot posts a summary in Slack by itself.'
+      },
+      {
+        name: 'Google Sheets', icon: 'sheet',
+        what: 'Every employee has a month-wise record in Google Sheets, written through the Sheets API with OAuth 2.0.'
+      }
     ],
     flow: [
-      { title: 'Entry from Slack', detail: 'A slash command logs the entry time.' },
-      { title: 'Break is logged', detail: 'Break time is logged the same way.' },
-      { title: 'Exit from Slack', detail: 'Exit closes the day; a missed checkout gets a reminder.' },
-      { title: 'Hours in Google Sheets', detail: 'Hours are calculated and synced live, with digests for managers.' }
+      { title: 'Entry', detail: 'The bot reads the command and replies in the channel.' },
+      { title: 'Break', detail: 'A break is logged with a command too.' },
+      { title: 'Exit', detail: 'The exit command closes the day.' },
+      { title: 'Summary and monthly sheet', detail: 'A day-end summary in Slack, and a month-wise record in Google Sheets.' }
     ],
-    contribution: 'Built Slack bot logic, Google Sheets OAuth 2.0 sync engine, and hours calculation pipelines.',
+    share: 'The whole bot',
+    contribution: 'Built the bot, its commands and replies, the day-end summary, and the Google Sheets that hold each employee\'s month.',
     github: 'https://github.com/ThakurAyushRaj/SLACK-ATTENDANCE',
     cloneUrl: 'https://github.com/ThakurAyushRaj/SLACK-ATTENDANCE.git',
     category: 'Automation'
@@ -236,32 +462,51 @@ export const PROJECTS: ProjectCaseStudy[] = [
     id: 'in-app-calling-bridge',
     indexNum: '07',
     title: 'In-App & Bridge Calling',
-    subtitle: 'Direct & Number-Masked Calling on Vobiz',
+    subtitle: 'Direct & Number-Masked Calling in the CRM',
     company: 'aNquest Media',
     isProduction: true,
-    description: 'Lets agents call leads straight from the app, or through a masked bridge call that hides both phone numbers, using the Vobiz Voice API.',
-    problem: 'Agents needed to contact prospective leads instantly while preventing exposure of personal phone numbers to preserve customer privacy and corporate data security.',
-    solution: 'Built two voice engines: direct in-app WebRTC dialing and masked bridge calling where Vobiz calls the agent back and bridges to the lead so neither party sees the real phone number.',
-    tags: ['Vobiz Voice API', 'Node.js', 'Express.js', 'Webhooks', 'Telephony', 'REST APIs'],
+    description: 'Calling built into the CRM with the Vobiz API. An agent calls the lead straight from the browser, or through a bridge: Vobiz rings the agent\'s own phone first, then the lead\'s number, and shows neither side the other\'s.',
+    problem: 'Agents have to reach leads at once, from where they already work, without personal phone numbers being shown to either side.',
+    solution: 'The Vobiz Voice API is integrated into the CRM in two ways: a direct call over WebRTC, straight from the browser, and a bridge call, where Vobiz rings the agent\'s phone first and then the lead\'s number, so neither side sees the real one.',
+    tags: ['Vobiz Voice API', 'Node.js', 'Express.js', 'Webhooks', 'REST APIs'],
     metrics: [
       { label: 'Voice API', value: 'Vobiz' },
-      { label: 'Mode', value: 'Direct + Bridge' },
-      { label: 'Privacy', value: 'Number Masking' },
-      { label: 'Backend', value: 'Node.js + Express' }
+      { label: 'Mode', value: 'Browser + bridge' },
+      { label: 'Privacy', value: 'Number masking' },
+      { label: 'Works in', value: 'The CRM' }
     ],
     features: [
-      'In-app direct click-to-call straight to lead phone numbers via Vobiz API',
-      'Number-masked bridge calling with automated agent callback and call bridging',
-      'Zero phone number exposure for complete agent and client privacy protection',
-      'Real-time call status webhook listeners and automatic Call Detail Record (CDR) logging'
+      'Calls the lead straight from the browser, inside the CRM',
+      'Bridge calls: the agent\'s phone rings first, then the lead\'s',
+      'Neither side sees the other\'s real phone number',
+      'Call status through webhooks, and a Call Detail Record for each call'
+    ],
+    areas: [
+      {
+        name: 'Calls from the browser', icon: 'direct',
+        what: 'One click in the CRM calls the lead over WebRTC, without leaving the page.'
+      },
+      {
+        name: 'Bridge calls', icon: 'bridge',
+        what: 'Vobiz rings the agent\'s own phone first, then the lead\'s number, and joins the two.'
+      },
+      {
+        name: 'Number masking', icon: 'masking',
+        what: 'In a bridge call neither side sees the other\'s real phone number.'
+      },
+      {
+        name: 'Call records', icon: 'records',
+        what: 'Webhooks report the status of a call, and a Call Detail Record is saved for each one.'
+      }
     ],
     flow: [
-      { title: 'Direct call from the app', detail: 'One click dials the lead over WebRTC.' },
-      { title: 'Vobiz calls the agent back', detail: 'A bridge call rings the agent first.' },
-      { title: 'Then joins the lead', detail: 'Both sides talk, and neither sees the real phone number.' },
+      { title: 'Direct, from the browser', detail: 'One click in the CRM calls the lead over WebRTC.' },
+      { title: 'The agent\'s phone rings', detail: 'In a bridge call, Vobiz calls the agent first.' },
+      { title: 'Then the lead\'s number', detail: 'Vobiz joins both, and neither sees the real phone number.' },
       { title: 'The call is logged', detail: 'Status webhooks come in and a Call Detail Record is saved.' }
     ],
-    contribution: 'Designed and built in-app direct calling and number-masked bridge calling integrations on Vobiz Voice API at aNquest Media.',
+    share: 'Both kinds of call',
+    contribution: 'Integrated the Vobiz Voice API into the CRM: the direct calls from the browser and the number-masked bridge calls.',
     github: 'https://github.com/ThakurAyushRaj',
     category: 'aNquest Media'
   },
@@ -269,31 +514,50 @@ export const PROJECTS: ProjectCaseStudy[] = [
     id: 'calendar-todo-app',
     indexNum: '08',
     title: 'Google Calendar To-Do App',
-    subtitle: 'Mobile Task Manager with Calendar Synchronization',
+    subtitle: 'A Mobile To-Do List on Your Google Calendar',
     isProduction: false,
-    description: 'Mobile task manager built in React Native featuring bi-directional Google Calendar sync, automated reminder triggers, and real-time updates for productivity tracking.',
-    problem: 'Managing tasks across separate to-do lists and calendar apps led to missed deadlines and disjointed daily scheduling.',
-    solution: 'Created a React Native productivity app that synchronizes tasks and reminders directly with Google Calendar events in real-time.',
-    tags: ['React Native', 'TypeScript', 'Google Calendar API', 'Expo', 'Mobile UI'],
+    description: 'Connect a Google account, and the to-do app and the calendar work as one: events saved in the app go to Google Calendar, existing ones are fetched into the app, and push notifications remind you of them.',
+    problem: 'Keeping tasks in a to-do list and dates in a calendar means looking in two places, and things get missed.',
+    solution: 'A React Native app in TypeScript on the Google Calendar API. Users sign in with their Google account; the app then saves events, fetches existing ones and sends the reminders.',
+    tags: ['React Native', 'TypeScript', 'Google Calendar API', 'Expo'],
     metrics: [
-      { label: 'Sync', value: 'Google Calendar' },
-      { label: 'Updates', value: 'Real-Time' },
       { label: 'Platform', value: 'React Native' },
-      { label: 'Reminders', value: 'Scheduled' }
+      { label: 'Calendar', value: 'Google Calendar API' },
+      { label: 'Sync', value: 'Save + fetch' },
+      { label: 'Reminders', value: 'Push' }
     ],
     features: [
-      'Task manager with bi-directional Google Calendar synchronization',
-      'Automated task reminders, priority flags, and recurring schedules',
-      'Real-time status updates and productivity progress tracking',
-      'Clean, accessible mobile interface optimized for single-handed use'
+      'Connects to the user\'s Google account',
+      'Saves events to Google Calendar from the app',
+      'Fetches existing events into the app',
+      'Push notification reminders'
+    ],
+    areas: [
+      {
+        name: 'Google account', icon: 'signin',
+        what: 'Users sign in with their Google account, and the app asks for access to the calendar.'
+      },
+      {
+        name: 'Save events', icon: 'save',
+        what: 'What is added in the app goes to Google Calendar.'
+      },
+      {
+        name: 'Fetch events', icon: 'patients',
+        what: 'What is already in the calendar shows in the app.'
+      },
+      {
+        name: 'Reminders', icon: 'reminder',
+        what: 'A push notification comes before an event is due.'
+      }
     ],
     flow: [
-      { title: 'Add a task', detail: 'Tasks carry reminders, priority flags and recurring schedules.' },
-      { title: 'It lands in Google Calendar', detail: 'The task syncs to Google Calendar.' },
-      { title: 'Changes sync back', detail: 'Sync runs both ways: move the event and the task follows.' },
-      { title: 'The reminder fires', detail: 'Scheduled reminders, with progress updated in real time.' }
+      { title: 'Connect a Google account', detail: 'The app asks for access to the calendar.' },
+      { title: 'Save an event', detail: 'What is added in the app goes to Google Calendar.' },
+      { title: 'Fetch existing events', detail: 'What is already in the calendar shows in the app.' },
+      { title: 'Get a reminder', detail: 'A push notification comes before it is due.' }
     ],
-    contribution: 'Built the mobile user interface, Google Calendar API synchronization, and notification handlers.',
+    share: 'App, sync and reminders',
+    contribution: 'Built the mobile interface, the Google account connection, saving and fetching events with the Google Calendar API, and the push reminders.',
     github: 'https://github.com/ThakurAyushRaj/Google-Calender-Intregeted-To-Do-App-React-Native-',
     cloneUrl: 'https://github.com/ThakurAyushRaj/Google-Calender-Intregeted-To-Do-App-React-Native-.git',
     category: 'Mobile App'
@@ -302,30 +566,52 @@ export const PROJECTS: ProjectCaseStudy[] = [
     id: 'blog-website',
     indexNum: '09',
     title: 'Blog Website',
-    subtitle: 'Blog with Framer Motion Page Transitions',
+    subtitle: 'Estate Journal, an Animated Site about CRMs',
     isProduction: false,
-    description: 'Animated blog website built with React, TypeScript, and Tailwind CSS with Framer Motion page transitions between posts.',
-    problem: 'Traditional technical blogs often feel static and visually uninspiring, with jarring page reloads and lack of micro-animations.',
-    solution: 'Built a blog with animated page transitions, markdown parsing, and high-contrast typography.',
-    tags: ['React', 'TypeScript', 'Tailwind CSS', 'Framer Motion', 'UI/UX'],
+    description: 'Estate Journal is an animated website about CRM software for real estate. It has articles, guides, and a directory of 20 CRMs with a page for each. Pictures trail behind the pointer, the menu opens in bubbles, and a line draws itself as you scroll.',
+    problem: 'A real-estate team has many CRMs to choose from, and reading up on them is dry work when every page is plain text.',
+    solution: 'A single-page app in React and TypeScript on React Router. GSAP moves the picture trail and the bubble menu, an SVG line follows the scroll, and Tailwind CSS sets the bold editorial type. The articles and the CRMs are typed data, so a new CRM is one more entry.',
+    tags: ['React', 'TypeScript', 'Tailwind CSS', 'GSAP', 'React Router', 'Vite'],
     metrics: [
-      { label: 'Language', value: 'TypeScript' },
-      { label: 'Motion', value: 'Framer Motion' },
-      { label: 'Styling', value: 'Tailwind CSS' },
-      { label: 'UX', value: 'Immersive' }
+      { label: 'Subject', value: 'Real-estate CRMs' },
+      { label: 'Directory', value: '20 CRMs' },
+      { label: 'Motion', value: 'GSAP' },
+      { label: 'Live on', value: 'Vercel' }
     ],
     features: [
-      'Smooth Framer Motion route transitions and micro-interactions',
-      'Responsive typography and clean code syntax highlighting',
-      'Optimized asset loading and dark/light ambient aesthetics',
-      'Structured category filtering and quick search indexing'
+      'A directory of 20 CRMs, with a search and a filter by category',
+      'A page for each CRM: features, pros and cons, pricing and use cases',
+      'A picture trail behind the pointer and a bubble menu, both in GSAP',
+      'A line that draws itself with the scroll',
+      'Buttons with eyes that follow the pointer',
+      'Articles, and guides on what a CRM is and what it brings'
+    ],
+    areas: [
+      {
+        name: 'CRM directory', icon: 'search',
+        what: '20 CRMs for real estate, with a search and a filter by category.'
+      },
+      {
+        name: 'CRM pages', icon: 'pages',
+        what: 'Each CRM has a page of its own: features, pros and cons, pricing and use cases.'
+      },
+      {
+        name: 'Articles & guides', icon: 'articles',
+        what: 'Articles, and guides on what a CRM is and what it brings.'
+      },
+      {
+        name: 'Motion', icon: 'motion',
+        what: 'Pictures trail behind the pointer and the menu opens in bubbles, both in GSAP. A line draws itself with the scroll.',
+        points: ['Buttons with eyes that follow the pointer']
+      }
     ],
     flow: [
-      { title: 'Browse by category', detail: 'Category filtering and quick search.' },
-      { title: 'A post opens', detail: 'Framer Motion animates the change of page.' },
-      { title: 'Read it, dark or light', detail: 'Responsive type and code syntax highlighting.' }
+      { title: 'The cover moves', detail: 'Pictures trail behind the pointer, with GSAP.' },
+      { title: 'Find a CRM', detail: 'Search the 20 CRMs, or filter them by category.' },
+      { title: 'Read its page', detail: 'Features, pros and cons, pricing and use cases.' }
     ],
-    contribution: 'Designed and built the full frontend blog experience with React, TypeScript, and Tailwind CSS.',
+    share: 'The whole frontend',
+    contribution: 'Designed and built the complete frontend with React, TypeScript and Tailwind CSS.',
     github: 'https://github.com/ThakurAyushRaj/Blog-Website',
     cloneUrl: 'https://github.com/ThakurAyushRaj/Blog-Website.git',
     liveUrl: 'https://blog-website-murex-sigma.vercel.app/',
@@ -335,31 +621,53 @@ export const PROJECTS: ProjectCaseStudy[] = [
     id: 'attendance-tracker-app',
     indexNum: '10',
     title: 'Attendance Tracker App',
-    subtitle: 'Cross-Platform React Native Mobile App with FCM',
+    subtitle: 'Check In, Check Out & the Month in Numbers',
     isProduction: false,
-    description: 'Cross-platform mobile attendance application featuring Google OAuth sign-in, Firebase Cloud Messaging (FCM) alerts, admin dashboard, and attendance reporting.',
-    problem: 'Remote and field employees needed an easy, secure mobile app to log daily check-ins with reliable push notification reminders.',
-    solution: 'Developed a React Native mobile application powered by Firebase Auth, Cloud Firestore, and FCM push notifications with admin reporting.',
-    tags: ['React Native', 'TypeScript', 'Firebase Auth', 'FCM Push', 'Firestore'],
+    description: 'A mobile app for your own attendance. Sign in with Google, check in, and a timer runs until you check out. Every day goes into the history, and the month is added up in days, hours and the salary earned so far.',
+    problem: 'When nobody writes down the start and the end of a working day, it is hard to say later how many days and hours the month really had.',
+    solution: 'A React Native app on Expo, in TypeScript. The attendance is kept in Supabase, one record a day, and a small Node.js and Express backend sends the push notifications through Firebase Cloud Messaging.',
+    tags: ['React Native', 'Expo', 'TypeScript', 'Supabase', 'Express.js', 'FCM Push'],
     metrics: [
-      { label: 'Platforms', value: 'iOS + Android' },
-      { label: 'Auth', value: 'Google OAuth' },
-      { label: 'Data', value: 'Firebase' },
-      { label: 'Alerts', value: 'FCM Notifications' }
+      { label: 'Platform', value: 'React Native' },
+      { label: 'Sign-in', value: 'Google' },
+      { label: 'Data', value: 'Supabase' },
+      { label: 'Alerts', value: 'FCM push' }
     ],
     features: [
-      'Google OAuth 2.0 single sign-on authentication flow',
-      'Firebase Cloud Messaging (FCM) automated push notification alerts',
-      'Admin dashboard for employee attendance verification and logs',
-      'Comprehensive attendance reporting and leave request management'
+      'Google sign-in',
+      'Check in and check out once a day, with a timer in between',
+      'History of the month, with the hours of every day',
+      'Days present, absent and half, total hours and attendance rate',
+      'Salary earned so far, worked out from the days',
+      'A push notification after sign-in, sent by its own backend',
+      'Profile with a photo, light and dark theme'
+    ],
+    areas: [
+      {
+        name: 'Sign-in & push', icon: 'signin',
+        what: 'Users sign in with Google. An Express backend then sends a welcome notification through Firebase Cloud Messaging.'
+      },
+      {
+        name: 'Check in & out', icon: 'hours',
+        what: 'One check-in and one check-out a day, saved in Supabase, with a timer that runs in between.'
+      },
+      {
+        name: 'Month in numbers', icon: 'performance',
+        what: 'Days present, absent and half, total hours, attendance rate, and the salary earned so far.'
+      },
+      {
+        name: 'History & profile', icon: 'profile',
+        what: 'The history of the month has the hours of every day. The profile has a photo, and the app a light and a dark theme.'
+      }
     ],
     flow: [
-      { title: 'Sign in with Google', detail: 'Google OAuth 2.0 sign-in through Firebase Auth.' },
-      { title: 'A push reminder arrives', detail: 'Firebase Cloud Messaging sends the alert.' },
-      { title: 'Check in for the day', detail: 'The check-in is stored in Cloud Firestore.' },
-      { title: 'The admin sees it', detail: 'A dashboard for attendance, reports and leave requests.' }
+      { title: 'Sign in with Google', detail: 'A push notification says welcome, sent through Firebase Cloud Messaging.' },
+      { title: 'Check in', detail: 'The time is saved in Supabase and the timer starts.' },
+      { title: 'Check out', detail: 'The hours of the day go into the history.' },
+      { title: 'See the month', detail: 'Days present, total hours and the salary earned so far.' }
     ],
-    contribution: 'Developed the React Native mobile client, integrated Firebase auth/data stores, and configured FCM push delivery.',
+    share: 'App, backend and push',
+    contribution: 'Built the app, its data in Supabase, and the Express backend that sends the push notifications.',
     github: 'https://github.com/ThakurAyushRaj/Google-Auth_FCM-Notification_Admin-Pannel_Attendence-Tracker_App-React-Native-',
     cloneUrl: 'https://github.com/ThakurAyushRaj/Google-Auth_FCM-Notification_Admin-Pannel_Attendence-Tracker_App-React-Native-.git',
     category: 'Mobile App'
@@ -368,50 +676,79 @@ export const PROJECTS: ProjectCaseStudy[] = [
     id: 'erp-website',
     indexNum: '11',
     title: 'ERP Website System',
-    subtitle: 'Unified Finance, HR, Inventory & Sales Dashboard',
+    subtitle: 'Staff, Inventory, Orders & Reports in One Place',
     isProduction: false,
-    description: 'An Enterprise Resource Planning (ERP) web app that puts Finance, Human Resources, Inventory Control, and Sales in one place, replacing manual spreadsheets.',
-    problem: 'Companies struggled with fragmented data across multiple disconnected spreadsheets, leading to inventory discrepancies, duplicated entries, and delayed accounting reconciliations.',
-    solution: 'Built a unified React and TypeScript web platform with centralized state management, automated double-entry accounting, and multi-warehouse tracking.',
-    tags: ['React', 'TypeScript', 'Tailwind CSS', 'ERP Architecture'],
+    description: 'An ERP web app that shows the work of a company in one place. The dashboard has revenue, orders, active staff and low stock; behind it are pages for employees, inventory, sales orders and reports. The whole workspace comes in 12 colour themes.',
+    problem: 'When staff, stock and sales sit in separate spreadsheets, nobody sees the whole picture.',
+    solution: 'One React and TypeScript app on React Router, with typed data for employees, stock and orders. The pages share the same records, kept in the browser, so an order shows up on the dashboard and in the reports as well. It is a frontend, without a server.',
+    tags: ['React', 'TypeScript', 'Tailwind CSS', 'React Router', 'Vite'],
     metrics: [
-      { label: 'Modules', value: 'Finance • HR • Sales' },
-      { label: 'Language', value: 'TypeScript' },
-      { label: 'Frontend', value: 'React' },
-      { label: 'Styling', value: 'Tailwind CSS' }
+      { label: 'Pages', value: '5 modules' },
+      { label: 'Themes', value: '12 colours' },
+      { label: 'Frontend', value: 'React + TS' },
+      { label: 'Live on', value: 'Vercel' }
     ],
     features: [
-      'Unified ERP platform replacing manual spreadsheet-based workflows',
-      'Multi-department modules: Finance, HR, Inventory Control, and Sales Management',
-      'Automated invoice calculation and financial summary reconciliations',
-      'Responsive, modern dashboard interface built with Tailwind CSS'
+      'Dashboard with revenue, orders, active staff and low-stock alerts',
+      'Employees: add, search by name, role or department, switch on and off',
+      'Inventory with stock, reorder level and value of every SKU',
+      'Orders that go from Pending to Paid to Shipped',
+      'Sales reports by month, exported as CSV',
+      '12 colour themes for the whole workspace'
+    ],
+    areas: [
+      {
+        name: 'Dashboard', icon: 'dashboard',
+        what: 'Revenue, orders, active staff and low-stock alerts on one page.'
+      },
+      {
+        name: 'Employees', icon: 'staff',
+        what: 'Add people, search them by name, role or department, and switch them on or off.'
+      },
+      {
+        name: 'Inventory', icon: 'inventory',
+        what: 'Stock, reorder level and value of every SKU, with low-stock alerts.'
+      },
+      {
+        name: 'Orders', icon: 'orders',
+        what: 'Each order goes from Pending to Paid to Shipped.'
+      },
+      {
+        name: 'Reports', icon: 'performance',
+        what: 'Sales by month, exported as CSV.'
+      },
+      {
+        name: 'Themes', icon: 'themes',
+        what: 'The whole workspace comes in 12 colour themes.'
+      }
     ],
     flow: [
-      { title: 'Finance', detail: 'Automated invoice calculation and double-entry accounting.' },
-      { title: 'Human resources', detail: 'HR on the same platform as the other departments.' },
-      { title: 'Inventory', detail: 'Stock tracked across several warehouses.' },
-      { title: 'Sales', detail: 'Sales management on the same dashboard.' }
+      { title: 'Employees', detail: 'Add people, search them, and switch their status on or off.' },
+      { title: 'Inventory', detail: 'Stock and reorder level of every SKU, with low-stock alerts.' },
+      { title: 'Orders', detail: 'Each one goes from Pending to Paid to Shipped.' },
+      { title: 'Reports', detail: 'Revenue by month, exported as CSV.' }
     ],
-    contribution: 'Built the whole ERP app on my own: its structure, frontend modules, and data interfaces.',
+    share: 'Landing page to dashboard',
+    contribution: 'Built the whole app: the landing page, the dashboard and its modules, and the typed data behind them.',
     github: 'https://github.com/ThakurAyushRaj/ERP-Website',
     cloneUrl: 'https://github.com/ThakurAyushRaj/ERP-Website.git',
     liveUrl: 'https://erp-website-gamma.vercel.app/',
-    category: 'Full Stack'
+    category: 'Frontend'
   },
   {
     id: 'real-estate-app',
     featured: true,
     indexNum: '12',
     title: 'Real Estate Property App',
-    subtitle: 'MagicBricks-style Listings as a Native App',
-    description: 'Converted an existing property-listing website into a native mobile app with React Native CLI, reusing the same backend; built the home page, listing pages for individual and business users, search filters and user profiles.',
+    subtitle: 'A Property Website, Turned into a Mobile App',
+    description: 'A MagicBricks-style property website as a native mobile app, on the same backend. It has a home page, listing pages for individual and business users, search filters and user profiles.',
     problem: 'The property listings lived only on a website, and the mobile experience needed a native app without building a second backend.',
     solution: 'Rebuilt the website as a React Native CLI app on top of the existing REST APIs, so web and mobile share one backend.',
-    tags: ['React Native CLI', 'REST APIs', 'Mobile App', 'Real Estate'],
+    tags: ['React Native CLI', 'REST APIs'],
     metrics: [
       { label: 'Platform', value: 'React Native CLI' },
-      { label: 'Backend', value: 'Reused REST APIs' },
-      { label: 'Users', value: 'Individual + Business' },
+      { label: 'Backend', value: 'Same as the website' },
+      { label: 'Users', value: 'Individual + business' },
       { label: 'Domain', value: 'Real Estate' }
     ],
     features: [
@@ -420,13 +757,28 @@ export const PROJECTS: ProjectCaseStudy[] = [
       'Search filters',
       'User profiles'
     ],
+    areas: [
+      {
+        name: 'Website to app', icon: 'mobile',
+        what: 'The property website became a native app on the same REST APIs, so there is no second backend to build.'
+      },
+      {
+        name: 'Property listings', icon: 'listings',
+        what: 'Individual and business users each have their own listing pages.'
+      },
+      {
+        name: 'Search & profiles', icon: 'search',
+        what: 'A home page, search filters and user profiles.'
+      }
+    ],
     flow: [
       { title: 'It began as a website', detail: 'The property listings lived only on the web.' },
       { title: 'Same REST APIs', detail: 'The app reuses the backend, so there is no second one to build.' },
       { title: 'Listings in a native app', detail: 'Separate pages for individual and business users.' },
       { title: 'Search filters', detail: 'Filters, a home page and user profiles.' }
     ],
-    contribution: 'Converted the property-listing website into a native mobile app reusing the same backend, and built the home, listing, search and profile screens.',
+    share: 'From website to app',
+    contribution: 'Turned the existing website into a mobile app on the same backend, and built the home, listing, search and profile screens.',
     github: 'https://github.com/ThakurAyushRaj',
     category: 'Mobile App'
   }

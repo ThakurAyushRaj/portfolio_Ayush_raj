@@ -56,36 +56,36 @@ const JOB = {
 
 const LOG: LogEntry[] = [
   {
-    topic: 'EMR & CRM',
+    topic: 'EMR',
     figure: 'records',
-    text: 'Build full-stack features for the EMR (healthcare) and CRM (real estate) products using React.js, TypeScript and Node.js, with Supabase (PostgreSQL) as the database.',
-    projects: ['emr-healthcare', 'crm-real-estate'],
+    text: 'Built the modules of the EMR (healthcare): appointments, prescriptions that suggest medicines from the stock, inventory, billing, WhatsApp messages and the super admin. With React.js, TypeScript, Node.js and Supabase (PostgreSQL).',
+    projects: ['emr-healthcare'],
   },
   {
     topic: 'HRMS',
     figure: 'days',
-    text: 'Develop the HRMS (Human Resource Management System) end to end with React.js, Node.js, Express.js and MongoDB.',
+    text: 'Built the complete HRMS (Human Resource Management System) on my own: biometric attendance by shift, leave, recruitment with interview rounds, onboarding and appraisals. With React.js, Node.js, Express.js and MongoDB.',
     projects: ['hrms'],
   },
   {
-    topic: 'AI voice agent',
+    topic: 'Live AI calling',
     figure: 'voice',
-    text: 'Built an AI voice-calling agent (OpenAI + Sarvam AI + LiveKit): Sarvam AI for speech-to-text and text-to-speech, OpenAI as the brain, and LiveKit for low-latency audio.',
+    text: 'Added live AI calling to the CRM with OpenAI, Sarvam AI, LiveKit and Plivo. Wrote the prompts, brought hallucination and delay down, and built the tools and permissions with which the agent calls every new lead, writes its description, changes the status and follows up.',
     projects: ['ai-voice-calling'],
   },
   {
-    topic: 'Calling & WhatsApp',
+    topic: 'WhatsApp & calling',
     figure: 'call',
-    text: 'Integrated calling (Vobiz in-app and number-masked bridge calls) and WhatsApp automation (Meta WhatsApp Business API) into the CRM.',
+    text: 'Delivered WhatsApp automation for the EMR, from Meta\'s template approval to the OTPs and the automatic messages on appointments, prescriptions and leave, plus lead follow-ups in the CRM. Also integrated Vobiz into the CRM: calls straight from the browser, and number-masked bridge calls.',
     projects: ['whatsapp-automation', 'in-app-calling-bridge'],
   },
   {
-    topic: 'UI & APIs',
+    topic: 'CRM, APIs & UI',
     figure: 'parts',
-    text: 'Built reusable UI components and APIs on the CRM/EMR platform.',
-    projects: ['emr-healthcare', 'crm-real-estate'],
+    text: 'Worked on the interface of the CRM (real estate), and built its REST APIs, its Supabase schema, the saving and assigning of leads, and the permissions that decide which features each user gets.',
+    projects: ['crm-real-estate'],
   },
-  { topic: 'Team', figure: 'team', text: 'Work in an agile team with code reviews and sprints.' },
+  { topic: 'Team', figure: 'team', text: 'Work in an agile team with sprints and code reviews.' },
 ];
 
 // ---- 1. What I work on ----
@@ -164,7 +164,7 @@ const FOCUS = [
     kicker: 'Work products',
     Icon: Layers,
     title: 'EMR, HRMS & CRM Systems',
-    body: 'Building full-stack products for patient, HR, and lead workflows at aNquest Media.',
+    body: 'The modules of the EMR, the complete HRMS, and the APIs, schema and AI calling of the CRM.',
     tags: ['EMR', 'HRMS', 'CRM', 'REST APIs'],
   },
   {
@@ -178,7 +178,7 @@ const FOCUS = [
     kicker: 'AI & voice',
     Icon: AudioLines,
     title: 'AI Voice & Communication',
-    body: 'AI voice calling with OpenAI, Sarvam AI and LiveKit, plus Vobiz calling and WhatsApp automation.',
+    body: 'An AI agent that calls new leads, writes their description and follows up, plus Vobiz calling and WhatsApp automation.',
     tags: ['OpenAI', 'Sarvam AI', 'LiveKit', 'WhatsApp API'],
   },
 ];

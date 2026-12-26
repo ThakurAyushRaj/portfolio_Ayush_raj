@@ -47,7 +47,7 @@ export const SKILL_GROUPS: SkillGroup[] = [
       { name: 'Supabase (PostgreSQL)', short: 'Supabase', core: true, tags: ['Supabase', 'PostgreSQL'] },
       { name: 'MongoDB & Mongoose', short: 'MongoDB', level: 'Advanced', core: true, tags: ['MongoDB'] },
       { name: 'MySQL', level: 'Advanced', core: true },
-      { name: 'Firebase Firestore & Auth', short: 'Firestore & Auth', level: 'Advanced', core: true, tags: ['Firestore', 'Firebase Auth'] },
+      { name: 'Firebase Firestore & Auth', short: 'Firestore & Auth', level: 'Advanced', core: true },
       { name: 'Firebase Cloud Messaging (FCM)', short: 'Firebase FCM', level: 'Advanced', tags: ['FCM Push'] },
     ],
   },

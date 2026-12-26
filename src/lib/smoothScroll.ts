@@ -1,9 +1,9 @@
 import Lenis from 'lenis';
 import { cancelFrame, frame } from 'framer-motion';
 import { frameTime } from '@/lib/frameTime';
-import { onPace } from '@/lib/pace';
+import { onPace, pace } from '@/lib/pace';
 import { startScrollShield } from '@/lib/scrollShield';
-import { setExternalScroll, setScrollY, whenAtRest } from '@/lib/viewport';
+import { isPageHeld, setExternalScroll, setPageHeld, setScrollY, whenAtRest } from '@/lib/viewport';
 
 // Wheel and trackpad scrolling eased with Lenis, so a mouse wheel glides
 // instead of jumping ~100px per notch. Touch keeps the browser's own native
@@ -35,56 +35,69 @@ const easeOutExpo = (t: number) => (t === 1 ? 1 : 1 - Math.pow(2, -10 * t));
 // shaky end to every scroll, most of all at the top and bottom of the page,
 // where there is no further scroll to cover it.
 const EASE_RATE = 6; // share of the distance per second (lerp 0.1 at 60 Hz)
+// A dialog is read closely, a piece at a time: there a turn of the wheel goes
+// further and arrives sooner than on the page.
+const BOX_EASE_RATE = 9;
+const BOX_REACH = 1.5;
 // The shortest glide, in seconds. A slow trackpad pan sends a pixel at a time;
 // it stays one motion instead of stopping after each.
 const MIN_GLIDE = 0.08;
 
-function glide(distance: number, landingSpeed: number) {
-  const slowDown = landingSpeed / EASE_RATE; // the distance left where the speed gets there
+function glide(distance: number, landingSpeed: number, rate: number) {
+  const slowDown = landingSpeed / rate; // the distance left where the speed gets there
   const left = Math.max(distance, 0.01);
   if (left <= slowDown) return { duration: Math.max(MIN_GLIDE, left / landingSpeed), easing: (t: number) => t };
-  const easeTime = Math.log(left / slowDown) / EASE_RATE;
+  const easeTime = Math.log(left / slowDown) / rate;
   const duration = easeTime + slowDown / landingSpeed;
   return {
     duration,
     easing: (t: number) => {
       const time = t * duration;
-      const rest = time < easeTime ? left * Math.exp(-EASE_RATE * time) : (duration - time) * landingSpeed;
+      const rest = time < easeTime ? left * Math.exp(-rate * time) : (duration - time) * landingSpeed;
       return 1 - rest / left;
     },
   };
 }
 
 let lenis: Lenis | null = null;
+// Lenis runs while the page wants it and no dialog holds the page (holdPage).
+let wanted = false;
+let stopLenis: (() => void) | undefined;
+const runLenis = () => {
+  if (wanted && !isPageHeld()) stopLenis ??= startLenis();
+  else {
+    stopLenis?.();
+    stopLenis = undefined;
+  }
+};
 
 const prefersReducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 export function startSmoothScroll(): () => void {
   if (lenis || prefersReducedMotion()) return () => {};
-  let stop: (() => void) | undefined;
   let cancel: (() => void) | undefined;
   const stopShield = startScrollShield();
+  const want = (on: boolean) => {
+    wanted = on;
+    runLenis();
+  };
   const offPace = onPace(({ level }) => {
-    if (level < 2) stop ??= startLenis();
-    else if (stop) {
-      cancel = whenAtRest(() => {
-        stop?.();
-        stop = () => {};
-      });
-    }
+    if (level < 2) want(true);
+    else cancel = whenAtRest(() => want(false));
   });
   return () => {
     offPace();
     stopShield();
     cancel?.();
-    stop?.();
+    want(false);
   };
 }
 
-function startLenis(): () => void {
-  // Touch-only devices: nothing to smooth, native momentum scrolling wins.
-  if (!window.matchMedia('(any-pointer: fine)').matches) return () => {};
+// Touch-only devices: nothing to smooth, native momentum scrolling wins.
+const touchOnly = () => !window.matchMedia('(any-pointer: fine)').matches;
 
+/** Lenis with that glide, for the page or for a box that scrolls. */
+function createLenis(box?: HTMLElement) {
   // Time between frames, in ms: the shortest recent one, so a late frame does
   // not count. The landing moves one device pixel every frame at 60 Hz, every
   // second frame at 120 Hz, and so on: always an even step.
@@ -96,22 +109,25 @@ function startLenis(): () => void {
   };
 
   const instance = new Lenis({
+    ...(box ? { wrapper: box, content: box, wheelMultiplier: BOX_REACH } : {}),
     // Set for each gesture, just before Lenis starts moving for it.
     virtualScroll: ({ deltaY }) => {
+      // What is in the box may have grown since (the page's own height is watched).
+      if (box && !internals.isAnimating) instance.resize();
       const target = Math.min(instance.limit, Math.max(0, instance.targetScroll + deltaY));
-      Object.assign(instance.options, glide(Math.abs(target - instance.animatedScroll), landingSpeed()));
+      Object.assign(instance.options, glide(Math.abs(target - instance.animatedScroll), landingSpeed(), box ? BOX_EASE_RATE : EASE_RATE));
       return true;
     },
     smoothWheel: true,
     syncTouch: false,
-    // Arrow keys, Space and Page Up/Down glide the same way as the wheel.
-    smoothKeyboard: true,
+    // Arrow keys, Space and Page Up/Down glide the same way as the wheel. (The
+    // dialog has its own keys, which work wherever its focus is.)
+    smoothKeyboard: !box,
     // Driven from framer-motion's frame loop below, not a rAF of its own.
     autoRaf: false,
-    // Scrollable panels (command palette list, project dialog) scroll natively.
+    // Scrollable panels (command palette list) scroll natively.
     allowNestedScroll: true,
   });
-  lenis = instance;
 
   // Lenis works out the new position first thing in each frame, in the read
   // step, and every per-frame loop follows that position. The page itself is
@@ -124,7 +140,7 @@ function startLenis(): () => void {
     if (pendingY === null) return;
     const top = pendingY;
     pendingY = null;
-    window.scrollTo({ top, behavior: 'instant' });
+    (box ?? window).scrollTo({ top, behavior: 'instant' });
   };
   const internals = instance as unknown as { setScroll: (y: number) => void; startRaf: () => void; time: number; readonly isAnimating: boolean };
   internals.setScroll = (y) => {
@@ -154,17 +170,22 @@ function startLenis(): () => void {
     lastFrame = 0;
     frame.read(step, true);
   };
+  return {
+    instance,
+    stop: () => {
+      cancelFrame(step);
+      cancelFrame(movePage);
+      instance.destroy();
+    },
+  };
+}
+
+function startLenis(): () => void {
+  if (touchOnly()) return () => {};
+  const { instance, stop } = createLenis();
+  lenis = instance;
   setExternalScroll(true);
   const offScroll = instance.on('scroll', () => setScrollY(instance.animatedScroll));
-
-  // Modals lock the page by setting overflow: hidden on <body>; Lenis must
-  // stop too, or the wheel would keep scrolling the page behind the modal.
-  const syncLock = () => {
-    if (document.body.style.overflow === 'hidden') instance.stop();
-    else instance.start();
-  };
-  const lockObserver = new MutationObserver(syncLock);
-  lockObserver.observe(document.body, { attributes: true, attributeFilter: ['style'] });
 
   // Plain in-page links (footer) get the same eased scroll as the navbar.
   const onClick = (event: MouseEvent) => {
@@ -180,15 +201,41 @@ function startLenis(): () => void {
 
   return () => {
     document.removeEventListener('click', onClick);
-    lockObserver.disconnect();
-    cancelFrame(step);
-    cancelFrame(movePage);
     offScroll();
-    instance.destroy();
+    stop();
     lenis = null;
     setExternalScroll(false);
   };
 }
+
+/**
+ * Holds the page still under a dialog, until the returned function is called.
+ * Not with overflow: hidden, which takes the scrollbar away: the page then lays
+ * itself out again from top to bottom, a visible hitch as the dialog opens and
+ * once more as it closes.
+ *
+ * "still" are the parts of the dialog that do not scroll: they swallow the wheel
+ * (and have touch-action: none for fingers). Lenis is taken off the page
+ * meanwhile, as it listens to every wheel and touch on the window, and what is
+ * drawn behind the dialog rests (onPageHeld): all the time there is goes to the
+ * dialog.
+ */
+export function holdPage(still: (HTMLElement | null)[]) {
+  const block = (e: WheelEvent) => {
+    if (!e.ctrlKey && e.cancelable) e.preventDefault(); // Ctrl zooms
+  };
+  still.forEach((el) => el?.addEventListener('wheel', block, { passive: false }));
+  setPageHeld(true);
+  runLenis();
+  return () => {
+    still.forEach((el) => el?.removeEventListener('wheel', block));
+    setPageHeld(false);
+    runLenis();
+  };
+}
+
+/** The page's glide for a box that scrolls, until the returned function is called; none where the page has none. */
+export const glideBox = (box: HTMLElement) => (touchOnly() || prefersReducedMotion() || pace().level === 2 ? () => {} : createLenis(box).stop);
 
 /** Scroll to a page offset, or to an element's top minus the navbar height. */
 export function smoothScrollTo(target: number | HTMLElement, offset = target instanceof HTMLElement ? -NAV_OFFSET : 0) {

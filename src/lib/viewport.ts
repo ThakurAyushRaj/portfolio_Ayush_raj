@@ -54,14 +54,33 @@ export function whenAtRest(fn: Listener): () => void {
   return () => waiting.delete(fn);
 }
 
+/** Something scrolls: the page, or a dialog over it. Work that can wait, waits. */
+export function noteMotion() {
+  lastMove = performance.now();
+  if (moving) return;
+  moving = true;
+  window.setTimeout(checkRest, REST_MS);
+}
+
+// Whether a dialog lies over the page (holdPage in smoothScroll.ts). What is
+// drawn all the time behind it then stops: nobody sees it, and the graphics
+// card has the dialog to move.
+let held = false;
+const heldListeners = new Set<Listener>();
+export const isPageHeld = () => held;
+export function setPageHeld(on: boolean) {
+  held = on;
+  heldListeners.forEach((fn) => fn());
+}
+export function onPageHeld(fn: Listener): () => void {
+  heldListeners.add(fn);
+  return () => heldListeners.delete(fn);
+}
+
 export function setScrollY(y: number) {
   if (y === viewport.scrollY) return;
   viewport.scrollY = y;
-  lastMove = performance.now();
-  if (!moving) {
-    moving = true;
-    window.setTimeout(checkRest, REST_MS);
-  }
+  noteMotion();
   scrollListeners.forEach((fn) => fn());
 }
 

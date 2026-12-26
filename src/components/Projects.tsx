@@ -3,20 +3,22 @@ import { SectionHeader } from '@/components/ui/SectionHeader';
 import { createPortal, flushSync } from 'react-dom';
 import { motion, AnimatePresence, useDragControls, useInView, useReducedMotion, type Variants, type PanInfo } from 'framer-motion';
 import { EASE_OUT } from '@/lib/motionVariants';
-import { Github, Check, ArrowUpRight, ArrowLeft, ArrowRight, AlertTriangle, ShieldCheck, Cpu, Copy, Layers, Maximize2, BookOpen, ExternalLink, Smartphone, LayoutGrid, Building2, Bot, Code2, Sparkles, Workflow } from 'lucide-react';
+import { Github, Check, ArrowUpRight, ArrowLeft, ArrowRight, AlertTriangle, ShieldCheck, Copy, Layers, Maximize2, BookOpen, ExternalLink, Smartphone, LayoutGrid, Building2, Bot, Code2, Sparkles, Workflow } from 'lucide-react';
 import { GlassIcons, GlassIconsItem } from '@/components/ui/glass-icons';
 import { CreepyButton } from '@/components/ui/CreepyButton';
 import { GlassButton } from '@/components/ui/GlassButton';
 import { SpotlightCard } from '@/components/ui/SpotlightCard';
 import { CloseButton } from '@/components/ui/CloseButton';
 import { CardScene, HowItWorks } from '@/components/ui/ProjectScene';
+import { AreaBadges, ProjectAreas } from '@/components/ui/ProjectAreas';
 import { askAssistant } from '@/lib/assistant';
 import { onShowProject } from '@/lib/projectLink';
-import { smoothScrollTo } from '@/lib/smoothScroll';
+import { glideBox, holdPage, smoothScrollTo } from '@/lib/smoothScroll';
+import { noteMotion } from '@/lib/viewport';
 import { PROJECTS, type ProjectCaseStudy, type ProjectCategory } from '@/data/projects';
 
 /** Opens the assistant with this project's question already asked. */
-const askAbout = (project: ProjectCaseStudy) => askAssistant({ question: `Tell me about the ${project.title} project.` });
+const askAbout = (project: ProjectCaseStudy) => askAssistant({ question: `Explain the ${project.title} project: what is in it, and what did Ayush do?` });
 
 interface ProjectCardProps {
   project: ProjectCaseStudy;
@@ -41,7 +43,7 @@ const ProjectCard: React.FC<ProjectCardProps> = React.memo(({ project, wide, fli
   const meta = project.company && project.company !== project.category
     ? `${project.category} · ${project.company}`
     : project.category;
-  const features = wide ? project.features : project.features.slice(0, 3);
+  const features = wide ? project.features : project.features.slice(0, 4);
   return (
     <SpotlightCard as="article" tilt={wide ? 1.5 : 3} reveal={false} className="h-full">
       <div className={`pc ${wide ? 'pc--wide' : ''} ${wide && flip ? 'pc--flip' : ''}`}>
@@ -83,6 +85,11 @@ const ProjectCard: React.FC<ProjectCardProps> = React.memo(({ project, wide, fli
           </div>
 
           {wide && <p className="pc-story">{project.description}</p>}
+
+          <div className="pc-mine">
+            <p><span>My part</span><b>{project.share}</b></p>
+            <p>{project.contribution}</p>
+          </div>
 
           <ul className="pc-feats">
             {features.map((feature) => (
@@ -138,8 +145,7 @@ ProjectCard.displayName = 'ProjectCard';
 // the end move on to the next project in the list; it then closes into that
 // project's card. On phones it is a bottom sheet that
 // slides up, and down again; drag its header down to close it. Only opacity
-// and transforms move (the backdrop's blur is fixed in CSS and fades with
-// it), so it stays smooth on slower devices.
+// and transforms move, so it stays smooth on slower devices.
 // -------------------------------------------------------------
 /** Where the dialog comes from and goes back to, fixed when it opens/closes. */
 type From =
@@ -148,7 +154,7 @@ type From =
   | { kind: 'fade' };
 
 const SHEET_MQ = '(max-width: 639.98px)';
-const PANEL_MAX_W = 768; // max-w-3xl
+const PANEL_MAX_W = 1152; // .project-modal in index.css
 const PANEL_RADIUS = 16;
 
 /** Measures the card around `el` against the dialog's final place. */
@@ -157,8 +163,8 @@ const fromCard = (el: HTMLElement | null): From => {
   const card = el?.closest('article');
   if (!card) return { kind: 'fade' };
   const box = card.getBoundingClientRect();
-  // The dialog sits centred, as wide as the screen allows (24px padding).
-  const panelW = Math.min(window.innerWidth - 48, PANEL_MAX_W);
+  // The dialog sits centred, as wide as the screen allows (16px padding).
+  const panelW = Math.min(window.innerWidth - 32, PANEL_MAX_W);
   const s = Math.min(1, Math.max(0.3, box.width / panelW));
   const cardRadius = parseFloat(getComputedStyle(card).borderTopLeftRadius) || PANEL_RADIUS;
   return {
@@ -243,6 +249,9 @@ const ProjectDetailModal: React.FC<{
   const [way, setWay] = useState(0);
   const panelRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
+  const bodyRef = useRef<HTMLDivElement>(null);
+  const scrimRef = useRef<HTMLDivElement>(null);
+  const barRef = useRef<HTMLDivElement>(null);
   const dragControls = useDragControls();
   const isOpen = project !== null;
   const isSheet = from.kind === 'sheet';
@@ -275,6 +284,18 @@ const ProjectDetailModal: React.FC<{
         else move(following, 1);
         return;
       }
+      // The keys that scroll move the text, wherever in the dialog the focus is.
+      const body = bodyRef.current;
+      const onControl = e.key === ' ' && (e.target as Element).closest('button, a');
+      if (body && !onControl && !e.altKey && !e.ctrlKey && !e.metaKey) {
+        const leaf = body.clientHeight * 0.88;
+        const by = { ArrowDown: 56, ArrowUp: -56, PageDown: leaf, PageUp: -leaf, ' ': e.shiftKey ? -leaf : leaf, Home: -body.scrollHeight, End: body.scrollHeight }[e.key];
+        if (by) {
+          e.preventDefault();
+          body.scrollBy({ top: by, behavior: reduce || e.repeat ? 'auto' : 'smooth' });
+          return;
+        }
+      }
       // Keep Tab inside the dialog while it is open.
       if (e.key !== 'Tab' || !panelRef.current) return;
       const items = [...panelRef.current.querySelectorAll<HTMLElement>('a[href], button:not([disabled])')];
@@ -291,18 +312,36 @@ const ProjectDetailModal: React.FC<{
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, onClose, move, previous, following]);
+  }, [isOpen, onClose, move, previous, following, reduce]);
 
   // The page behind does not scroll, and its scenes stand still (index.css).
   useEffect(() => {
     if (!isOpen) return undefined;
-    document.body.style.overflow = 'hidden';
+    const letGo = holdPage([scrimRef.current, barRef.current]);
     document.documentElement.classList.add('has-project-dialog');
     return () => {
-      document.body.style.overflow = 'unset';
+      letGo();
       document.documentElement.classList.remove('has-project-dialog');
     };
   }, [isOpen]);
+
+  // The large title scrolls away with the rest; then the row above names the
+  // project (data-past, "Project detail dialog" in index.css).
+  const id = project?.id;
+  useEffect(() => {
+    const panel = panelRef.current;
+    const title = bodyRef.current?.querySelector('h3');
+    if (!id || !panel || !title) return undefined;
+    const observer = new IntersectionObserver(
+      ([entry]) => panel.toggleAttribute('data-past', !entry.isIntersecting && entry.boundingClientRect.top < (entry.rootBounds?.top ?? 0)),
+      { root: bodyRef.current },
+    );
+    observer.observe(title);
+    return () => observer.disconnect();
+  }, [id]);
+
+  // It scrolls as the page does (keyed by project, so for each anew).
+  useEffect(() => (id && bodyRef.current ? glideBox(bodyRef.current) : undefined), [id]);
 
   // Focus starts on the close button when the dialog opens.
   useEffect(() => {
@@ -322,9 +361,8 @@ const ProjectDetailModal: React.FC<{
   };
 
   const handleCopyClone = () => {
-    if (!project) return;
-    const targetClone = project.cloneUrl || (project.github.endsWith('.git') ? project.github : `${project.github}.git`);
-    navigator.clipboard.writeText(`git clone ${targetClone}`);
+    if (!project?.cloneUrl) return;
+    navigator.clipboard.writeText(`git clone ${project.cloneUrl}`);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };
@@ -332,8 +370,9 @@ const ProjectDetailModal: React.FC<{
   return createPortal(
     <AnimatePresence custom={from}>
       {project && (
-        <div className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center sm:p-6">
+        <div className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center sm:p-4">
           <motion.div
+            ref={scrimRef}
             variants={scrimV}
             initial="hidden"
             animate="show"
@@ -359,166 +398,118 @@ const ProjectDetailModal: React.FC<{
             dragElastic={{ top: 0, bottom: 0.75 }}
             onDragEnd={endDrag}
             style={{ willChange: 'transform, opacity' }}
-            className="project-modal relative w-full max-w-3xl overflow-hidden z-10"
+            className="project-modal"
           >
-          {/* Modal Header */}
-          <div className="pm-head p-6 sm:p-8 flex items-start justify-between gap-4" onPointerDown={startDrag}>
-            <span className="pm-grab" aria-hidden="true" />
-            <motion.div variants={pmItem} aria-live="polite">
-              <motion.div key={project.id} custom={reduce ? 0 : way} variants={pmSwap} initial={way ? 'hidden' : false} animate="show" className="space-y-2">
-                <p className="pm-muted font-mono text-[11px] uppercase tracking-[0.14em]">
-                  <span className="pm-accent mr-2 tabular-nums">{project.indexNum}</span>
-                  {project.category}
-                  {project.isProduction && <span className="pm-accent ml-3">Production</span>}
-                </p>
-                <h3 id={`pm-title-${project.id}`} className="pm-title text-2xl sm:text-3xl font-display font-medium">
-                  {project.title}
-                </h3>
-                <p className="pm-muted text-sm">
-                  {project.subtitle}
-                </p>
-              </motion.div>
-            </motion.div>
-
-            <CloseButton ref={closeRef} label="Close project details" tip="Close" hint delay={0.2} onClick={onClose} />
-          </div>
-
-          {/* Modal Content */}
-          {/* Keyed by project: the next one starts at the top. */}
-          <motion.div
-            key={project.id}
-            custom={reduce ? 0 : way}
-            variants={way ? pmSwap : pmGroup}
-            {...(way ? { initial: 'hidden', animate: 'show' } : {})}
-            className="pm-body p-5 sm:p-8 space-y-6"
-            data-lenis-prevent
-          >
-            {/* The scene, with its steps written out */}
-            <motion.section variants={pmItem} className="space-y-3">
-              <h4 className="pm-muted text-xs font-mono font-semibold uppercase tracking-wider flex items-center gap-1.5">
-                <Workflow className="pm-accent w-4 h-4" aria-hidden="true" />
-                How it works
-              </h4>
-              <HowItWorks id={project.id} flow={project.flow} />
-            </motion.section>
-
-            {/* Key Metrics Grid */}
-            <motion.div variants={pmGroup} className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-              {project.metrics.map((metric, i) => (
-                <motion.div key={i} variants={pmItem} className="pm-tile p-3 rounded-xl text-center space-y-1">
-                  <div className="pm-muted text-xs font-mono uppercase">{metric.label}</div>
-                  <div className="pm-text text-sm sm:text-[0.95rem] font-semibold leading-snug">{metric.value}</div>
-                </motion.div>
-              ))}
-            </motion.div>
-
-            {/* Architecture Overview */}
-            <motion.div variants={pmItem} className="space-y-2">
-              <div className="pm-muted text-xs font-mono font-semibold uppercase tracking-wider flex items-center gap-1.5">
-                <Layers className="pm-accent w-4 h-4" />
-                <span>Overview</span>
-              </div>
-              <p className="pm-text text-sm leading-relaxed">
-                {project.description}
+            {/* One slim row for everything that has to stay in reach. */}
+            <div ref={barRef} className="pm-bar" onPointerDown={startDrag}>
+              <span className="pm-grab" aria-hidden="true" />
+              <p className="pm-bar__at" aria-hidden="true">
+                <b>{project.indexNum}</b><span className="pm-bar__of">/ {PROJECTS.length}</span>
+                <span className="pm-bar__title">{project.title}</span>
               </p>
-            </motion.div>
-
-            {/* Problem & Engineering Solution */}
-            <motion.div variants={pmGroup} className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <motion.div variants={pmItem} className="pm-problem p-4 rounded-xl space-y-2">
-                <div className="pm-problem-label flex items-center gap-2 text-xs font-mono font-bold uppercase">
-                  <AlertTriangle className="w-4 h-4" />
-                  <span>The problem</span>
-                </div>
-                <p className="pm-text text-xs leading-relaxed">
-                  {project.problem}
-                </p>
-              </motion.div>
-
-              <motion.div variants={pmItem} className="pm-built p-4 rounded-xl space-y-2">
-                <div className="pm-accent flex items-center gap-2 text-xs font-mono font-bold uppercase">
-                  <ShieldCheck className="w-4 h-4" />
-                  <span>What I built</span>
-                </div>
-                <p className="pm-text text-xs leading-relaxed">
-                  {project.solution}
-                </p>
-              </motion.div>
-            </motion.div>
-
-            {/* Key Technical Features */}
-            <motion.div variants={pmItem} className="space-y-3">
-              <div className="pm-muted text-xs font-mono font-semibold uppercase tracking-wider flex items-center gap-1.5">
-                <Cpu className="pm-accent w-4 h-4" />
-                <span>Key features</span>
-              </div>
-              <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                {project.features.map((feat, i) => (
-                  <li key={i} className="pm-tile pm-text flex items-start gap-2.5 p-2 rounded-lg text-xs">
-                    <Check className="pm-accent w-3.5 h-3.5 flex-shrink-0 mt-0.5" />
-                    <span>{feat}</span>
-                  </li>
-                ))}
-              </ul>
-            </motion.div>
-
-            {/* Engineering Contribution */}
-            <motion.div variants={pmItem} className="pm-tile pm-text p-4 rounded-xl text-xs space-y-1">
-              <span className="pm-accent font-mono font-semibold uppercase tracking-wider block">My role:</span>
-              <p className="leading-relaxed">{project.contribution}</p>
-            </motion.div>
-
-            {/* Technology Tags */}
-            <motion.div variants={pmItem} className="pm-rule space-y-2 pt-2 border-t">
-              <div className="pm-muted text-xs font-mono font-semibold uppercase tracking-wider">
-                Technology Stack
-              </div>
-              <div className="flex flex-wrap gap-2">
-                {project.tags.map((tag) => (
-                  <span
-                    key={tag}
-                    className="pm-tile pm-text px-3 py-1 text-xs font-mono rounded-lg"
-                  >
-                    {tag}
-                  </span>
-                ))}
-              </div>
-            </motion.div>
-
-            {previous && following && (
-              <motion.nav variants={pmItem} className="pm-nav" aria-label="Other projects">
-                <GlassButton icon={<ArrowLeft />} does="left" onClick={() => move(previous, -1)}>
-                  <small>Previous</small><b>{previous.title}</b>
+              <span className="sr-only" aria-live="polite">{way ? project.title : ''}</span>
+              <div className="pm-bar__does">
+                <GlassButton
+                  size="sm"
+                  icon={<Sparkles />}
+                  onClick={() => {
+                    onClose();
+                    askAbout(project);
+                  }}
+                  className="pm-bar__ask"
+                  aria-label={`Ask AI about ${project.title}`}
+                >
+                  Ask AI
                 </GlassButton>
-                <GlassButton atEnd icon={<ArrowRight />} does="right" onClick={() => move(following, 1)}>
-                  <small>Next</small><b>{following.title}</b>
-                </GlassButton>
-              </motion.nav>
-            )}
-          </motion.div>
+                {project.liveUrl && (
+                  <GlassButton size="sm" icon={<ExternalLink />} does="out" href={project.liveUrl} target="_blank" rel="noreferrer" aria-label="Live demo">Live demo</GlassButton>
+                )}
+                <GlassButton size="sm" icon={<Github />} href={project.github} target="_blank" rel="noreferrer" aria-label="GitHub">GitHub</GlassButton>
+                {project.cloneUrl && (
+                  <GlassButton size="sm" icon={copied ? <Check /> : <Copy />} on={copied} onClick={handleCopyClone} className="pm-bar__clone" aria-label={copied ? 'Copied' : 'Copy git clone command'}>
+                    {copied ? 'Copied!' : 'Copy clone'}
+                  </GlassButton>
+                )}
+              </div>
+              <CloseButton ref={closeRef} size="sm" label="Close project details" tip="Close" hint delay={0.2} onClick={onClose} />
+            </div>
 
-          {/* Modal Footer Actions */}
-          {/* "Ask AI" always in reach, however far the body is scrolled. On
-              phones it has the first row to itself and the rest share one. */}
-          <motion.div variants={pmItem} className="pm-foot p-4 sm:px-8 sm:py-5">
-            <GlassButton
-              icon={<Sparkles />}
-              onClick={() => {
-                onClose();
-                askAbout(project);
-              }}
-              className="pm-foot__ask"
+            {/* Keyed by project: the next one starts at the top. */}
+            <motion.div
+              key={project.id}
+              ref={bodyRef}
+              custom={reduce ? 0 : way}
+              variants={way ? pmSwap : pmGroup}
+              {...(way ? { initial: 'hidden', animate: 'show' } : {})}
+              className="pm-body"
+              onScroll={noteMotion}
             >
-              Ask AI about this project
-            </GlassButton>
-            <GlassButton icon={<Github />} href={project.github} target="_blank" rel="noreferrer">GitHub</GlassButton>
-            {project.liveUrl && (
-              <GlassButton icon={<ExternalLink />} does="out" href={project.liveUrl} target="_blank" rel="noreferrer">Live demo</GlassButton>
-            )}
-            <GlassButton icon={copied ? <Check /> : <Copy />} on={copied} onClick={handleCopyClone} aria-label="Copy git clone command">
-              <span aria-live="polite">{copied ? 'Copied!' : 'Copy clone'}</span>
-            </GlassButton>
-          </motion.div>
+              {/* First of all: what it is, how much of it is my work, what is in it, and the scene. */}
+              <div className="pm-lead">
+                <div>
+                  <motion.header variants={pmItem} className="pm-id">
+                    <div>
+                      <p className="pm-label">
+                        {project.category}
+                        {project.isProduction && <span className="pm-id__live"><span className="pc-live" aria-hidden="true" />Production</span>}
+                      </p>
+                      <h3 id={`pm-title-${project.id}`} className="pm-id__title font-display">{project.title}</h3>
+                    </div>
+                    <span className="spot-numeral" aria-hidden="true">{project.indexNum}</span>
+                    <p className="pm-id__sub">{project.subtitle}</p>
+                  </motion.header>
+                  <motion.section variants={pmItem} className="pm-mine">
+                    <h4><span className="pm-label pm-label--red">My part</span> <b>{project.share}</b></h4>
+                    <p>{project.contribution}</p>
+                    <AreaBadges project={project.id} areas={project.areas} />
+                  </motion.section>
+                </div>
+                <motion.section variants={pmItem}>
+                  <h4 className="pm-label"><Workflow aria-hidden="true" />How it works</h4>
+                  <HowItWorks id={project.id} flow={project.flow} />
+                </motion.section>
+              </div>
+
+              <motion.dl variants={pmItem} className="pm-facts">
+                {project.metrics.map(({ label, value }) => <div key={label}><dt className="pm-label">{label}</dt><dd>{value}</dd></div>)}
+              </motion.dl>
+
+              <motion.div variants={pmItem} className="pm-story">
+                <section>
+                  <h4 className="pm-label"><Layers aria-hidden="true" />Overview</h4>
+                  <p>{project.description}</p>
+                </section>
+                <section>
+                  <h4 className="pm-label pm-label--red"><AlertTriangle aria-hidden="true" />The problem</h4>
+                  <p>{project.problem}</p>
+                </section>
+                <section>
+                  <h4 className="pm-label"><ShieldCheck aria-hidden="true" />How it is built</h4>
+                  <p>{project.solution}</p>
+                </section>
+              </motion.div>
+
+              <motion.section variants={pmItem}>
+                <h4 className="pm-label"><LayoutGrid aria-hidden="true" />Part by part</h4>
+                <ProjectAreas project={project.id} areas={project.areas} />
+              </motion.section>
+
+              <motion.section variants={pmItem} className="pm-tech">
+                <h4 className="pm-label">Technology</h4>
+                <ul>{project.tags.map((tag) => <li key={tag} className="spot-chip">{tag}</li>)}</ul>
+              </motion.section>
+
+              {previous && following && (
+                <motion.nav variants={pmItem} className="pm-nav" aria-label="Other projects">
+                  <GlassButton icon={<ArrowLeft />} does="left" onClick={() => move(previous, -1)}>
+                    <small>Previous</small><b>{previous.title}</b>
+                  </GlassButton>
+                  <GlassButton atEnd icon={<ArrowRight />} does="right" onClick={() => move(following, 1)}>
+                    <small>Next</small><b>{following.title}</b>
+                  </GlassButton>
+                </motion.nav>
+              )}
+            </motion.div>
           </motion.div>
         </div>
       )}
@@ -683,14 +674,6 @@ export const Projects: React.FC = () => {
       count: countOf('aNquest Media'),
       active: activeFilter === 'aNquest Media',
       onClick: () => pick('aNquest Media')
-    },
-    {
-      icon: <Layers className="w-6 h-6 text-fam-text" />,
-      color: 'purple',
-      label: 'Full Stack',
-      count: countOf('Full Stack'),
-      active: activeFilter === 'Full Stack',
-      onClick: () => pick('Full Stack')
     },
     {
       icon: <Bot className="w-6 h-6 text-fam-text" />,

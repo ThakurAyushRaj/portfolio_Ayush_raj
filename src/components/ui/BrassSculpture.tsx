@@ -4,8 +4,8 @@ import { appSignals } from '@/lib/appSignals';
 import { clamp, damp, lerp } from '@/lib/ease';
 import { frameTime } from '@/lib/frameTime';
 import { scrub, type Scrub } from '@/lib/scrub';
-import { easeTo, onPace } from '@/lib/pace';
-import { onViewportScroll, viewport } from '@/lib/viewport';
+import { easeTo, onPace, pace } from '@/lib/pace';
+import { isPageHeld, onPageHeld, onViewportScroll, viewport } from '@/lib/viewport';
 import type { Note, Sculpture, SculptureOptions } from './sculpture/scene';
 import type { FromWorker, ToWorker } from './sculpture/worker';
 
@@ -447,7 +447,13 @@ const startSculpture = (host: HTMLElement) => {
     glide = 0;
     move();
   });
-  const offPace = onPace(({ figureEvery, figureGrains }) => tell({ is: 'pace', every: figureEvery, grains: figureGrains }));
+  // Under an open dialog it is not drawn at all.
+  const tellPace = () => {
+    const { figureEvery, figureGrains } = pace();
+    tell({ is: 'pace', every: isPageHeld() ? Infinity : figureEvery, grains: figureGrains });
+  };
+  const offPace = onPace(tellPace);
+  const offHeld = onPageHeld(tellPace);
 
   return () => {
     cancelFrame(tick);
@@ -459,6 +465,7 @@ const startSculpture = (host: HTMLElement) => {
     offShutter();
     offReveal();
     offPace();
+    offHeld();
     themeObserver.disconnect();
     pageObserver.disconnect();
     window.removeEventListener('resize', onResize);

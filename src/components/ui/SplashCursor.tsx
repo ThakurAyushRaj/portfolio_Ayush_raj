@@ -2,7 +2,7 @@ import React, { useEffect, useRef } from 'react';
 import { appSignals } from '@/lib/appSignals';
 import { LANDED_MS } from '@/lib/opening';
 import { onPace } from '@/lib/pace';
-import { onViewportResize, viewport } from '@/lib/viewport';
+import { isPageHeld, onViewportResize, viewport } from '@/lib/viewport';
 import type { FluidNote } from './fluid/scene';
 import type { ToFluid } from './fluid/worker';
 
@@ -67,6 +67,7 @@ const startFluid = (host: HTMLElement): (() => void) => {
     // Chrome sends a mousemove after every scroll to refresh hover state, with
     // the cursor where it was. Only real movement counts.
     if (e.clientX === lastX && e.clientY === lastY) return;
+    if (isPageHeld()) return; // a dialog covers it
     lastX = e.clientX;
     lastY = e.clientY;
     tell({ is: 'move', x: lastX, y: lastY });

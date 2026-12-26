@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { animate, AnimatePresence, motion, useInView, useReducedMotion, type Variants } from 'framer-motion';
-import { ArrowDown, ArrowRight, ArrowUpRight, Briefcase, Download, GraduationCap, type LucideIcon } from 'lucide-react';
+import { ArrowDown, ArrowRight, ArrowUpRight, Download } from 'lucide-react';
 import { AskBar } from '@/components/ui/AskBar';
 import { CreepyButton } from '@/components/ui/CreepyButton';
 import { GlassButton } from '@/components/ui/GlassButton';
@@ -127,47 +127,59 @@ const Phrase: React.FC<PhraseProps> = ({ href, onGo, end, children }) => (
   </span>
 );
 
-const toSkills = () => goToSection('skills');
-
-/** What there is to know about him, a line each: its name, a few words, and the marks of what they name. */
-const LINES: { name: string; marks?: TileId[]; icon?: LucideIcon; what: React.ReactNode }[] = [
-  {
-    name: 'Products',
-    marks: ['emr', 'hrms', 'crm'],
-    what: (
-      <>
-        <Phrase href="#projects" onGo={() => showProject('emr-healthcare')} end=",">EMR</Phrase> <Phrase href="#projects" onGo={() => showProject('hrms')}>HRMS</Phrase> and{' '}
-        <Phrase href="#projects" onGo={() => showProject('crm-real-estate')}>CRM</Phrase>, all three in production
-      </>
-    ),
-  },
-  { name: 'Web', marks: ['mongodb', 'express', 'react', 'angular', 'node'], what: <><Phrase href="#skills" onGo={toSkills}>MERN and MEAN</Phrase> stacks, TypeScript, Tailwind CSS</> },
-  { name: 'Mobile', marks: ['native', 'flutter'], what: <>React Native with Expo, Flutter, Firebase</> },
-  { name: 'Backend', marks: ['supabase', 'aws'], what: <>REST APIs, PostgreSQL, MySQL, MongoDB, AWS</> },
-  { name: 'Voice & AI', marks: ['openai', 'whatsapp'], what: <><Phrase href="#projects" onGo={() => showProject('ai-voice-calling')}>AI voice agents</Phrase>, calling and WhatsApp APIs</> },
-  { name: 'Education', icon: GraduationCap, what: <><Phrase href="#education" onGo={() => goToSection('education')} end=",">B.Tech in Computer Science</Phrase> IIMT College of Engineering, 2025</> },
-  { name: 'Open to', icon: Briefcase, what: <><Phrase href="#contact" onGo={() => goToSection('contact')} end=",">SDE roles</Phrase> freelance projects and remote work</> },
+/** The three products, and which part of each is his work (never a percentage). */
+const SHARES: { id: string; mark: TileId; name: string; part: string }[] = [
+  { id: 'emr-healthcare', mark: 'emr', name: 'EMR', part: 'Patients, stock and billing' },
+  { id: 'hrms', mark: 'hrms', name: 'HRMS', part: 'Interface, API and database' },
+  { id: 'crm-real-estate', mark: 'crm', name: 'CRM', part: 'UI, APIs and AI calling' },
 ];
 
-/** Who he is in two sentences, and the rest as a short list. */
+const STACK: { id: TileId; name: string }[] = [
+  { id: 'mongodb', name: 'MongoDB' },
+  { id: 'express', name: 'Express.js' },
+  { id: 'react', name: 'React.js' },
+  { id: 'angular', name: 'Angular' },
+  { id: 'node', name: 'Node.js' },
+  { id: 'native', name: 'React Native' },
+  { id: 'flutter', name: 'Flutter' },
+  { id: 'supabase', name: 'Supabase' },
+  { id: 'aws', name: 'AWS' },
+  { id: 'openai', name: 'OpenAI' },
+  { id: 'whatsapp', name: 'WhatsApp API' },
+];
+
+/** Who he is, in a few sentences; his share of the three products; and the marks of what he works with. */
 const About: React.FC = () => (
   <div data-dial-avoid className="hero-about">
     <p data-part>
-      Full-stack developer in Greater Noida, building software for healthcare, HR and real estate at{' '}
-      <Phrase href="#experience" onGo={() => goToSection('experience')}>aNquest Media</Phrase> since February 2026. Takes features the whole way, from database schema and REST APIs to the interface.
+      I&rsquo;m a full-stack developer in Greater Noida, at <Phrase href="#experience" onGo={() => goToSection('experience')}>aNquest Media</Phrase> since February 2026.
+      I take features the whole way, from database schema and REST APIs to web and mobile screens, and connect them to AI calling and WhatsApp.{' '}
+      <Phrase href="#education" onGo={() => goToSection('education')} end=",">B.Tech in Computer Science</Phrase> IIMT College of Engineering, 2025.
+      Open to <Phrase href="#contact" onGo={() => goToSection('contact')} end=",">SDE roles</Phrase> freelance projects and remote work.
     </p>
-    <dl className="hero-lines">
-      {LINES.map(({ name, marks, icon: Icon, what }) => (
-        <div key={name} data-part>
-          <dt>{name}</dt>
-          <dd>{what}</dd>
-          <dd className="hero-lines__marks" aria-hidden="true">
-            {marks?.map((id, i) => <span key={id} data-tile={id} style={nth(i)}><MarkTile id={id} /></span>)}
-            {Icon && <span style={nth(0)}><span className="mk kb-tone" style={tint(['#bf2e1b', '#ee5b44'])}><Icon className="kb-mark" strokeWidth={2} /></span></span>}
-          </dd>
-        </div>
+    <ul className="hero-shares">
+      {SHARES.map(({ id, mark, name, part }) => (
+        <li key={id} data-part>
+          <a
+            href="#projects"
+            aria-label={`${name}. My part: ${part}. See the project`}
+            onClick={(e) => {
+              e.preventDefault();
+              showProject(id);
+            }}
+          >
+            <b>{name}</b>
+            <span data-tile={mark}><MarkTile id={mark} /></span>
+            <small>{part}</small>
+          </a>
+        </li>
       ))}
-    </dl>
+    </ul>
+    <ul data-part className="hero-stackline" aria-label="Works with">
+      {STACK.map(({ id, name }, i) => (
+        <li key={id} data-tile={id} data-tip={name} style={nth(i)}><MarkTile id={id} /><span className="sr-only">{name}</span></li>
+      ))}
+    </ul>
   </div>
 );
 
