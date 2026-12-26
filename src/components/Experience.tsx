@@ -25,10 +25,10 @@ import { TOOLS } from '@/data/skills';
  *    shows, like a folder and its tab. The areas take turns for as long as the
  *    sheet is on screen; pointing at one makes it the current one, and the
  *    turns go on from there.
- * 2. The months at the company as a path: along the internship, then up to the
- *    job. The pointer reads out each month.
- * 3. Each role: its facts on a cover, then what I did, each with a small
- *    drawing and the projects it went into, and the tools it was done with.
+ * 2. The months at the company as a path: up from the first day, then level until
+ *    today. The pointer reads out each month.
+ * 3. The job: its facts on a cover, then what I did, each with a small drawing
+ *    and the projects it went into, and the tools it was done with.
  *
  * After 21st "Impact Experience" (uilayout.contact) for the facts as labels and
  * values, and "Gantt Chart" (klyv-ui) for the months and the mark on today.
@@ -42,78 +42,50 @@ interface LogEntry {
   projects?: string[];
 }
 
-interface Role {
-  role: string;
-  type: 'SDE Role' | 'Internship';
-  company: string;
-  location: string;
-  period: string;
-  /** First and last month, as [year, month 1-12]; no last month: still going. */
-  from: [number, number];
-  to?: [number, number];
-  /** A word on where the role stands. */
-  state: string;
-  description: string;
-  log: LogEntry[];
+const JOB = {
+  role: 'Software Development Engineer',
+  type: 'SDE Role',
+  company: 'aNquest Media',
+  location: 'Ghaziabad, India',
+  /** Its first month (1-12), and the year. */
+  from: { month: 2, year: 2026 },
+  description: 'Build production EMR (healthcare), HRMS and CRM (real estate) products at aNquest Media with React.js, TypeScript, Node.js, Supabase and MongoDB.',
   /** The tools, by their names in data/skills.ts. */
-  skills: string[];
-}
+  skills: ['React.js', 'TypeScript', 'Node.js', 'Express.js', 'Supabase (PostgreSQL)', 'MongoDB & Mongoose', 'OpenAI API', 'Sarvam AI (STT / TTS)', 'LiveKit', 'Vobiz Voice API', 'Meta WhatsApp Business API', 'REST APIs'],
+};
 
-const ROLES: Role[] = [
+const LOG: LogEntry[] = [
   {
-    role: 'Software Development Engineer',
-    type: 'SDE Role',
-    company: 'aNquest Media',
-    location: 'Ghaziabad, India',
-    period: 'May 2026 – Present',
-    from: [2026, 5],
-    state: 'Current role',
-    description: 'Build production EMR (healthcare), HRMS and CRM (real estate) products at aNquest Media with React.js, TypeScript, Node.js, Supabase and MongoDB.',
-    log: [
-      {
-        topic: 'EMR & CRM',
-        figure: 'records',
-        text: 'Build full-stack features for the EMR (healthcare) and CRM (real estate) products using React.js, TypeScript and Node.js, with Supabase (PostgreSQL) as the database.',
-        projects: ['emr-healthcare', 'crm-real-estate'],
-      },
-      {
-        topic: 'HRMS',
-        figure: 'days',
-        text: 'Develop the HRMS (Human Resource Management System) end to end with React.js, Node.js, Express.js and MongoDB.',
-        projects: ['hrms'],
-      },
-      {
-        topic: 'AI voice agent',
-        figure: 'voice',
-        text: 'Built an AI voice-calling agent (OpenAI + Sarvam AI + LiveKit): Sarvam AI for speech-to-text and text-to-speech, OpenAI as the brain, and LiveKit for low-latency audio.',
-        projects: ['ai-voice-calling'],
-      },
-      {
-        topic: 'Calling & WhatsApp',
-        figure: 'call',
-        text: 'Integrated calling (Vobiz in-app and number-masked bridge calls) and WhatsApp automation (Meta WhatsApp Business API) into the CRM.',
-        projects: ['whatsapp-automation', 'in-app-calling-bridge'],
-      },
-      { topic: 'Team', figure: 'team', text: 'Work in an agile team with code reviews and sprints.' },
-    ],
-    skills: ['React.js', 'TypeScript', 'Node.js', 'Express.js', 'Supabase (PostgreSQL)', 'MongoDB & Mongoose', 'OpenAI API', 'Sarvam AI (STT / TTS)', 'LiveKit', 'Vobiz Voice API', 'Meta WhatsApp Business API', 'REST APIs'],
+    topic: 'EMR & CRM',
+    figure: 'records',
+    text: 'Build full-stack features for the EMR (healthcare) and CRM (real estate) products using React.js, TypeScript and Node.js, with Supabase (PostgreSQL) as the database.',
+    projects: ['emr-healthcare', 'crm-real-estate'],
   },
   {
-    role: 'Software Development Engineer Intern',
-    type: 'Internship',
-    company: 'aNquest Media',
-    location: 'Ghaziabad, India',
-    period: 'Feb 2026 – Apr 2026',
-    from: [2026, 2],
-    to: [2026, 4],
-    state: 'Led to the full-time role',
-    description: 'Worked on the CRM/EMR platform, building reusable UI components and APIs.',
-    log: [
-      { topic: 'UI & APIs', figure: 'parts', text: 'Built reusable UI components and APIs on the CRM/EMR platform.', projects: ['emr-healthcare', 'crm-real-estate'] },
-      { topic: 'Full-time', figure: 'steps', text: 'Converted to a full-time Software Development Engineer role after the internship.' },
-    ],
-    skills: ['React.js', 'TypeScript', 'Node.js', 'REST APIs'],
+    topic: 'HRMS',
+    figure: 'days',
+    text: 'Develop the HRMS (Human Resource Management System) end to end with React.js, Node.js, Express.js and MongoDB.',
+    projects: ['hrms'],
   },
+  {
+    topic: 'AI voice agent',
+    figure: 'voice',
+    text: 'Built an AI voice-calling agent (OpenAI + Sarvam AI + LiveKit): Sarvam AI for speech-to-text and text-to-speech, OpenAI as the brain, and LiveKit for low-latency audio.',
+    projects: ['ai-voice-calling'],
+  },
+  {
+    topic: 'Calling & WhatsApp',
+    figure: 'call',
+    text: 'Integrated calling (Vobiz in-app and number-masked bridge calls) and WhatsApp automation (Meta WhatsApp Business API) into the CRM.',
+    projects: ['whatsapp-automation', 'in-app-calling-bridge'],
+  },
+  {
+    topic: 'UI & APIs',
+    figure: 'parts',
+    text: 'Built reusable UI components and APIs on the CRM/EMR platform.',
+    projects: ['emr-healthcare', 'crm-real-estate'],
+  },
+  { topic: 'Team', figure: 'team', text: 'Work in an agile team with code reviews and sprints.' },
 ];
 
 // ---- 1. What I work on ----
@@ -254,10 +226,11 @@ const FocusSheet: React.FC = () => {
 // ---- 2. The months ----
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-const monthNumber = ([year, month]: [number, number]) => year * 12 + month - 1;
-const thisMonth = () => new Date().getFullYear() * 12 + new Date().getMonth();
-/** Months in a role, the first and the last included, as a CV counts them. */
-const monthsIn = (role: Role) => Math.max(1, (role.to ? monthNumber(role.to) : thisMonth()) - monthNumber(role.from) + 1);
+/** Months are numbered from the year 0 on. */
+const FIRST = JOB.from.year * 12 + JOB.from.month - 1;
+const nameOf = (month: number) => `${MONTHS[month % 12]} ${Math.floor(month / 12)}`;
+/** Months in the job, the first and the present one included, as a CV counts them. */
+const monthsSoFar = () => Math.max(1, new Date().getFullYear() * 12 + new Date().getMonth() - FIRST + 1);
 const inWords = (months: number) => {
   const years = Math.floor(months / 12);
   const rest = months % 12;
@@ -288,34 +261,24 @@ const CountUp: React.FC<{ to: number; run: boolean; say: (n: number) => string }
 };
 const count = (months: number) => String(months);
 
-// The path is drawn from the left while the count runs, and every month and
-// milestone comes up as it passes (--at: how far along that is). Then "Now"
-// beats, and a light goes on running along the current role.
+// The path is drawn from the left while the count runs, and all that stands
+// along it comes up as it passes (--at: how far along that is). Then "Now"
+// beats, and a light goes on running where it is level.
 const RULER_S = 2.2;
-/** The heights of the first and the last role's stretch, in hundredths of the plot. */
+/** Where it begins and where it is level, in hundredths of the plot's height, and how many months it climbs. */
 const LOW = 74;
 const HIGH = 34;
+const CLIMB = 2.4;
 const TenureRuler: React.FC = () => {
   const ref = useRef<HTMLDivElement>(null);
   const seen = useInView(ref, { once: true, amount: 0.5 });
   const onScreen = useInView(ref);
   const [pointed, setPointed] = useState<number | null>(null);
-  const inOrder = [...ROLES].reverse();
-  const first = monthNumber(inOrder[0].from);
-  const last = Math.max(first, ...inOrder.map((role) => monthNumber(role.from) + monthsIn(role) - 1));
-  const months = times(last - first + 1).map((i) => first + i);
+  const months = monthsSoFar();
   // Every month is named while there is room; later, only every third.
-  const every = months.length > 15 ? 3 : 1;
-  /** How far along a month begins, as a share of the whole. */
-  const at = (month: number) => (month - first) / months.length;
-  const height = (i: number) => LOW - (i * (LOW - HIGH)) / Math.max(1, inOrder.length - 1);
-  // Level along a role, then in a curve up to the next one.
-  const line = inOrder.reduce((d, role, i) => {
-    const x = (monthNumber(role.from) - first) * 100;
-    if (i === 0) return `M0 ${height(0)}`;
-    return `${d}H${x - 50}C${x} ${height(i - 1)} ${x} ${height(i)} ${x + 50} ${height(i)}`;
-  }, '') + `H${months.length * 100}`;
-  const roleIn = (month: number) => [...inOrder].reverse().find((role) => month >= monthNumber(role.from));
+  const every = months > 15 ? 3 : 1;
+  const climb = Math.min(CLIMB, months * 0.5) * 100;
+  const line = `M0 ${LOW}C${climb * 0.5} ${LOW} ${climb * 0.5} ${HIGH} ${climb} ${HIGH}H${months * 100}`;
 
   return (
     <div
@@ -324,32 +287,34 @@ const TenureRuler: React.FC = () => {
       data-stop
       data-in={seen || undefined}
       data-playing={(seen && onScreen) || undefined}
-      style={{ '--months': months.length, '--trip': `${RULER_S}s` } as React.CSSProperties}
+      style={{ '--months': months, '--trip': `${RULER_S}s`, '--low': `${LOW}%`, '--high': `${HIGH}%`, '--level': climb / 100 / months } as React.CSSProperties}
     >
       <div className="xt__count">
-        <p className="xt__big"><CountUp to={months.length} run={seen} say={count} /></p>
+        <p className="xt__big"><CountUp to={months} run={seen} say={count} /></p>
         <p>
-          <b>{months.length === 1 ? 'month' : 'months'}</b> at aNquest Media,
+          <b>{months === 1 ? 'month' : 'months'}</b> at {JOB.company},
           <br />
-          since {MONTHS[first % 12]} {Math.floor(first / 12)}
+          since {nameOf(FIRST)}
         </p>
       </div>
 
+      {/* What it says stands in words beside it and on the card below. */}
       <div
         className="xt__plot"
+        aria-hidden="true"
         onPointerMove={(e) => {
           if (e.pointerType === 'touch') return;
           const box = e.currentTarget.getBoundingClientRect();
-          setPointed(Math.min(months.length - 1, Math.max(0, Math.floor(((e.clientX - box.left) / box.width) * months.length))));
+          setPointed(Math.min(months - 1, Math.max(0, Math.floor(((e.clientX - box.left) / box.width) * months))));
         }}
         onPointerLeave={() => setPointed(null)}
       >
-        <div className="xt__wipe" aria-hidden="true">
+        <div className="xt__wipe">
           <div>
-            <svg viewBox={`0 0 ${months.length * 100} 100`} preserveAspectRatio="none">
+            <svg viewBox={`0 0 ${months * 100} 100`} preserveAspectRatio="none">
               <defs>
                 <linearGradient id="xt-area" x1="0" y1="0" x2="0" y2="1"><stop offset="0.2" className="xt__shade" /><stop offset="1" className="xt__shade is-clear" /></linearGradient>
-                <linearGradient id="xt-line" x1="0" y1="0" x2="1" y2="0"><stop offset="0" className="xt__ink" /><stop offset={at(monthNumber(ROLES[0].from)) + 0.06} className="xt__red" /></linearGradient>
+                <linearGradient id="xt-line" x1="0" y1="0" x2="1" y2="0"><stop offset="0" className="xt__ink" /><stop offset={climb / 100 / months} className="xt__red" /></linearGradient>
               </defs>
               <path fill="url(#xt-area)" d={`${line}V100H0Z`} />
               <path className="xt__line" stroke="url(#xt-line)" d={line} />
@@ -357,68 +322,58 @@ const TenureRuler: React.FC = () => {
           </div>
         </div>
 
-        <ol>
-          {inOrder.map((role, i) => {
-            const from = at(monthNumber(role.from));
-            const long = monthsIn(role) / months.length;
-            return (
-              <li key={role.role} className="xt__role" data-now={!role.to || undefined} style={{ left: `${from * 100}%`, width: `${long * 100}%`, '--at': from, '--y': height(i), '--mid': i ? (height(i - 1) + height(i)) / 2 : height(0) } as React.CSSProperties}>
-                <span className="xt__node" aria-hidden="true" />
-                {!role.to && <span className="xt__light" aria-hidden="true" />}
-                <p>
-                  <span>{role.to ? 'Joined as intern' : 'Full-time'}</span>
-                  {role.to ? <b>Intern</b> : <b><span className="xt__long">{role.role}</span><abbr title={role.role}>SDE</abbr></b>}
-                  <small>{inWords(monthsIn(role))}</small>
-                </p>
-              </li>
-            );
-          })}
-        </ol>
-        <span className="xt__now" aria-hidden="true"><i /><b>Now</b></span>
+        <p className="xt__joined"><i />Joined</p>
+        <p className="xt__role">
+          <span>Current role</span>
+          <b><span className="xt__long">{JOB.role}</span><span className="xt__short">SDE</span></b>
+          <small>{inWords(months)}</small>
+        </p>
+        <span className="xt__light" />
+        <span className="xt__now"><i /><b>Now</b></span>
         {pointed !== null && (
-          <span className="xt__cursor" style={{ left: `${((pointed + 0.5) / months.length) * 100}%` }} data-edge={pointed < 2 ? 'left' : pointed > months.length - 3 ? 'right' : undefined} aria-hidden="true">
-            <span><b>{MONTHS[months[pointed] % 12]} {Math.floor(months[pointed] / 12)}</b>{roleIn(months[pointed])?.to ? 'Intern' : 'SDE'}</span>
+          <span className="xt__cursor" style={{ left: `${((pointed + 0.5) / months) * 100}%` }} data-edge={pointed < 2 ? 'left' : pointed > months - 3 ? 'right' : undefined}>
+            <span><b>{nameOf(FIRST + pointed)}</b>Month {pointed + 1}</span>
           </span>
         )}
       </div>
       <ol className="xt__months" aria-hidden="true">
-        {months.map((m, i) => (
-          <li key={m} data-on={pointed === i || undefined} data-now={i === months.length - 1 || undefined} style={{ '--at': at(m) } as React.CSSProperties}>{i % every === 0 && <span>{MONTHS[m % 12]}</span>}</li>
+        {times(months).map((i) => (
+          <li key={i} data-on={pointed === i || undefined} data-now={i === months - 1 || undefined} style={{ '--at': i / months } as React.CSSProperties}>{i % every === 0 && <span>{MONTHS[(FIRST + i) % 12]}</span>}</li>
         ))}
       </ol>
     </div>
   );
 };
 
-// ---- 3. The roles ----
+// ---- 3. The job ----
 
-const lengthOf = (role: Role) => {
-  const months = monthsIn(role);
-  return months < 12 ? `${months} ${months === 1 ? 'month' : 'months'}` : inWords(months);
-};
-
-const RoleSheet: React.FC<{ role: Role; index: number }> = ({ role, index }) => {
+const JobSheet: React.FC = () => {
   const did = useRef<HTMLOListElement>(null);
   const seen = useInView(did, { once: true, amount: 0.2 });
   const lit = useLit();
   const reduce = useReducedMotion();
-  const facts = [['Period', role.period], ['Length', lengthOf(role)], ['Type', role.type], ['Location', role.location]];
+  const months = monthsSoFar();
+  const facts = [
+    ['Period', `${nameOf(FIRST)} – Present`],
+    ['Length', months < 12 ? `${months} ${months === 1 ? 'month' : 'months'}` : inWords(months)],
+    ['Type', JOB.type],
+    ['Location', JOB.location],
+  ];
   return (
     <motion.article
       className="x-sheet xr"
       data-stop
-      data-now={!role.to || undefined}
       variants={reduce ? calm(riseItemGpu) : riseItemGpu}
       initial="hidden"
       whileInView="show"
       viewport={{ once: true, amount: 0.1 }}
     >
       <div className="xr__cover">
-        <span className="spot-numeral" aria-hidden="true">{twoDigits(index + 1)}</span>
-        <p className="xr__state">{!role.to && <span className="pc-live" aria-hidden="true" />}{role.state}</p>
-        <h4>{role.role}</h4>
-        <p className="xr__company">{role.company}</p>
-        <p className="xr__about">{role.description}</p>
+        <span className="spot-numeral" aria-hidden="true">01</span>
+        <p className="xr__state"><span className="pc-live" aria-hidden="true" />Current role</p>
+        <h4>{JOB.role}</h4>
+        <p className="xr__company">{JOB.company}</p>
+        <p className="xr__about">{JOB.description}</p>
         <dl className="xr__facts">
           {facts.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
         </dl>
@@ -426,7 +381,7 @@ const RoleSheet: React.FC<{ role: Role; index: number }> = ({ role, index }) => 
 
       <div className="xr__work">
         <ol ref={did} data-in={seen || undefined}>
-          {role.log.map((entry, i) => (
+          {LOG.map((entry, i) => (
             <li key={entry.topic} style={nth(i)} {...lit}>
               <WorkFigure kind={entry.figure} />
               <span className="xr__n" aria-hidden="true">{twoDigits(i + 1)}</span>
@@ -457,7 +412,7 @@ const RoleSheet: React.FC<{ role: Role; index: number }> = ({ role, index }) => 
       <div className="xr__stack">
         <p>Stack</p>
         <ul>
-          {TOOLS.filter((tool) => role.skills.includes(tool.name)).map((tool) => (
+          {TOOLS.filter((tool) => JOB.skills.includes(tool.name)).map((tool) => (
             <li key={tool.name} className="kb-tone" style={toolTone(tool) as React.CSSProperties}><ToolMark name={tool.name} />{tool.short ?? tool.name}</li>
           ))}
         </ul>
@@ -488,20 +443,16 @@ export const Experience: React.FC = () => (
 
       <FocusSheet />
 
-      {/* Roles */}
+      {/* The job */}
       <div className="space-y-6">
         <div className="flex items-baseline justify-between gap-4">
           <h3 className="font-display text-3xl md:text-4xl tracking-[-0.02em] text-fam-text">
             Work <em className="italic text-fam-accent">experience</em>
           </h3>
-          <span className="font-mono text-xs uppercase tracking-[0.16em] text-fam-muted">
-            {twoDigits(ROLES.length)} roles
-          </span>
+          <span className="font-mono text-xs uppercase tracking-[0.16em] text-fam-muted">{JOB.company}</span>
         </div>
         <TenureRuler />
-        {ROLES.map((role, i) => (
-          <RoleSheet key={role.role} role={role} index={i} />
-        ))}
+        <JobSheet />
       </div>
     </div>
   </section>

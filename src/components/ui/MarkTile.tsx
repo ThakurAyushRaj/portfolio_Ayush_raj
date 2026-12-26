@@ -6,10 +6,10 @@ import { tint } from '@/lib/toolTone';
 
 /**
  * The tools and products that the first section names, as small tiles with
- * their marks. Each is there twice: in the text, and before that on the loading
- * screen, where they come out of the lens one after another; when it opens,
- * every one of them flies to its own place in the text (SplashScreen). All
- * sizes in it are in em, so that it looks the same at both ends of the way.
+ * their marks, at the end of the line that names them. Most are there twice:
+ * before that they stand on the loading screen, where they come out of the lens
+ * one after another; when it opens, each flies to its own place (SplashScreen).
+ * All sizes in it are in em, so that it looks the same at both ends of the way.
  */
 const TOOLS = {
   mongodb: 'MongoDB & Mongoose',
@@ -19,7 +19,10 @@ const TOOLS = {
   node: 'Node.js',
   native: 'React Native',
   flutter: 'Flutter',
+  supabase: 'Supabase (PostgreSQL)',
   aws: 'AWS (EC2, S3)',
+  openai: 'OpenAI API',
+  whatsapp: 'Meta WhatsApp Business API',
 };
 const PRODUCTS = {
   emr: 'emr-healthcare',

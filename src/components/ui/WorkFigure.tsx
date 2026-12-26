@@ -60,14 +60,6 @@ const FIGURES = {
       <path className="wf-draw is-tone" pathLength={1} d="M89 12c6 0 7 4 7 9s1 11 6 11c-5 0-6 6-6 11s-1 9-7 9" />
     </>
   ),
-  /** A step up. */
-  steps: (
-    <>
-      <path className="is-line" d="M4 56h96" />
-      <path className="wf-draw is-tone" pathLength={1} d="M4 56h18V42h22V28h22V14h26" />
-      <path className="wf-pop is-tone" style={nth(5)} d="m86 7 8 7-8 7" />
-    </>
-  ),
 };
 
 export type WorkFigureKind = keyof typeof FIGURES;

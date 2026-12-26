@@ -92,7 +92,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ isOpen, onClose 
   const items: CommandItem[] = [
     // Navigation
     { id: 'nav-hero', title: 'Go to top', category: 'Navigation', icon: <User className="w-4 h-4" />, kind: 'jump', action: () => handleScrollTo('hero'), keywords: 'home top intro bio' },
-    { id: 'nav-experience', title: 'Go to Experience', category: 'Navigation', icon: <Briefcase className="w-4 h-4" />, kind: 'jump', action: () => handleScrollTo('experience'), keywords: 'work sde internship job timeline' },
+    { id: 'nav-experience', title: 'Go to Experience', category: 'Navigation', icon: <Briefcase className="w-4 h-4" />, kind: 'jump', action: () => handleScrollTo('experience'), keywords: 'work sde job timeline' },
     { id: 'nav-projects', title: 'Go to Projects', category: 'Navigation', icon: <Code2 className="w-4 h-4" />, kind: 'jump', action: () => handleScrollTo('projects'), keywords: 'case studies work apps repository' },
     { id: 'nav-skills', title: 'Go to Skills', category: 'Navigation', icon: <Sparkles className="w-4 h-4" />, kind: 'jump', action: () => handleScrollTo('skills'), keywords: 'react node typescript mern stack tools' },
     { id: 'nav-education', title: 'Go to Education', category: 'Navigation', icon: <FileText className="w-4 h-4" />, kind: 'jump', action: () => handleScrollTo('education'), keywords: 'btech college iimt bseb cbse degree academic' },

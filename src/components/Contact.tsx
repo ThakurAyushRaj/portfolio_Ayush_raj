@@ -27,7 +27,7 @@ import { GlassIcon } from '@/components/ui/GlassIcon';
 import { SendButton } from '@/components/ui/SendButton';
 import { EASE_OUT, calm } from '@/lib/motionVariants';
 import { sendContactEmail } from '@/lib/sendEmail';
-import { BrandTile } from '@/components/ui/BrandMark';
+import { ARMark, BrandTile } from '@/components/ui/BrandMark';
 import { whenAtRest } from '@/lib/viewport';
 import { useLit } from '@/lib/lit';
 
@@ -268,6 +268,35 @@ const STEP_LABELS = ['Name', 'Email', 'Topic', 'Message'];
 
 const CALM = { rise: calm(rise), fact: calm(fact) };
 
+// The postmark: a dial with the place and the time, and waves that run off to
+// its side, away from the stamp. Measured from the middle of the dial.
+const WAVES = [-15, -5, 5, 15].map((y) => `M-49 ${y}q-6-5.5-12 0t-12 0-12 0-12 0-12 0-12 0`).join('');
+const Postmark: React.FC = () => {
+  const [day] = useState(() => new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short' }).toUpperCase());
+  const [time] = useState(clock);
+  return (
+    <svg className="po__mark" viewBox="-124 -46 170 92" fill="none">
+      <defs>
+        <linearGradient id="po-fade" gradientUnits="userSpaceOnUse" x1="-49" y1="0" x2="-122" y2="0"><stop offset="0.35" stopColor="#bf2e1b" /><stop offset="1" stopColor="#bf2e1b" stopOpacity="0" /></linearGradient>
+        <path id="po-over" d="M-32.5 0A32.5 32.5 0 0 1 32.5 0" />
+        <path id="po-under" d="M-37.5 0A37.5 37.5 0 0 0 37.5 0" />
+      </defs>
+      <path className="po__waves" stroke="url(#po-fade)" d={WAVES} />
+      <circle className="po__splash" r="42" />
+      <g className="po__dial">
+        <circle r="42" strokeWidth="2.2" />
+        <circle r="28" />
+        <text className="po__fine"><textPath href="#po-over" startOffset="50%">GREATER NOIDA</textPath></text>
+        <text className="po__fine"><textPath href="#po-under" startOffset="50%">INDIA</textPath></text>
+        <text className="po__fine po__when" y="-14.5">{day}</text>
+        <text className="po__fine po__when" y="21">{time}</text>
+        <rect x="-45" y="-10.5" width="90" height="21" rx="3" />
+        <text className="po__word" y="6">SENT</text>
+      </g>
+    </svg>
+  );
+};
+
 // The message as a postcard, written while the chat goes on: every answer
 // lands on its line, and the postmark comes down once it is sent. Decorative:
 // the chat says all of it in words.
@@ -280,13 +309,8 @@ const Postcard: React.FC<{ data: { name: string; email: string; subject: string;
       <p className="po__sign" key={`by-${data.name}`}>{data.name && firstName(data.name)}</p>
     </div>
     <div className="po__side">
-      <span className="po__stamp"><BrandTile still /></span>
-      <svg className="po__mark" viewBox="0 0 120 60" fill="none">
-        <circle cx="30" cy="30" r="27" />
-        <circle cx="30" cy="30" r="20" />
-        <path d="M60 16q7-6 15 0t15 0 15 0 15 0M60 26q7-6 15 0t15 0 15 0 15 0M60 36q7-6 15 0t15 0 15 0 15 0M60 46q7-6 15 0t15 0 15 0 15 0" />
-        <text x="30" y="34" textAnchor="middle">SENT</text>
-      </svg>
+      <span className="po__stamp"><span><ARMark still /></span></span>
+      {step === 'done' && <Postmark />}
       <dl>
         {POST_LINES.map(([field, label]) => (
           <div key={field} data-now={step === field || undefined}>

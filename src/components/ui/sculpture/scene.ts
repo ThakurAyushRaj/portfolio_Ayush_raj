@@ -6,8 +6,8 @@
 
 import { clamp, damp, lerp, onCurve, type Curve } from '@/lib/ease';
 import { createFrameDivider } from '@/lib/frameDivider';
-import { dotColour, dotRadius, PITCH, printDots } from '@/lib/photoPrint';
 import { PORTRAIT_POINTS } from '@/components/ui/portraitPoints';
+import { PRINT_OUTLINE } from '@/components/ui/portraitPrint';
 
 /** The figures, one per section and in the page's order; the first is the portrait. */
 type ShapeName = 'experience' | 'projects' | 'skills' | 'education' | 'contact';
@@ -42,17 +42,15 @@ const THEMES = {
   dark: { a: 0x7a7a7a, b: 0xc4210d, opacity: 1, hard: 0, size: 1 },
   light: { a: 0x0b1d26, b: 0xbf2e1b, opacity: 0.8, hard: 1, size: 1.1 },
 };
-// On the loading screen the portrait is the photo itself, printed in dots: more
-// of them than the hero has grains, in even rows, and in the colours of
-// lib/photoPrint.ts. While they are loose, they are in the site's red.
+// The loose grains on the loading screen, until each is in its place.
 const LOOSE = { dark: 0xee5b44, light: 0xbf2e1b };
 /** The photo in the figure's space: how large its pixel is, and which one lies in the middle (tools/portrait-points.py). */
 const PHOTO = { unit: (1.06 * 1.18) / 292, x: 205, y: 300 };
 /** The lens of the loading screen lies this far above the middle (index.html), and the face there. */
 const LENS_UP = 0.25;
 const FACE = { x: 0.1, y: 0.8 };
-/** What the edge of a dot takes off its size. */
-const EDGE = 0.82;
+/** The page's paper: on the loading screen he is cut out of it, or the disc of the lens would shine through him. */
+const PAPER = { dark: 0x101010, light: 0xf5f3ef };
 
 /** A colour as light, the way the shader mixes it. */
 const asLight = (hex: number) =>
@@ -382,55 +380,35 @@ const portraitShape = (n: number, ink: boolean) => {
   return { pos, tone };
 };
 
-/** Repeats the first `count` of a list until it is `total` long. */
-const wrap = (data: Float32Array, size: number, count: number, total: number) => {
-  const out = new Float32Array(total * size);
-  for (let i = 0; i < out.length; i += count * size) out.set(data.subarray(0, Math.min(count * size, out.length - i)), i);
+/** The same points in a list of `total`: what is left over is for the paper under him. */
+const withRoom = (points: Float32Array, total: number) => {
+  const out = new Float32Array(total * 3);
+  out.set(points);
   return out;
 };
 
-/**
- * Where each grain is in the print, how large, and in which colour. Every
- * grain of the portrait takes the free dot next to it, so that on the way to the
- * hero it has a step to go and no more; the dots that are left come after them.
- */
-const printShape = (portrait: Float32Array, count: number, night: boolean) => {
-  const dots = printDots();
-  const places = dots.map(({ x, y }) => [(x - PHOTO.x) * PHOTO.unit, (PHOTO.y - y) * PHOTO.unit]);
-  const out = new Float32Array(Math.max(count, dots.length) * 4);
-  // The free dots, sorted into boxes: 64 by 64 of them, with the middle in the middle.
-  const side = PITCH * 3 * PHOTO.unit;
-  const free: number[][] = Array.from({ length: 64 * 64 }, () => []);
-  const boxOf = (n: number) => Math.floor(n / side) + 32;
-  places.forEach(([x, y], i) => free[boxOf(y) * 64 + boxOf(x)].push(i));
-  const nearest = (x: number, y: number) => {
-    const [left, top] = [boxOf(x), boxOf(y)];
-    for (let ring = 0; ring < 64; ring++) {
-      let from: number[] | undefined;
-      let at = 0;
-      let least = Infinity;
-      for (let j = Math.max(0, top - ring); j <= Math.min(63, top + ring); j++) {
-        const step = Math.abs(j - top) === ring ? 1 : 2 * ring;
-        for (let i = left - ring; i <= left + ring; i += step || 1) {
-          const box = i < 0 || i > 63 ? [] : free[j * 64 + i];
-          for (let k = 0; k < box.length; k++) {
-            const [dx, dy] = [places[box[k]][0] - x, places[box[k]][1] - y];
-            const far = dx * dx + dy * dy;
-            if (far < least) [least, from, at] = [far, box, k];
-          }
-        }
+/** The paper that he is cut out of: dots of it under his grains, close enough to be one shape. */
+const paperShape = () => {
+  const round = PRINT_OUTLINE.split(' ').map(Number);
+  const corners = round.length / 2;
+  const [apart, rim] = [7, 4.2];
+  const out: number[] = [];
+  for (let row = 0; row * apart * 0.87 < 604; row++) {
+    const y = row * apart * 0.87;
+    for (let x = (row % 2) * apart * 0.5; x < 406; x += apart) {
+      let inside = false;
+      let off = Infinity;
+      for (let i = 0; i < corners; i++) {
+        const j = (i + 1) % corners;
+        const [ax, ay, bx, by] = [round[i * 2], round[i * 2 + 1], round[j * 2], round[j * 2 + 1]];
+        if (ay > y !== by > y && x < ax + ((y - ay) * (bx - ax)) / (by - ay)) inside = !inside;
+        const along = clamp(((x - ax) * (bx - ax) + (y - ay) * (by - ay)) / ((bx - ax) ** 2 + (by - ay) ** 2 || 1), 0, 1);
+        off = Math.min(off, Math.hypot(ax + (bx - ax) * along - x, ay + (by - ay) * along - y));
       }
-      if (from) return from.splice(at, 1)[0];
+      if (inside && off > rim) out.push((x - PHOTO.x) * PHOTO.unit, (PHOTO.y - y) * PHOTO.unit, 0);
     }
-    return undefined;
-  };
-  const put = (i: number, dot: number) => out.set([...places[dot], dotRadius(dots[dot], night), dotColour(dots[dot], night)], i * 4);
-  for (let i = 0; i < Math.min(count, dots.length); i++) {
-    const dot = nearest(portrait[i * 3], portrait[i * 3 + 1]);
-    if (dot !== undefined) put(i, dot);
   }
-  free.flat().forEach((dot, k) => put(count + k, dot));
-  return out;
+  return new Float32Array(out);
 };
 
 const SHAPES: Record<ShapeName, (n: number) => Float32Array> = {
@@ -450,8 +428,7 @@ const vertexShader = /* glsl */ `
   attribute vec3 aTo;
   attribute vec3 aScatter;
   attribute vec4 aSeed; // x: delay, y: size, z: twinkle speed, w: colour
-  attribute float aTone; // the portrait grain's brightness; below 0 it is only in the print
-  attribute vec4 aPrint; // in the print: xy: place, z: radius, w: colour, as 0xrrggbb
+  attribute float aTone; // the portrait grain's brightness; below 0 it is paper under him
 
   uniform float uMorph;
   uniform float uTime;
@@ -471,16 +448,15 @@ const vertexShader = /* glsl */ `
   uniform vec3 uColorB;
   uniform float uOpacity;
   uniform float uHard;
-  uniform float uPrint; // 1 on the loading screen, where the portrait is a print
-  uniform float uDot; // the size of a dot with a radius of 1, seen from 1 away
+  uniform float uPrint; // 1 on the loading screen, where the portrait lies flat, like a print
+  uniform float uDot; // the size of a pixel of the photo, seen from 1 away
   uniform vec2 uRing; // the loose ring: x: where it begins, y: how wide it is
   uniform float uWait; // how strongly the finished print shimmers
-  uniform vec3 uRed; // the loose dots
-  uniform float uBack; // 1 by night: there is black behind the print's dots
+  uniform vec3 uRed; // the loose grains
+  uniform vec3 uPaper;
 
   varying vec4 vColor;
   varying float vHard;
-  varying vec2 vBack; // x: how much of the point is the dot, y: how black it is round it
 
   const float PI = 3.14159265;
 
@@ -490,11 +466,6 @@ const vertexShader = /* glsl */ `
       sin(p.z * 2.7 + t * 1.3),
       sin(p.x * 3.3 + t * 0.7)
     );
-  }
-
-  vec3 asLight(float hex) {
-    vec3 c = vec3(floor(hex / 65536.0), floor(mod(hex, 65536.0) / 256.0), mod(hex, 256.0)) / 255.0;
-    return mix(pow((c + 0.055) / 1.055, vec3(2.4)), c / 12.92, vec3(lessThanEqual(c, vec3(0.04045))));
   }
 
   void main() {
@@ -525,21 +496,24 @@ const vertexShader = /* glsl */ `
     float band = exp(-pow((dist - uPulseRadius) * mix(4.5, 6.5, uPrint), 2.0)) * uPulse;
     p += normalize(p + 1e-4) * band * 0.22;
 
-    // The print. Its dots go round the lens in a loose ring; from there they
+    // The print. Its grains go round the lens in a loose ring; from there they
     // fly in on a spiral, the face first. On the way they turn from red into
-    // the colour they have in the photo, and in their places take its size. On
-    // the way to the hero each lets go of its place at its own time.
-    float printed = smoothstep(d * 0.45, d * 0.45 + 0.55, uPrint);
-    float turn = length((aPrint.xy - vec2(${FACE.x}, ${FACE.y})) * vec2(0.7, 0.48));
+    // their own colour, and in their places take their size. On the way to the
+    // hero each lets go of its place at its own time. The paper under him never
+    // leaves its place.
+    float under = step(aTone, -0.01);
+    float printed = max(under, smoothstep(d * 0.45, d * 0.45 + 0.55, uPrint));
+    float turn = length((aFrom.xy - vec2(${FACE.x}, ${FACE.y})) * vec2(0.7, 0.48));
     float start = min(1.0, turn * 0.84 + d * 0.16) * 0.74;
     float land = smoothstep(start, start + 0.26, uReveal);
     float shown = smoothstep(0.75, 1.0, land);
     vec2 lens = vec2(0.0, ${LENS_UP});
     vec2 loose = normalize(aScatter.xy + 1e-4) * (uRing.x + uRing.y * d * d);
-    vec2 way = mix(loose, aPrint.xy - lens, land);
-    float round = (1.0 - land) * (uTime * 0.35 + 2.1);
+    float yet = (1.0 - land) * (1.0 - under);
+    vec2 way = mix(aFrom.xy - lens, loose, yet);
+    float round = yet * (uTime * 0.35 + 2.1);
     way = vec2(way.x * cos(round) - way.y * sin(round), way.x * sin(round) + way.y * cos(round)) + lens;
-    p = mix(p, vec3(way, aScatter.z * 0.3 * (1.0 - land)), printed);
+    p = mix(p, vec3(way, aScatter.z * 0.3 * yet), printed);
     p += flow(p * 1.7, uTime + d * 6.2832) * sin(PI * printed) * 0.12;
 
     vec4 mv = uView * vec4(p, 1.0);
@@ -550,34 +524,30 @@ const vertexShader = /* glsl */ `
     // The cursor pushes particles aside, in screen space.
     vec2 pointer = uMouse.xy * uTanHalf * -mv.z;
     vec2 away = mv.xy - pointer;
-    float near = exp(-dot(away, away) / 0.085) * uMouse.z;
+    float near = exp(-dot(away, away) / 0.085) * uMouse.z * (1.0 - under);
     mv.xy += normalize(away + 1e-4) * near * 0.34;
 
     gl_Position = uLens * mv;
 
+    // In the print the ring only makes them swell a little.
+    float glow = band * (1.0 - 0.8 * printed);
     float twinkle = mix(0.6 + 0.4 * sin(uTime * aSeed.z + d * 40.0), 0.92, focus);
-    float grain = step(0.0, aTone);
-    float size = grain * uSize * mix(aSeed.y, uFocusSize, focus) * uPixel * (1.0 + near * 1.3 + band * 1.6 + travel * 0.35) / -mv.z;
-    float wave = sin(uTime * 2.6 - (aPrint.x + aPrint.y * 1.4) * 3.2) * 0.13 * uWait;
-    float dot = uDot * mix(0.3, aPrint.z * (1.0 + wave + band * 0.55) + 0.1 * sin(PI * shown), shown) * (1.0 + near * 0.6) / -mv.z;
+    float size = uSize * mix(aSeed.y, uFocusSize, focus) * uPixel * (1.0 + near * 1.3 + glow * 1.6 + travel * 0.35) / -mv.z;
+    float wave = sin(uTime * 2.6 - (aFrom.x + aFrom.y * 1.4) * 3.2) * 0.13 * uWait;
+    float dot = mix(mix(1.7 * uDot / -mv.z, size * (1.0 + wave), shown), 7.8 * uDot * shown / -mv.z, under);
     // The smallest get fainter instead: a point is never under a pixel.
     float faint = min(1.0, dot / 1.6);
-    // By night he is light on nothing, and the red disc behind him would shine
-    // through hair and T-shirt: so each dot brings the black round it along.
-    float core = max(dot, 1.6);
-    float sheet = max(core, uDot * 0.64 * uBack * shown / -mv.z);
-    vBack = vec2(core / sheet, uBack * shown * smoothstep(0.02, 0.12, aPrint.z) * printed);
-    gl_PointSize = mix(size, sheet, printed);
-    vBack.x = mix(1.0, vBack.x, printed);
+    gl_PointSize = mix(size, max(dot, 1.6), printed);
     // Portrait grains: small and bright; midtones fall away so the face reads airy, not dense.
-    float alpha = grain * uOpacity * twinkle * r * (0.85 + 0.3 * near + band) * mix(1.0, min(1.0, 1.55 * pow(max(aTone, 0.0), 1.1)), focus);
+    float alpha = uOpacity * twinkle * (0.85 + 0.3 * near + glow) * mix(1.0, min(1.0, 1.55 * pow(max(aTone, 0.0), 1.1)), focus);
     // Particles in flight between figures burn brighter.
-    vec3 color = mix(uColorA, uColorB, clamp(aSeed.w + near * 0.8 + band + travel * 0.6, 0.0, 1.0));
-    vec3 ink = mix(uRed, asLight(aPrint.w), smoothstep(0.15, 0.6, land));
+    vec3 color = mix(uColorA, uColorB, clamp(aSeed.w + near * 0.8 + glow + travel * 0.6, 0.0, 1.0));
+    color = mix(color, mix(uRed, color, smoothstep(0.15, 0.6, land)), printed);
+    color = mix(color, uPaper, under);
     // Mixed as light, shown as the screen expects it (sRGB).
-    color = mix(color, ink, printed);
     color = mix(pow(color, vec3(0.41666)) * 1.055 - 0.055, color * 12.92, vec3(lessThanEqual(color, vec3(0.0031308))));
-    vColor = vec4(color, mix(alpha, faint * faint * smoothstep(0.0, 0.12, uReveal) * mix(0.75, 1.0, land), printed));
+    float there = smoothstep(0.0, 0.12, uReveal) * mix(1.0, smoothstep(0.7, 1.0, uPrint), under);
+    vColor = vec4(color, mix(alpha * r, faint * faint * there * mix(mix(0.75, alpha, land), 1.0, under), printed));
     vHard = mix(max(uHard, focus * 0.8), 1.0, printed);
   }
 `;
@@ -586,16 +556,12 @@ const fragmentShader = /* glsl */ `
   precision highp float;
   varying vec4 vColor;
   varying float vHard;
-  varying vec2 vBack;
 
   void main() {
-    float far = length(gl_PointCoord - 0.5);
-    float r = far / vBack.x;
+    float r = length(gl_PointCoord - 0.5);
     float soft = pow(smoothstep(0.5, 0.0, r), 1.5);
     float hard = smoothstep(0.5, 0.32, r);
-    float dot = mix(soft, hard, vHard) * vColor.a;
-    float all = max(dot, smoothstep(0.5, 0.44, far) * vBack.y);
-    gl_FragColor = vec4(vColor.rgb * dot / max(all, 1e-4), all);
+    gl_FragColor = vec4(vColor.rgb, mix(soft, hard, vHard) * vColor.a);
   }
 `;
 
@@ -640,9 +606,9 @@ export interface Sculpture {
 const UNIFORMS = [
   'uView', 'uLens', 'uMorph', 'uTime', 'uSize', 'uPixel', 'uReveal', 'uScatter', 'uSwirl', 'uVel', 'uPulse', 'uPulseRadius',
   'uMouse', 'uTanHalf', 'uFocus', 'uFocusSize', 'uColorA', 'uColorB', 'uOpacity', 'uHard',
-  'uPrint', 'uDot', 'uRing', 'uWait', 'uRed', 'uBack',
+  'uPrint', 'uDot', 'uRing', 'uWait', 'uRed', 'uPaper',
 ] as const;
-const ATTRIBUTES = [['aFrom', 3], ['aTo', 3], ['aScatter', 3], ['aSeed', 4], ['aTone', 1], ['aPrint', 4]] as const;
+const ATTRIBUTES = [['aFrom', 3], ['aTo', 3], ['aScatter', 3], ['aSeed', 4], ['aTone', 1]] as const;
 
 const TAN_HALF = Math.tan((CAMERA_FOV * Math.PI) / 360);
 const VISIBLE_HALF = CAMERA_DISTANCE * TAN_HALF;
@@ -668,15 +634,16 @@ export function createSculpture(
   // The portrait (the loading screen's figure and the hero's) is made for the
   // current theme, and made again in place when the theme changes.
   const first = portraitShape(count, light);
-  const print = loading ? printShape(first.pos, count, !light) : new Float32Array(count * 4);
-  // With the print there are more dots than grains.
-  const total = print.length / 4;
-  const portrait = wrap(first.pos, 3, count, total);
+  // On the loading screen the paper under him comes after his grains.
+  const paper = loading ? paperShape() : new Float32Array(0);
+  const total = count + paper.length / 3;
+  const portrait = withRoom(first.pos, total);
+  portrait.set(paper, count * 3);
   const tone = new Float32Array(total).fill(-1);
   tone.set(first.tone);
   // The others are made when they are first asked for, or while nothing else goes on.
   const shapes: (Float32Array | undefined)[] = [portrait];
-  const shapeOf = (i: number) => (shapes[i] ??= wrap(SHAPES[FIGURES[i - 1]](count), 3, count, total));
+  const shapeOf = (i: number) => (shapes[i] ??= withRoom(SHAPES[FIGURES[i - 1]](count), total));
   const scatter = new Float32Array(total * 3);
   const seeds = new Float32Array(total * 4);
   for (let i = 0; i < total; i++) {
@@ -702,15 +669,19 @@ export function createSculpture(
     gl.bindBuffer(gl.ARRAY_BUFFER, buffers[name] ?? null);
     gl.bufferData(gl.ARRAY_BUFFER, data, usage);
   };
+  /** Laid over what is there, or, as light, added to it. */
+  const blend = (over: boolean) => {
+    const rest = over ? gl.ONE_MINUS_SRC_ALPHA : gl.ONE;
+    gl.blendFuncSeparate(gl.SRC_ALPHA, rest, gl.ONE, rest);
+  };
   const applyTheme = () => {
     const theme = light ? THEMES.light : THEMES.dark;
     gl.uniform3fv(at.uColorA ?? null, asLight(theme.a));
     gl.uniform3fv(at.uColorB ?? null, asLight(theme.b));
     gl.uniform1f(at.uHard ?? null, theme.hard);
     gl.uniform3fv(at.uRed ?? null, asLight(light ? LOOSE.light : LOOSE.dark));
-    gl.uniform1f(at.uBack ?? null, light ? 0 : 1);
-    if (light) gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-    else gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE, gl.ONE, gl.ONE);
+    gl.uniform3fv(at.uPaper ?? null, asLight(light ? PAPER.light : PAPER.dark));
+    blend(light);
   };
   const setUp = () => {
     const program = gl.createProgram();
@@ -738,7 +709,6 @@ export function createSculpture(
     fill('aScatter', scatter);
     fill('aSeed', seeds);
     fill('aTone', tone);
-    fill('aPrint', print);
     gl.uniformMatrix4fv(at.uLens ?? null, false, LENS);
     gl.uniform1f(at.uTanHalf ?? null, TAN_HALF);
     gl.uniform1f(at.uSwirl ?? null, reduceMotion ? 0.25 : 1);
@@ -929,7 +899,7 @@ export function createSculpture(
     gl.uniform1f(at.uSize ?? null, 16 * (box.size / 700) * theme.size * Math.pow(grains, -0.35));
     gl.uniform1f(at.uPixel ?? null, box.ratio);
     gl.uniform1f(at.uPrint ?? null, loading ? intro : 0);
-    gl.uniform1f(at.uDot ?? null, (PITCH * PHOTO.unit * pose.scale * box.size * box.ratio) / (TAN_HALF * EDGE));
+    gl.uniform1f(at.uDot ?? null, (PHOTO.unit * pose.scale * box.size * box.ratio) / TAN_HALF);
     // Round the lens, and inside the canvas.
     const free = (VISIBLE_HALF * 0.97) / pose.scale - LENS_UP;
     const ring = Math.min(0.92, free * 0.86);
@@ -945,7 +915,12 @@ export function createSculpture(
     gl.uniform1f(at.uPulseRadius ?? null, pulseAge * 2.2);
     gl.uniform1f(at.uTime ?? null, time);
     gl.clear(gl.COLOR_BUFFER_BIT);
-    gl.drawArrays(gl.POINTS, 0, intro > 0 ? total : Math.round(count * grains));
+    if (intro > 0 && total > count) {
+      blend(true);
+      gl.drawArrays(gl.POINTS, count, total - count);
+      blend(light);
+    }
+    gl.drawArrays(gl.POINTS, 0, Math.round(count * grains));
   };
 
   return {
@@ -972,7 +947,7 @@ export function createSculpture(
       } else if (note.light !== light) {
         light = note.light;
         const next = portraitShape(count, light);
-        portrait.set(wrap(next.pos, 3, count, total));
+        portrait.set(next.pos);
         tone.set(next.tone);
         if (!lost) {
           fill('aTone', tone);

@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { animate, AnimatePresence, motion, useInView, useReducedMotion, type Variants } from 'framer-motion';
-import { ArrowDown, ArrowRight, ArrowUpRight, Download } from 'lucide-react';
+import { ArrowDown, ArrowRight, ArrowUpRight, Briefcase, Download, GraduationCap, type LucideIcon } from 'lucide-react';
 import { AskBar } from '@/components/ui/AskBar';
 import { CreepyButton } from '@/components/ui/CreepyButton';
 import { GlassButton } from '@/components/ui/GlassButton';
@@ -103,45 +103,72 @@ const Roles: React.FC<{ on: boolean }> = ({ on }) => {
 
 const nth = (i: number) => ({ '--i': i }) as React.CSSProperties;
 
-/** Tools and products by their marks, in front of their names. */
-const Tiles: React.FC<{ of: TileId[] }> = ({ of }) => (
-  <span className="mk-row" aria-hidden="true">
-    {of.map((id, i) => <span key={id} data-tile={id} style={nth(i)}><MarkTile id={id} /></span>)}
-  </span>
-);
-
-interface MarkedProps {
-  /** Its place in the row: the marker lines are drawn one after another. */
-  at: number;
+interface PhraseProps {
   href: string;
   onGo: () => void;
-  tiles?: TileId[];
   /** What follows it and must stay on its line. */
   end?: string;
   children: string;
 }
-/** A phrase of the text with a marker line through its foot. It leads to where there is more about it. */
-const Marked: React.FC<MarkedProps> = ({ at, href, onGo, tiles, end, children }) => (
+/** A phrase of the text that leads to where there is more about it. */
+const Phrase: React.FC<PhraseProps> = ({ href, onGo, end, children }) => (
   <span className="whitespace-nowrap">
     <a
       href={href}
       className="hero-mark"
-      style={{ '--k': at } as React.CSSProperties}
       onClick={(e) => {
         e.preventDefault();
         onGo();
       }}
     >
-      {tiles && <Tiles of={tiles} />}
-      <span className="hero-mark__word">{children}</span>
+      {children}
     </a>
     {end}
   </span>
 );
 
-/** A tool's name with its mark. */
-const Tool: React.FC<{ id: TileId; end?: string; children: string }> = ({ id, end, children }) => (
-  <span className="whitespace-nowrap"><Tiles of={[id]} />{children}{end}</span>
+const toSkills = () => goToSection('skills');
+
+/** What there is to know about him, a line each: its name, a few words, and the marks of what they name. */
+const LINES: { name: string; marks?: TileId[]; icon?: LucideIcon; what: React.ReactNode }[] = [
+  {
+    name: 'Products',
+    marks: ['emr', 'hrms', 'crm'],
+    what: (
+      <>
+        <Phrase href="#projects" onGo={() => showProject('emr-healthcare')} end=",">EMR</Phrase> <Phrase href="#projects" onGo={() => showProject('hrms')}>HRMS</Phrase> and{' '}
+        <Phrase href="#projects" onGo={() => showProject('crm-real-estate')}>CRM</Phrase>, all three in production
+      </>
+    ),
+  },
+  { name: 'Web', marks: ['mongodb', 'express', 'react', 'angular', 'node'], what: <><Phrase href="#skills" onGo={toSkills}>MERN and MEAN</Phrase> stacks, TypeScript, Tailwind CSS</> },
+  { name: 'Mobile', marks: ['native', 'flutter'], what: <>React Native with Expo, Flutter, Firebase</> },
+  { name: 'Backend', marks: ['supabase', 'aws'], what: <>REST APIs, PostgreSQL, MySQL, MongoDB, AWS</> },
+  { name: 'Voice & AI', marks: ['openai', 'whatsapp'], what: <><Phrase href="#projects" onGo={() => showProject('ai-voice-calling')}>AI voice agents</Phrase>, calling and WhatsApp APIs</> },
+  { name: 'Education', icon: GraduationCap, what: <><Phrase href="#education" onGo={() => goToSection('education')} end=",">B.Tech in Computer Science</Phrase> IIMT College of Engineering, 2025</> },
+  { name: 'Open to', icon: Briefcase, what: <><Phrase href="#contact" onGo={() => goToSection('contact')} end=",">SDE roles</Phrase> freelance projects and remote work</> },
+];
+
+/** Who he is in two sentences, and the rest as a short list. */
+const About: React.FC = () => (
+  <div data-dial-avoid className="hero-about">
+    <p data-part>
+      Full-stack developer in Greater Noida, building software for healthcare, HR and real estate at{' '}
+      <Phrase href="#experience" onGo={() => goToSection('experience')}>aNquest Media</Phrase> since February 2026. Takes features the whole way, from database schema and REST APIs to the interface.
+    </p>
+    <dl className="hero-lines">
+      {LINES.map(({ name, marks, icon: Icon, what }) => (
+        <div key={name} data-part>
+          <dt>{name}</dt>
+          <dd>{what}</dd>
+          <dd className="hero-lines__marks" aria-hidden="true">
+            {marks?.map((id, i) => <span key={id} data-tile={id} style={nth(i)}><MarkTile id={id} /></span>)}
+            {Icon && <span style={nth(0)}><span className="mk kb-tone" style={tint(['#bf2e1b', '#ee5b44'])}><Icon className="kb-mark" strokeWidth={2} /></span></span>}
+          </dd>
+        </div>
+      ))}
+    </dl>
+  </div>
 );
 
 // ---- The three facts ----
@@ -353,17 +380,7 @@ export const Hero: React.FC = () => {
 
           <Roles on={revealed} />
 
-          {/* From his CV */}
-          <p data-part data-dial-avoid className="hero-about">
-            Full-stack developer experienced in building and shipping production features across the{' '}
-            <Marked at={0} href="#skills" onGo={() => goToSection('skills')} tiles={['mongodb', 'express', 'react', 'angular', 'node']}>MERN and MEAN</Marked> stacks,{' '}
-            <Tool id="native" end=",">React Native</Tool> and <Tool id="flutter" end=".">Flutter</Tool>{' '}
-            Currently at <Marked at={1} href="#experience" onGo={() => goToSection('experience')} end=",">aNquest Media</Marked> developing{' '}
-            <Marked at={2} href="#projects" onGo={() => showProject('emr-healthcare')} tiles={['emr']} end=",">EMR</Marked>{' '}
-            <Marked at={3} href="#projects" onGo={() => showProject('hrms')} tiles={['hrms']} end=",">HRMS</Marked> and{' '}
-            <Marked at={4} href="#projects" onGo={() => showProject('crm-real-estate')} tiles={['crm']}>CRM</Marked> products for healthcare, HR, and real estate workflows.
-            Strong foundation in REST API design and relational and NoSQL databases, with an expanding focus on <Tool id="aws">AWS</Tool> and system design.
-          </p>
+          <About />
 
           {/* The quickest way to an answer: the AI assistant */}
           <div data-part className="hero-ask">
@@ -396,7 +413,7 @@ export const Hero: React.FC = () => {
           <Fact index="01" label="Now">
             <Now on={plays} />
             <p className="fact__what">SDE @ aNquest Media</p>
-            <p className="fact__note">Since May 2026. His projects:</p>
+            <p className="fact__note">Since Feb 2026. His projects:</p>
             <div className="fact__go">
               {HIS_PRODUCTS.map(({ name, id }) => (
                 <GlassButton key={id} size="xs" atEnd icon={<ArrowUpRight />} does="out" onClick={() => showProject(id)} aria-label={`See the ${name} project`}>{name}</GlassButton>

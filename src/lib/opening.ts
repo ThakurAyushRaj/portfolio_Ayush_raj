@@ -67,7 +67,7 @@ export const launch = ({ across, up, at }: Tile, lens: Point, delay: number) => 
   up.animate([{ translate: px(0, lens.y - at.y), scale: 0.1, rotate: '-70deg' }, { translate: px(0, 0), scale: 1, rotate: '0deg' }], { ...timing, easing: 'cubic-bezier(0.2, 1.3, 0.4, 1)' });
 };
 
-/** From where they float to the gaps that the text has kept for them. */
+/** From where they float to the places that the first section's list has kept for them. */
 const landTiles = (boot: HTMLElement) => {
   const tiles = tilesOn(boot);
   const homes = [...document.querySelectorAll<HTMLElement>('#hero [data-tile]')].map((el) => ({ el, box: el.getBoundingClientRect() }));
@@ -104,7 +104,7 @@ const landTiles = (boot: HTMLElement) => {
         el.style.opacity = '0';
         across.animate([{ translate: x, opacity }, { opacity: 1, offset: 0.2 }, { translate: px(to.x - at.x, 0), opacity: 1 }], { ...timing, easing: 'cubic-bezier(0.5, -0.15, 0.25, 1)' });
         const flight = up.animate([now[n].up, { translate: px(0, to.y - at.y), scale: box.width / side, rotate: '0deg' }], { ...timing, easing: 'cubic-bezier(0.7, -0.3, 0.4, 1)' });
-        // The tile in the text takes its place, and gives a little.
+        // The tile in the list takes its place, and gives a little.
         flight.onfinish = () => {
           show(el);
           across.style.visibility = 'hidden';
