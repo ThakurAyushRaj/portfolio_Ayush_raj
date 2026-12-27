@@ -129,24 +129,7 @@ section[id] {
    software-engineering portfolio while retaining the existing components.
    ------------------------------------------------------------------ */
 :root {
-  --classic-ink: #090d16;
   --classic-brass: var(--fam-accent);
-}
-
-.dark body {
-  background-color: var(--classic-ink);
-  background-image:
-    radial-gradient(ellipse at 14% -8%, rgba(113, 113, 113, 0.14), transparent 33rem),
-    radial-gradient(ellipse at 88% 9%, rgba(173, 178, 181, 0.08), transparent 29rem),
-    linear-gradient(180deg, #0d0d0d 0%, #131313 48%, #0d0d0d 100%);
-}
-
-.dark ::-webkit-scrollbar-track {
-  background: #0d0d0d;
-}
-
-.dark ::-webkit-scrollbar-thumb {
-  background: #3f3f3f;
 }
 
 .dark ::-webkit-scrollbar-thumb:hover {
@@ -192,8 +175,8 @@ section[id] {
 }
 /* The icon is a lighter red by night: the deep one would sink into the glass. */
 html.dark .Btn {
-  --glass: #1a1a1a; --glass-edge: rgba(255, 255, 255, 0.12); --glass-clear: rgba(34, 34, 34, 0.62); --glass-edge-clear: rgba(255, 255, 255, 0.24);
-  --glass-icon: #cd3521; --glass-shade: 0 4px 15px rgba(0, 0, 0, 0.4);
+  --glass: #092016; --glass-edge: rgba(231, 248, 239, 0.14); --glass-clear: rgba(14, 39, 28, 0.62); --glass-edge-clear: rgba(231, 248, 239, 0.26);
+  --glass-icon: var(--fam-accent-text); --glass-shade: 0 4px 15px rgba(0, 0, 0, 0.4);
 }
 .BG { position: absolute; inset: 0; z-index: -1; container-type: size; pointer-events: none; }
 .BG::before {
@@ -492,11 +475,11 @@ html.dark body {
 }
 html.dark #root > div { background: var(--fam-bg); }
 html.dark footer { background-color: var(--fam-surface); }
-html.dark section[id] { border-top-color: rgba(165, 165, 165, .14); }
+html.dark section[id] { border-top-color: var(--fam-line); }
 
-html.dark { --marked: #575450; --marked-ink: #f5fafd; }
+html.dark { --marked: #6f3a33; --marked-ink: #fdf8f4; }
 html.dark ::-webkit-scrollbar-track { background: var(--fam-bg); }
-html.dark ::-webkit-scrollbar-thumb { background: #595959; }
+html.dark ::-webkit-scrollbar-thumb { background: #325b48; }
 
 html.light, html.light body, html.light #root > div,
 html.light .light {
@@ -521,7 +504,7 @@ html.light ::-webkit-scrollbar-thumb { background: #b4b9bc; }
    was made again in every frame. */
 .nav-sheet {
   position: absolute; inset: -12px 0 0; z-index: -1; pointer-events: none;
-  background: rgba(var(--fam-bg-rgb), 0.92); border-bottom: 1px solid rgba(165, 165, 165, 0.15);
+  background: rgba(var(--fam-bg-rgb), 0.92); border-bottom: 1px solid var(--fam-line);
   box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -4px rgba(0, 0, 0, 0.1);
 }
 html.light .nav-sheet { background: rgba(var(--fam-bg-rgb), 0.94); border-color: rgba(102, 114, 121, 0.18); box-shadow: 0 4px 20px rgba(0, 0, 0, 0.05); }
@@ -563,7 +546,7 @@ html[data-pace] .mnav { --mnav-solid: 100%; }
 /* At the top, where it meets the header, each sky is its theme's page colour. */
 .sky__air--day { background: linear-gradient(180deg, #f5f4f0, #f9ebe2 40%, #f4cdbd 72%, #eeb39e); }
 .sky__air--glow { background: linear-gradient(180deg, #2a1410, #7d2417 36%, #d4492f 58%, #f2a07f 74%); }
-.sky__air--night { background: linear-gradient(180deg, #101010, #131313 45%, #2a1410 70%, #4a1a12); }
+.sky__air--night { background: linear-gradient(180deg, #010d07, #03130b 45%, #122d21 70%, #21533d); }
 .sky__stars { inset: 0 0 34%; }
 .sky__clouds { inset: 0 0 40%; }
 .sky__clouds svg { position: absolute; opacity: 0.85; }
@@ -575,7 +558,7 @@ html[data-pace] .mnav { --mnav-solid: 100%; }
 .sky__land { left: 0; right: 0; bottom: -1px; height: 36%; }
 .sky__land svg { width: 100%; height: 100%; }
 .sky__land .is-day { --far: #d99a86; --near: #0b1d26; --tower: #fcfcf9; --cap: #0b1d26; --lamp: #f4cdbd; }
-.sky__land .is-night { --far: #1b1b1b; --near: #0a0a0a; --tower: #4b4b4b; --cap: #050505; --lamp: #ffdcc2; }
+.sky__land .is-night { --far: #061b12; --near: #000904; --tower: #294d3d; --cap: #000502; --lamp: #ffdcc2; }
 .sky__far { fill: var(--far); }
 .sky__near { fill: var(--near); }
 .sky__tower { fill: var(--tower); }
@@ -604,10 +587,10 @@ html.theme-switching :not(.tt *)::after { transition: none !important; }
   --dial-brass-deep: #9e2718;
   --dial-brass: #d84631;
   --dial-brass-light: #f97964;
-  --dial-tick: rgba(165, 165, 165, 0.2);
-  --dial-track: rgba(165, 165, 165, 0.12);
-  --dial-orbit: rgba(165, 165, 165, 0.32);
-  --dial-rim: 215 215 215;
+  --dial-tick: rgba(161, 183, 172, 0.22);
+  --dial-track: rgba(161, 183, 172, 0.13);
+  --dial-orbit: rgba(161, 183, 172, 0.34);
+  --dial-rim: 224 208 201;
 }
 
 html.light :is(.splash, .scroll-dial) {
@@ -764,9 +747,9 @@ html.is-loading > body::-webkit-scrollbar-thumb { background: transparent; }
    ------------------------------------------------------------------ */
 .scroll-dial {
   --scroll-dial-size: 72px;
-  --scroll-dial-face: rgba(16, 16, 16, 0.82);
-  --scroll-dial-label-bg: rgba(16, 16, 16, 0.9);
-  --scroll-dial-text: #e8e8e8;
+  --scroll-dial-face: rgba(1, 13, 7, 0.82);
+  --scroll-dial-label-bg: rgba(1, 13, 7, 0.9);
+  --scroll-dial-text: #f3ede8;
 
   position: fixed;
   left: clamp(16px, 2.4vw, 28px);
@@ -1024,10 +1007,10 @@ html.sky-over .tt__wheel { transition: none; }
 .tt__band { fill: #bf2e1b; stroke: none; }
 .tt__cap { fill: #0b1d26; stroke: none; }
 .tt__lamp { fill: #f3c6b5; }
-.is-night .tt__far { fill: #262626; }
-.is-night .tt__near { fill: #050505; }
+.is-night .tt__far { fill: #0d251b; }
+.is-night .tt__near { fill: #000502; }
 .is-night .tt__tower { fill: #8f8a86; stroke: none; }
-.is-night .tt__cap { fill: #2c2c2c; }
+.is-night .tt__cap { fill: #122d21; }
 .is-night .tt__lamp { fill: #ffdcc2; }
 .tt :is(.tt__far, .tt__near, .tt__tower, .tt__cap, .tt__lamp) { transition: fill 0.5s ease 0.3s; }
 .tt__beam { opacity: 0; transform-box: view-box; transform-origin: 66.5px 19.9px; }
@@ -1087,37 +1070,41 @@ html.light #root > div { background: var(--fam-bg) !important; }
    purple, emerald...) and the old neon cyan into the brass family.
    ================================================================== */
 html.dark {
-  /* Ink & Signal — graphite night. Neutral graphite greys (no tint), neither blue
-     nor brown: the red signal and long reading sit calm on them. */
-  --fam-bg-rgb: 16, 16, 16;
-  --fam-surface-rgb: 24, 24, 24;
-  --fam-surface-2-rgb: 33, 33, 33;
-  --fam-text-rgb: 232, 232, 232;
-  --fam-muted-rgb: 171, 171, 171;
-  --fam-danger: #a82514;
-  --fam-success: #176e4a;
+  /* Ink & Signal — pine night. A deep green (OKLCH hue 163), almost black on the
+     page, so the vermilion stands on its opposite and is the only red there is.
+     What lies on the page is polished: lit from above (--fam-sheen) and gone into
+     the dark further down. Text is the day's paper. */
+  --fam-sheen: linear-gradient(168deg, rgba(231, 248, 239, 0.08), rgba(231, 248, 239, 0.02) 30%, transparent 56%);
+  --fam-bg-rgb: 1, 13, 7;
+  --fam-surface-rgb: 6, 26, 17;
+  --fam-surface-2-rgb: 14, 39, 28;
+  --fam-text-rgb: 243, 237, 232;
+  --fam-muted-rgb: 171, 184, 177;
+  --fam-danger: #e8543e;
+  --fam-success: #35a272;
   color-scheme: dark;
-  --fam-bg: #101010;
-  --fam-surface: #181818;
-  --fam-surface-2: #212121;
-  --fam-line: rgba(232, 232, 232, 0.13);
-  --fam-line-strong: rgba(232, 232, 232, 0.3);
-  /* The reds, and the form colours, are the day theme's own; text on red is
-     paper, as by day. */
+  --fam-bg: #010d07;
+  --fam-surface: #061a11;
+  --fam-surface-2: #0e271c;
+  --fam-line: rgba(231, 248, 239, 0.13);
+  --fam-line-strong: rgba(231, 248, 239, 0.28);
+  /* The signal is the day theme's own; text on red is paper, as by day. */
   --fam-accent: #bf2e1b;
   --fam-accent-rgb: 191, 46, 27;
   --fam-accent-hi: #902011;
   --fam-accent-soft: rgba(191, 46, 27, 0.14);
-  --fam-on-accent: #fcfcfc;
-  /* Small accent text and icons (labels, numbers, links). Same red as the
-     day theme for now; raise it here if labels ever need more contrast. */
-  --fam-accent-text: #bf2e1b;
-  --fam-text: #e8e8e8;
-  --fam-muted: #ababab;
-  --fam-tile: #272727;
-  --fam-tile-2: #080808;
-  --fam-glass: rgba(24, 24, 24, 0.55);
-  --fam-glass-2: rgba(33, 33, 33, 0.45);
+  /* Large washes of light: the signal by day, a pine light by night. */
+  --fam-wash-rgb: 53, 134, 100;
+  --fam-on-accent: #fdf8f4;
+  /* Small accent text and icons (labels, numbers, links): the same red with
+     more light in it, 5:1 on the page. */
+  --fam-accent-text: #e44a35;
+  --fam-text: #f3ede8;
+  --fam-muted: #abb8b1;
+  --fam-tile: #153124;
+  --fam-tile-2: #000502;
+  --fam-glass: rgba(6, 26, 17, 0.55);
+  --fam-glass-2: rgba(14, 39, 28, 0.45);
   --fam-glass-blur: blur(8px) saturate(1.15);
 }
 html.light {
@@ -1139,6 +1126,7 @@ html.light {
   --fam-accent-rgb: 191, 46, 27;
   --fam-accent-hi: #902011;
   --fam-accent-soft: rgba(191, 46, 27, 0.09);
+  --fam-wash-rgb: var(--fam-accent-rgb);
   --fam-on-accent: #fcfcf9;
   --fam-accent-text: #bf2e1b;
   --fam-text: #0b1d26;
@@ -1154,6 +1142,9 @@ html.light {
    serif italic words (headlines, names) keep --fam-accent. :where keeps it
    below rules such as the receipt inside your own red bubble. */
 html.dark :where(.text-fam-accent:not(.italic)) { color: var(--fam-accent-text); }
+html.dark .ed-school { color: var(--fam-accent-text); }
+/* The finish of the cards. :where leaves their edge to them when they are lit. */
+html.dark :where(.spot-card, .x-sheet, .ed-degree, .ed-card) { background-image: var(--fam-sheen); border-top-color: rgba(231, 248, 239, 0.32); }
 
 /* Project tiles keep a hint of their own hue, mixed into the family ink. */
 html #projects .card {
@@ -1246,7 +1237,7 @@ html.dark .pm-paper > i { --in: rgba(0, 0, 0, 0.6); }
 .pm-door--r .pm-leaf__dark { background: linear-gradient(270deg, var(--dark), transparent); }
 html.dark .pm-leaf__dark { --dark: rgba(0, 0, 0, 0.55); }
 /* The inside of the card, in its own stock. */
-.pm-leaf__back { transform: rotateY(180deg); border: 1px solid var(--fam-line-strong); background: linear-gradient(90deg, rgba(var(--fam-accent-rgb), 0.1), transparent 60%), var(--fam-surface); }
+.pm-leaf__back { transform: rotateY(180deg); border: 1px solid var(--fam-line-strong); background: linear-gradient(90deg, rgba(var(--fam-wash-rgb), 0.1), transparent 60%), var(--fam-surface); }
 .pm-door .spot-card { transform: none !important; translate: none; box-shadow: none; }
 .pm-door *, .pm-door *::before, .pm-door *::after { animation: none !important; transition: none !important; }
 .pm-door .spot-card, .pm-door .spot-card * { will-change: auto !important; }
@@ -1255,7 +1246,7 @@ html.dark .pm-leaf__dark { --dark: rgba(0, 0, 0, 0.55); }
 .pm-seam > .tb-nib { left: -9px; top: -29px; bottom: auto; width: 18px; transition: none; will-change: transform; }
 
 /* The row at the top */
-.pm-bar { position: relative; z-index: 1; flex: none; display: flex; align-items: center; gap: 0.5rem; min-height: 3.5rem; padding: 0 0.9rem 0 2rem; border-bottom: 1px solid var(--fam-line); background: radial-gradient(44rem 22rem at 100% 0%, rgba(var(--fam-accent-rgb), 0.07), transparent 70%); }
+.pm-bar { position: relative; z-index: 1; flex: none; display: flex; align-items: center; gap: 0.5rem; min-height: 3.5rem; padding: 0 0.9rem 0 2rem; border-bottom: 1px solid var(--fam-line); background: radial-gradient(44rem 22rem at 100% 0%, rgba(var(--fam-wash-rgb), 0.07), transparent 70%); }
 .pm-bar__at { flex: 1; min-width: 0; display: flex; align-items: baseline; gap: 0.45rem; font: 500 0.75rem/1.2 'JetBrains Mono', monospace; white-space: nowrap; color: var(--fam-muted); }
 .pm-bar__at b { font-weight: 600; color: var(--fam-accent-text); }
 .pm-bar__title { min-width: 0; margin-left: 0.6rem; overflow: hidden; text-overflow: ellipsis; font: 400 1.1875rem/1.3 Newsreader, Georgia, serif; letter-spacing: -0.015em; color: var(--fam-text); opacity: 0; transform: translateY(0.6rem); transition: opacity 0.2s ease, transform 0.35s cubic-bezier(0.22, 1, 0.36, 1); }
@@ -1301,7 +1292,7 @@ h4.pm-label { margin-bottom: 0.7rem; }
 /* What it is, my part of it, and the scene */
 .pm-lead { position: relative; isolation: isolate; display: grid; gap: 1.75rem; }
 /* The red tint of the row above goes on behind it, and scrolls away with it. */
-.pm-lead::before { content: ''; position: absolute; z-index: -1; top: calc(-1 * var(--pm-top)); right: calc(-1 * var(--pm-side)); width: min(44rem, 100% + 2 * var(--pm-side)); height: 19rem; background: radial-gradient(44rem 22rem at 100% -3.5rem, rgba(var(--fam-accent-rgb), 0.07), transparent 70%); pointer-events: none; animation: pm-tint 0.4s ease 0.2s backwards; }
+.pm-lead::before { content: ''; position: absolute; z-index: -1; top: calc(-1 * var(--pm-top)); right: calc(-1 * var(--pm-side)); width: min(44rem, 100% + 2 * var(--pm-side)); height: 19rem; background: radial-gradient(44rem 22rem at 100% -3.5rem, rgba(var(--fam-wash-rgb), 0.07), transparent 70%); pointer-events: none; animation: pm-tint 0.4s ease 0.2s backwards; }
 @keyframes pm-tint { from { opacity: 0; } }
 .pm-lead > * { min-width: 0; }
 .pm-id { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 1rem; }
@@ -1478,7 +1469,7 @@ html.light .mnav-scrim { background: rgba(32, 51, 61, 0.22); }
   border-radius: 20px;
   border: 1px solid var(--fam-line);
   background:
-    radial-gradient(120% 70% at 100% 0%, rgba(var(--fam-accent-rgb), 0.12), transparent 60%),
+    radial-gradient(120% 70% at 100% 0%, rgba(var(--fam-wash-rgb), 0.12), transparent 60%),
     color-mix(in srgb, var(--fam-bg) var(--mnav-solid, 88%), transparent);
   backdrop-filter: blur(16px) saturate(1.3);
   -webkit-backdrop-filter: blur(16px) saturate(1.3);
@@ -1755,7 +1746,7 @@ html.light .cp-scrim { background: rgba(32, 51, 61, 0.28); }
   border-radius: 18px;
   border: 1px solid var(--fam-line-strong);
   background:
-    radial-gradient(90% 50% at 50% 0%, rgba(var(--fam-accent-rgb), 0.1), transparent 70%),
+    radial-gradient(90% 50% at 50% 0%, rgba(var(--fam-wash-rgb), 0.1), transparent 70%),
     var(--fam-bg);
   box-shadow:
     0 30px 80px -24px rgba(0, 0, 0, 0.7),
@@ -2282,7 +2273,7 @@ html.light .spot-card { box-shadow: 0 1px 0 rgba(11, 29, 38, 0.04), 0 22px 44px 
 .spot-card__light { z-index: 0; overflow: hidden; }
 .spot-card__light i {
   position: absolute; left: -300px; top: -300px; width: 600px; height: 600px;
-  background: radial-gradient(closest-side, rgba(var(--fam-accent-rgb), 0.14), transparent);
+  background: radial-gradient(closest-side, rgba(var(--fam-wash-rgb), 0.14), transparent);
 }
 .spot-card[data-lit] .spot-card__light i { will-change: transform; }
 .spot-card__ring {
@@ -2378,7 +2369,7 @@ html.dark .xr:hover .spot-numeral { -webkit-text-stroke-color: #e2452f; text-sha
 .ct-cover {
   position: relative; height: 8.5rem; border-radius: 12px; overflow: hidden; isolation: isolate;
   border: 1px solid var(--fam-line);
-  background: linear-gradient(135deg, rgba(var(--fam-accent-rgb), 0.16), rgba(var(--fam-accent-rgb), 0.03) 60%), var(--fam-surface);
+  background: linear-gradient(135deg, rgba(var(--fam-wash-rgb), 0.16), rgba(var(--fam-wash-rgb), 0.03) 60%), var(--fam-surface);
 }
 /* Two discs (11rem and 9rem) blurred by 28px, drawn as the gradient such a blur
    gives, with 5.25rem of room for its fade. They never stop drifting, and a real
@@ -2518,7 +2509,7 @@ html.dark .xr:hover .spot-numeral { -webkit-text-stroke-color: #e2452f; text-sha
 
 /* Thread */
 /* Header: a faint wash of the accent from the avatar side */
-.ct-head { background: linear-gradient(90deg, rgba(var(--fam-accent-rgb), 0.07), transparent 55%); }
+.ct-head { background: linear-gradient(90deg, rgba(var(--fam-wash-rgb), 0.07), transparent 55%); }
 /* Steps: numbered chips that turn into checks; labels show on wider
    screens, and on phones only for the current step. */
 .ct-steps { display: flex; align-items: center; gap: 0.3rem; flex: none; }
@@ -2564,8 +2555,8 @@ html.dark .xr:hover .spot-numeral { -webkit-text-stroke-color: #e2452f; text-sha
    the compose bar; the scrollbar stays out of the way until hovered. */
 .ct-stage {
   background:
-    radial-gradient(70% 45% at 50% 0%, rgba(var(--fam-accent-rgb), 0.10), transparent 70%),
-    radial-gradient(60% 50% at 100% 100%, rgba(var(--fam-accent-rgb), 0.07), transparent 70%),
+    radial-gradient(70% 45% at 50% 0%, rgba(var(--fam-wash-rgb), 0.10), transparent 70%),
+    radial-gradient(60% 50% at 100% 100%, rgba(var(--fam-wash-rgb), 0.07), transparent 70%),
     linear-gradient(180deg, rgba(var(--fam-text-rgb), 0.015), transparent);
 }
 .ct-thread {
@@ -2856,7 +2847,7 @@ html.dark .ct-compose { background: rgba(var(--fam-text-rgb), 0.04); }
   --sheet: #ffffff; --sheet-ink: #0b1d26; --bars: rgba(11, 29, 38, 0.34); --heads: #bf2e1b;
   position: relative; width: min(100%, 21rem); aspect-ratio: 336 / 264; container-type: inline-size; perspective: 1000px;
 }
-html.dark .cvf { --red: #ee5b44; --stock-1: #303033; --stock-2: #1f1f22; --stock-3: #141416; --rim: #45454a; --drop: rgba(0, 0, 0, 0.85); --sheet: #ddd5c8; --bars: rgba(11, 29, 38, 0.42); }
+html.dark .cvf { --red: #e44a35; --stock-1: #153125; --stock-2: #092016; --stock-3: #03140c; --rim: #294f3e; --drop: rgba(0, 0, 0, 0.85); --sheet: #ddd5c8; --bars: rgba(11, 29, 38, 0.42); }
 .cvf:has(:focus-visible) { --open: 1; }
 @media (hover: hover) { .cvf:hover { --open: 1; } }
 /* A finger does not hover: there it opens while it is on screen. */
@@ -2929,8 +2920,8 @@ html.light .cvf .creepy-btn { --cb-face: #fbfdff; --cb-face-hover: #e4e9ec; --cb
   display: grid; justify-items: center; gap: 1.9rem;
 }
 html.dark .vc {
-  --stock: linear-gradient(145deg, #2c2c2f, #1d1d20 52%, #131315); --stock-line: #3b3b3f; --rim: rgba(238, 91, 68, 0.74);
-  --red: #ee5b44; --engraved: rgba(246, 236, 226, 0.15); --foil: #e2452f; --foil-hi: #ffb79c; --glow: rgba(255, 160, 130, 0.17); --gleam: rgba(255, 255, 255, 0.3); --drop: rgba(0, 0, 0, 0.85);
+  --stock: linear-gradient(145deg, #132e22, #081e14 52%, #03130b); --stock-line: #204132; --rim: rgba(228, 74, 53, 0.78);
+  --red: #e44a35; --engraved: rgba(246, 236, 226, 0.15); --foil: #e2452f; --foil-hi: #ffb79c; --glow: rgba(255, 160, 130, 0.17); --gleam: rgba(255, 255, 255, 0.3); --drop: rgba(0, 0, 0, 0.85);
 }
 /* A real spring where the browser knows linear(): over, a little too far, and back. */
 @supports (transition-timing-function: linear(0, 1)) {
@@ -2989,7 +2980,7 @@ html.dark .vc {
 /* In the middle of the rosette (ROSE). */
 .vc__logo { position: absolute; left: 76.97%; top: 34.52%; transform: translate(-50%, -50%) translate(calc(var(--lean-x, 0) * 9px), calc(var(--lean-y, 0) * 7px)); }
 .vc__logo .brand-tile { background-color: #fffdfa; }
-html.dark .vc__logo .brand-tile { background-color: #1b1b1d; }
+html.dark .vc__logo .brand-tile { background-color: #061b12; }
 .vc__title { font-size: clamp(0.8125rem, 3.35cqw, 0.9375rem); font-weight: 500; line-height: 1.4; }
 .vc__title span { display: block; font-weight: 400; color: var(--fam-muted); }
 .vc__name { font-family: Newsreader, Georgia, serif; font-size: clamp(2.7rem, 15.4cqw, 4.4rem); line-height: 0.95; letter-spacing: -0.04em; }
@@ -3276,8 +3267,8 @@ html.light .ai-panel { box-shadow: 0 40px 90px -40px rgba(11, 29, 38, 0.45); }
 .ai-panel__inner {
   position: relative; display: flex; flex-direction: column; width: 100%; height: 100%;
   background:
-    radial-gradient(120% 55% at 100% 0%, rgba(var(--fam-accent-rgb), 0.1), transparent 60%),
-    radial-gradient(90% 40% at 0% 100%, rgba(var(--fam-accent-rgb), 0.05), transparent 70%);
+    radial-gradient(120% 55% at 100% 0%, rgba(var(--fam-wash-rgb), 0.1), transparent 60%),
+    radial-gradient(90% 40% at 0% 100%, rgba(var(--fam-wash-rgb), 0.05), transparent 70%);
 }
 @media (max-width: 639px) {
   .ai-panel { inset: 0; width: 100%; height: 100%; height: 100dvh; border: 0; }
@@ -3313,8 +3304,8 @@ html.light .ai-panel { box-shadow: 0 40px 90px -40px rgba(11, 29, 38, 0.45); }
 .ai-tabs button:focus-visible { outline: 2px solid var(--fam-accent); outline-offset: -2px; }
 .ai-tabs__tile { position: absolute; left: 4px; top: 4px; bottom: 4px; width: calc(50% - 4px); overflow: hidden; border-radius: 9px; background: var(--fam-surface); box-shadow: 0 1px 2px rgba(11, 29, 38, 0.16), 0 6px 14px -8px rgba(11, 29, 38, 0.4); transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1); }
 .ai-tabs__tile::after { content: ''; position: absolute; left: 30%; right: 30%; bottom: 0; height: 3px; border-radius: 3px 3px 0 0; background: var(--fam-accent); }
-html.dark .ai-tabs { background: #101010; }
-html.dark .ai-tabs__tile { background: #2a2a2a; }
+html.dark .ai-tabs { background: var(--fam-bg); }
+html.dark .ai-tabs__tile { background: var(--fam-tile); }
 .ai-tabs[data-at="write"] .ai-tabs__tile { transform: translateX(100%); }
 .ai-list[hidden] { display: none; }
 .ai-write { flex: 1; min-height: 0; overflow-y: auto; padding: 1.1rem 1.05rem 1.2rem; display: grid; }
@@ -3484,7 +3475,7 @@ html.dark .ai-asks small { color: #f0705c; }
   border: 1px solid var(--fam-line-strong); background: var(--fam-surface); box-shadow: 0 10px 24px -18px rgba(11, 29, 38, 0.6);
   transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
-html.dark .ai-compose { background: #1f1f1f; }
+html.dark .ai-compose { background: #092016; }
 .ai-compose:focus-within { border-color: rgba(var(--fam-accent-rgb), 0.75); box-shadow: 0 0 0 4px rgba(var(--fam-accent-rgb), 0.1); }
 .ai-compose__input {
   width: 100%; min-height: 1.75rem; max-height: 8rem; padding: 0.15rem 0.4rem 0 0; resize: none;
@@ -4064,7 +4055,7 @@ html.has-project-dialog .pc .pc-live::after { animation-play-state: paused !impo
    Experience (Experience.tsx): what I work on, the months, and the job
    ================================================================== */
 .x-sheet { position: relative; border-radius: 24px; border: 1px solid var(--fam-line-strong); background: var(--fam-surface); box-shadow: 0 26px 50px -38px rgba(11, 29, 38, 0.55); }
-html.dark .x-sheet { background: #161616; box-shadow: 0 26px 50px -30px #000; }
+html.dark .x-sheet { background-color: #04160e; box-shadow: 0 26px 50px -30px #000; }
 
 /* What I work on. Each area has its colour: red for the products, and the
    keyboard's own for frontend and for voice. The stage is the current area's
@@ -4083,8 +4074,8 @@ html.dark .xf [data-tone="2"], html.dark .xf[data-step="2"] { --tone: #9a82e6; -
    has to meet it in one flat colour. */
 .xf__ground[data-tone="0"] { --ground: #f7dacd; }
 .xf__stage .xf__ground { background: radial-gradient(62% 74% at 46% 40%, rgba(255, 255, 255, 0.92), rgba(255, 255, 255, 0.35) 48%, transparent 76%), var(--ground); }
-html.dark .xf__ground, html.dark .xf__ground[data-tone="0"] { --ground: color-mix(in srgb, var(--tone) 17%, #131313); }
-html.dark .xf__stage .xf__ground { background: radial-gradient(62% 74% at 46% 40%, color-mix(in srgb, var(--tone) 26%, #1d1d1d), transparent 76%), var(--ground); }
+html.dark .xf__ground, html.dark .xf__ground[data-tone="0"] { --ground: #0d261b; }
+html.dark .xf__stage .xf__ground { background: radial-gradient(62% 74% at 46% 40%, #123e2c, transparent 76%), var(--ground); }
 
 .xf__areas { position: relative; min-width: 0; }
 .xf__list { position: relative; display: grid; grid-auto-rows: 1fr; height: 100%; }
@@ -4134,7 +4125,7 @@ html.dark .xf__item[data-on] .xf__tags li { background: rgba(255, 255, 255, 0.1)
    The stage is 52em wide at every size. A plate is placed on the screen first
    (--x, --y) and tilted after that, so it moves straight to its next place. */
 .xp { position: absolute; left: 50%; top: 50%; width: 0; height: 0; font-size: 1.92cqw; line-height: 1.2; color: var(--fam-text); --face: #fffefb; --edge: color-mix(in srgb, var(--tone) 34%, #b9b3ad); }
-html.dark .xp { --face: #242424; --edge: color-mix(in srgb, var(--tone) 34%, #0c0c0c); }
+html.dark .xp { --face: #0d261b; --edge: color-mix(in srgb, var(--tone) 34%, #010a05); }
 .xp__plate {
   --x: -7em; --y: 0em; --k: 0.6;
   position: absolute; left: -10em; top: -6.5em; z-index: calc(3 - var(--i)); width: 20em; height: 13em; opacity: 0;
@@ -4145,7 +4136,7 @@ html.dark .xp { --face: #242424; --edge: color-mix(in srgb, var(--tone) 34%, #0c
 .xp[data-step="2"] .xp__plate { --x: calc(var(--i) * 15.8em - 15.8em); --y: 5.4em; --k: 0.68; opacity: 1; }
 /* Its thickness: copies of its shape, each a little further down the screen. */
 .xp__sheet { position: absolute; inset: 0; border-radius: 0.9em; border: 1px solid var(--edge); background: var(--face); box-shadow: -0.16em 0.22em 0 var(--edge), -0.32em 0.44em 0 var(--edge), -0.48em 0.66em 0 var(--edge), -0.64em 0.88em 0 var(--edge), -2.6em 3.6em 2.4em -0.4em color-mix(in srgb, var(--tone) 34%, rgba(11, 29, 38, 0.34)); }
-html.dark .xp__sheet { box-shadow: -0.16em 0.22em 0 var(--edge), -0.32em 0.44em 0 var(--edge), -0.48em 0.66em 0 var(--edge), -0.64em 0.88em 0 var(--edge), -2.6em 3.6em 2.4em -0.4em rgba(0, 0, 0, 0.7); border-color: #3c3c3c; }
+html.dark .xp__sheet { box-shadow: -0.16em 0.22em 0 var(--edge), -0.32em 0.44em 0 var(--edge), -0.48em 0.66em 0 var(--edge), -0.64em 0.88em 0 var(--edge), -2.6em 3.6em 2.4em -0.4em rgba(0, 0, 0, 0.7); border-color: #204132; }
 .xp__sheet::after { content: ''; position: absolute; inset: -1px; border-radius: inherit; border: 0.2em solid var(--tone); background: color-mix(in srgb, var(--tone) 10%, transparent); opacity: 0; }
 .xp__face { position: absolute; inset: 0; padding: 1.2em 1.4em; opacity: 0; transition: opacity 0.35s ease; }
 .xp__face[data-on] { opacity: 1; transition-delay: 0.25s; }
@@ -4291,9 +4282,9 @@ html.dark .xp__sheet { box-shadow: -0.16em 0.22em 0 var(--edge), -0.32em 0.44em 
 
 /* The job: a cover with its facts, what I did in ruled cells, and the tools. */
 .xr { --tone: var(--fam-accent); --tone-text: var(--fam-accent-text); --ground: #f7dacd; --in: 1.2rem; }
-html.dark .xr { --tone: #e2452f; --tone-text: #f0806f; --ground: #341c18; }
+html.dark .xr { --tone: #e2452f; --tone-text: #f0806f; --ground: #0d261b; }
 .xr__cover { position: relative; margin: 0.6rem 0.6rem 0; padding: 1.35rem var(--in) 0; overflow: hidden; border-radius: 16px; background: radial-gradient(46% 130% at 84% 0, rgba(255, 255, 255, 0.85), transparent 78%), var(--ground); }
-html.dark .xr__cover { background: radial-gradient(46% 130% at 84% 0, color-mix(in srgb, var(--tone) 26%, #1a1a1a), transparent 78%), var(--ground); }
+html.dark .xr__cover { background: radial-gradient(46% 130% at 84% 0, #123e2c, transparent 78%), var(--ground); }
 .xr__cover .spot-numeral { position: absolute; right: 1.1rem; top: 1.35rem; font-size: 4.25rem; -webkit-text-stroke-color: color-mix(in srgb, var(--tone) 70%, transparent); }
 .xr__state { display: inline-flex; align-items: center; gap: 0.55rem; min-height: 1.75rem; padding: 0 0.75rem; border-radius: 99px; font-size: 0.8125rem; font-weight: 600; color: var(--tone-text); background: rgba(255, 255, 255, 0.72); }
 html.dark .xr__state { background: rgba(255, 255, 255, 0.08); }
@@ -4380,7 +4371,7 @@ html.dark .xr__company { color: #e2452f; }
    the logo's brackets round the one being read or pointed at.
    ================================================================== */
 .nv { --red: var(--fam-accent); position: relative; height: 40px; }
-html.dark .nv { --red: #e8543e; }
+html.dark .nv { --red: var(--fam-accent-text); }
 .nv ul { position: relative; display: flex; height: 100%; }
 .nv a { position: relative; display: grid; place-items: center; height: 100%; padding: 0 0.85rem; border-radius: 8px; color: var(--fam-text); }
 .nv a:focus-visible { outline: 2px solid var(--fam-accent); outline-offset: 4px; }
@@ -4423,7 +4414,7 @@ html.dark .nv__tint { background: linear-gradient(180deg, rgba(var(--fam-accent-
 .ask__beam { position: absolute; left: 50%; top: 50%; width: 104%; aspect-ratio: 1; margin: -52% 0 0 -52%; background: conic-gradient(from 0deg, transparent 0 62%, rgba(var(--fam-accent-rgb), 0.3) 72%, var(--fam-accent) 94%, var(--fam-accent-hi) 97%, transparent); animation: beam 7s linear infinite; }
 .ask:not([data-playing]) .ask__beam { animation-play-state: paused; }
 .ask:focus-within { background: var(--fam-accent); }
-.ask__tag { display: flex; align-items: center; gap: 0.45rem; flex: none; height: 2.5rem; padding: 0 0.75rem; border-radius: 9px; font-size: 0.8125rem; font-weight: 600; color: var(--fam-accent-text); background: rgba(var(--fam-accent-rgb), 0.1); cursor: text; }
+.ask__tag { display: flex; align-items: center; gap: 0.45rem; flex: none; height: 2.5rem; padding: 0 0.75rem; border-radius: 9px; font-size: 0.8125rem; font-weight: 600; color: var(--fam-accent-text); background: rgba(var(--fam-wash-rgb), 0.1); cursor: text; }
 .ask__tag svg { width: 1rem; height: 1rem; }
 .ask__field { position: relative; flex: 1; min-width: 0; height: 100%; }
 .ask__field input { width: 100%; height: 100%; border: 0; background: none; outline: none; font-size: 1rem; color: var(--fam-text); }
@@ -4519,8 +4510,8 @@ html.dark .kb-tone { --tone: var(--night); }
   background: linear-gradient(180deg, #edf0f0, #d5dde0); box-shadow: inset 0 1.5px 0 #fff, 0 6px 0 -1px #a7b4ba, 0 3.2rem 3rem -2.4rem rgba(11, 29, 38, 0.5);
 }
 html.dark .kb {
-  --side: #070707; --cap: linear-gradient(180deg, #2d2d2d, #212121); --cap-line: rgba(255, 255, 255, 0.09);
-  background: linear-gradient(180deg, #1f1f1f, #151515); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 6px 0 -1px #060606, 0 3.2rem 3rem -2.2rem #000;
+  --side: #000703; --cap: linear-gradient(180deg, #153125, #0c2419); --cap-line: rgba(231, 248, 239, 0.1);
+  background: linear-gradient(180deg, #092016, #03150d); box-shadow: inset 0 1px 0 rgba(231, 248, 239, 0.12), 0 6px 0 -1px #000502, 0 3.2rem 3rem -2.2rem #000;
 }
 .kb-mark { width: 1.75rem; height: 1.75rem; flex: none; color: var(--tone); transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1); }
 .kb-mark[data-ink] { color: var(--fam-text); }
@@ -4537,7 +4528,7 @@ html.dark .kb {
   position: sticky; top: 4.5rem; z-index: 3; display: grid; align-content: space-between; height: 9.9rem; margin-bottom: 0.55rem; padding: 0.95rem 1rem 1.05rem; overflow: hidden;
   border-radius: 13px; border: 1px solid var(--fam-line-strong); background: var(--fam-surface); box-shadow: inset 0 2px 7px rgba(11, 29, 38, 0.1); color: var(--fam-text);
 }
-html.dark .kb-screen { background: #0b0b0b; box-shadow: inset 0 2px 8px #000; }
+html.dark .kb-screen { background: #010a05; box-shadow: inset 0 2px 8px #000; }
 .kb-screen > * { position: relative; min-width: 0; }
 .kb-screen__light { position: absolute !important; left: -8rem; top: 50%; width: 26rem; height: 26rem; margin-top: -13rem; border-radius: 50%; background: radial-gradient(circle, var(--tone), transparent 68%); opacity: 0.24; animation: kb-light 0.5s ease-out; }
 html.dark .kb-screen__light { opacity: 0.3; }
@@ -4591,9 +4582,9 @@ html.dark .kb-screen__light { opacity: 0.3; }
 
 /* The keys that name a group */
 .kb-cell--name .kb-key__cap { align-items: flex-start; justify-content: space-between; gap: 0; padding: 0.6rem 0.7rem 0.55rem; overflow: hidden; text-align: left; background: color-mix(in srgb, var(--tone) 20%, #fbfcf9); border-color: color-mix(in srgb, var(--tone) 34%, transparent); }
-html.dark .kb-cell--name .kb-key__cap { background: color-mix(in srgb, var(--tone) 24%, #1b1b1b); }
+html.dark .kb-cell--name .kb-key__cap { background: color-mix(in srgb, var(--tone) 24%, #061b12); }
 .kb-cell--name .kb-key::before { background: color-mix(in srgb, var(--tone) 48%, #cfd8db); }
-html.dark .kb-cell--name .kb-key::before { background: color-mix(in srgb, var(--tone) 26%, #050505); }
+html.dark .kb-cell--name .kb-key::before { background: color-mix(in srgb, var(--tone) 26%, #000502); }
 .kb-key__icon { position: absolute; right: 0.65rem; top: 0.65rem; width: 1.1rem; height: 1.1rem; flex: none; color: color-mix(in srgb, var(--tone) 78%, var(--fam-text)); }
 .kb-key__title { font-family: Newsreader, Georgia, serif; font-size: 1.15rem; font-weight: 500; line-height: 1; letter-spacing: -0.01em; }
 .kb-cell--name .spot-numeral { font-size: 3rem; -webkit-text-stroke-color: color-mix(in srgb, var(--tone) 60%, transparent); }
@@ -4941,9 +4932,9 @@ html.dark .kb-cell--name .kb-key::before { background: color-mix(in srgb, var(--
   clip-path: polygon(0 0, 100% 0, 0 100%);
 }
 html.dark .tip {
-  --tip-bg: rgba(33, 33, 33, 0.94);
-  --tip-line: rgba(255, 255, 255, 0.12);
-  --tip-text: #e8e8e8;
+  --tip-bg: rgba(14, 39, 28, 0.95);
+  --tip-line: rgba(231, 248, 239, 0.16);
+  --tip-text: #f3ede8;
   --tip-shadow: 0 12px 28px -10px rgba(0, 0, 0, 0.7), 0 2px 6px rgba(0, 0, 0, 0.35);
 }
 html.light .tip {

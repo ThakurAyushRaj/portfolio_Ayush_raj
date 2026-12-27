@@ -30,29 +30,40 @@ The palette and fonts were picked after looking at these sources:
 ## Colour
 
 Each theme is defined on its own. The light theme is not an inverted dark theme.
-Values are worked out in OKLCH. Night neutrals are a neutral graphite (no tint),
-neither blue nor brown, so the red sits calm and long text reads easily;
-day text keeps a sea-ink hue (232). The signal uses hue 31 (vermilion). The reds (signal, hover, labels) and the form colours
-are the same in both themes, and text on red is paper in both.
+Values are worked out in OKLCH. The night is a deep pine green, almost black on the
+page (hue 163, chroma from 0.03 on the page to 0.06 on the largest panels), so the
+vermilion stands on its opposite and is the only red there is. No large panel and no
+wash is red by night: washes take `--fam-wash-rgb` (the signal by day, a pine light by
+night), and the three grounds in Experience are pine. The cards are polished: lit from
+above along a slant (`--fam-sheen`), with a brighter top edge, and gone into the dark
+further down. Text is a warm paper. Not blue, not grey, not red on black: a graphite,
+a wine black and a black with a breath of red were each sent back. After the idea of
+21st [Forest Copper](https://21st.dev/community/themes/forest-copper): a dark green
+with one warm accent. Day text keeps a sea-ink hue (232). The signal uses hue 31 (vermilion).
+The signal and its hover are the same in both themes, and text on red is paper in
+both; small red text and the form colours have more light in them by night.
 
 | Token | Night (dark) | Day (light) | Use |
 |---|---|---|---|
-| `bg` | `#101010` | `#f5f4f0` | page |
-| `surface` | `#181818` | `#fcfcf9` | raised panels |
-| `surface-2` | `#212121` | `#e3e9ec` | inputs, tags, footer |
-| `text` | `#e8e8e8` | `#0b1d26` | primary text, 15.5:1 / 15.7:1 |
-| `muted` | `#ababab` | `#4c5a62` | secondary text, 8.2:1 / 6.5:1 |
-| `line` | paper @ 13% | `#ccd4d8` | hairlines, dividers |
-| `accent` | `#bf2e1b` | `#bf2e1b` | the signal: one word per headline, CTAs, active state, 3.3:1 / 5.3:1 (paper on it: 5.6:1) |
+| `bg` | `#010d07` | `#f5f4f0` | page |
+| `surface` | `#061a11` | `#fcfcf9` | raised panels |
+| `surface-2` | `#0e271c` | `#e3e9ec` | inputs, tags, footer |
+| `text` | `#f3ede8` | `#0b1d26` | primary text, 17:1 / 15.7:1 |
+| `muted` | `#abb8b1` | `#4c5a62` | secondary text, 9.6:1 / 6.5:1 |
+| `line` | `#e7f8ef` @ 13% | `#ccd4d8` | hairlines, dividers |
+| `accent` | `#bf2e1b` | `#bf2e1b` | the signal: one word per headline, CTAs, active state, 3.4:1 / 5.3:1 (paper on it: 5.6:1) |
 | `accent-hi` | `#902011` | `#902011` | hover and pressed accent |
-| `accent-text` | `#bf2e1b` | `#bf2e1b` | small accent text and icons (labels, numbers, links); a separate token so night labels can be raised alone |
-| `tile` | `#272727` | `#152933` | project tiles (dark in both themes) |
-| `danger` / `success` | `#a82514` / `#176e4a` | `#a82514` / `#176e4a` | form states (same in both themes) |
+| `accent-text` | `#e44a35` | `#bf2e1b` | small accent text and icons (labels, numbers, links), 5:1 / 5.3:1; the same red with more light by night |
+| `tile` | `#153124` | `#152933` | project tiles (dark in both themes) |
+| `danger` / `success` | `#e8543e` / `#35a272` | `#a82514` / `#176e4a` | form states |
 
 Rules:
 
-- Red marks one thing at a time. Faint lines and glows are always neutral,
-  never red.
+- Red marks one thing at a time. Faint lines and glows are always the theme's own
+  neutral, never red.
+- By night a new dark colour is a token, or a pine between `#000602` and `#153124`
+  (hue 163), never a red or a neutral black. Large cards take the sheen (`html.dark :where(…)`
+  after the tokens in index.css), small tiles stay flat.
 - No gradient text and no colour glows.
 - Other colours only where they mean something: a tool's own colour
   (`lib/toolTone.ts`), a project's cover (`data/projectCovers.ts`), the three
@@ -83,13 +94,13 @@ not as cards.
 Two kinds, and no third:
 
 - **Creepy button** (`ui/CreepyButton.tsx`): the face tips up and a pair of eyes looks at the pointer. Only for the five large calls to action: See my projects and Download CV in the hero, Download CV on the folder in Experience, View All GitHub Repos, Send me a message. Never for Ask or Send, and never small.
-- **Glass button** (`ui/GlassButton.tsx`): everything else, from the header's Ask AI and Search to the last filter chip. Solid at rest (`#e2e7ea` by day, `#1a1a1a` by night); under the pointer, or when it is on, the glass clears to 62% with a 12px blur and a red tile tips out from behind it: 35 degrees for an icon alone, 3 with a word, 7 for the theme switch, 22 for the assistant's launcher. `does` says how its icon moves (out, down ...).
+- **Glass button** (`ui/GlassButton.tsx`): everything else, from the header's Ask AI and Search to the last filter chip. Solid at rest (`#e2e7ea` by day, `#092016` by night); under the pointer, or when it is on, the glass clears to 62% with a 12px blur and a red tile tips out from behind it: 35 degrees for an icon alone, 3 with a word, 7 for the theme switch, 22 for the assistant's launcher. `does` says how its icon moves (out, down ...).
   - `ui/SendButton.tsx` is the one Send of both chats; while an answer comes it is a stop button. `ui/GlassIcon.tsx` is the same tile as decoration inside a larger target.
 - **Window controls** are the exception (`ui/LockButton.tsx`, `ui/CloseButton.tsx`): close, new chat, larger and smaller, start over. See "Close button".
 
 ## Tooltips
 
-One tooltip for the whole site (`ui/Tooltip.tsx`, styled by `.tip` in index.css) replaces the browser's title box. Any control with `data-tip="…"` gets it, and every such control keeps its own `aria-label`, so the tooltip is visual only. It is a small glass label in the theme's own surface: graphite rgba(33,33,33,.94) with #e8e8e8 text by night, paper rgba(252,252,249,.94) with ink #0b1d26 by day, both with a 12px blur. The text is JetBrains Mono capitals at 0.64rem with 0.11em tracking, like the site's labels. A red hairline sits on the side away from the arrow, and the arrow points at the control's centre. It shows above the control, or below when there is no room (the navbar). It appears after 320ms on hover, at once when moving from one tipped control to the next, and on keyboard focus. It never appears on touch or in a field being typed in, and a click, a key press or scrolling hides it. Do not add a tooltip that repeats text already on screen.
+One tooltip for the whole site (`ui/Tooltip.tsx`, styled by `.tip` in index.css) replaces the browser's title box. Any control with `data-tip="…"` gets it, and every such control keeps its own `aria-label`, so the tooltip is visual only. It is a small glass label in the theme's own surface: pine rgba(14,39,28,.95) with #e8e8e8 text by night, paper rgba(252,252,249,.94) with ink #0b1d26 by day, both with a 12px blur. The text is JetBrains Mono capitals at 0.64rem with 0.11em tracking, like the site's labels. A red hairline sits on the side away from the arrow, and the arrow points at the control's centre. It shows above the control, or below when there is no room (the navbar). It appears after 320ms on hover, at once when moving from one tipped control to the next, and on keyboard focus. It never appears on touch or in a field being typed in, and a click, a key press or scrolling hides it. Do not add a tooltip that repeats text already on screen.
 
 ## Motion
 

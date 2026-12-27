@@ -52,7 +52,7 @@ const savedTheme = () => {
   try { return localStorage.getItem(THEME_KEY); } catch { return null; }
 };
 // The page background in each theme, for the browser's own bar.
-const THEME_COLOR = { dark: '#101010', light: '#f5f4f0' };
+const THEME_COLOR = { dark: '#010d07', light: '#f5f4f0' };
 
 const applyThemeClass = (dark: boolean) => {
   const root = document.documentElement;

@@ -30,7 +30,7 @@
         } catch (e) {}
         document.documentElement.classList.add(theme, 'is-loading');
         if (theme === 'dark') {
-          document.querySelector('meta[name="theme-color"]').setAttribute('content', '#101010');
+          document.querySelector('meta[name="theme-color"]').setAttribute('content', '#010d07');
         }
       })();
     </script>
@@ -42,7 +42,7 @@
          place in the page. -->
     <style>
       html { background: #f5f4f0; }
-      html.dark { background: #101010; }
+      html.dark { background: #010d07; }
       /* Until it opens the scrollbar's room is kept free: nothing moves aside for it. */
       ::-webkit-scrollbar { width: 8px; height: 8px; }
       html.is-loading { scrollbar-gutter: stable; }
@@ -50,7 +50,7 @@
         --paper: #f5f4f0; --ink: #0b1d26; --red: #bf2e1b; --dots: rgb(144 157 164 / 0.22);
         position: fixed; inset: 0; z-index: 9998; overflow: hidden; color: var(--ink); font-size: min(13.2vw, 34vh); line-height: 0.9; user-select: none;
       }
-      .dark #boot { --paper: #101010; --ink: #e8e8e8; --dots: rgb(165 165 165 / 0.22); }
+      .dark #boot { --paper: #010d07; --ink: #f3ede8; --dots: rgb(161 183 172 / 0.24); }
       .boot__paper { position: absolute; inset: 0; background: var(--paper); }
       .boot__paper::after {
         content: ''; position: absolute; inset: 0; background: radial-gradient(circle, var(--dots) 1px, transparent 1.4px) center / 28px 28px;

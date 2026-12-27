@@ -47,7 +47,7 @@ export const ThemeToggle: React.FC<ThemeToggleProps> = ({ isDark, onToggle, clas
           <defs>
             <linearGradient id={`${id}d`} x2="0" y2="1"><stop stopColor="#fdf6f1" /><stop offset="0.8" stopColor="#f3c6b5" /></linearGradient>
             <linearGradient id={`${id}g`} x2="0" y2="1"><stop stopColor="#5a1c14" /><stop offset="0.5" stopColor="#cf452c" /><stop offset="0.85" stopColor="#f6b596" /></linearGradient>
-            <linearGradient id={`${id}n`} x2="0" y2="1"><stop stopColor="#090909" /><stop offset="0.55" stopColor="#191919" /><stop offset="0.9" stopColor="#4a1a12" /></linearGradient>
+            <linearGradient id={`${id}n`} x2="0" y2="1"><stop stopColor="#000904" /><stop offset="0.55" stopColor="#051910" /><stop offset="0.9" stopColor="#21533d" /></linearGradient>
             <linearGradient id={`${id}b`} x1="1" x2="0"><stop stopColor="#ffd9bd" stopOpacity="0.9" /><stop offset="1" stopColor="#ffd9bd" stopOpacity="0" /></linearGradient>
             <radialGradient id={`${id}s`} cx="36%" cy="32%" r="72%"><stop stopColor="#e4573f" /><stop offset="0.58" stopColor="#bf2e1b" /><stop offset="1" stopColor="#8c1f11" /></radialGradient>
           </defs>
