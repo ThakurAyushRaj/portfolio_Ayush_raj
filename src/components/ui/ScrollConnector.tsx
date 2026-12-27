@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { cancelFrame, frame, useMotionValue, useMotionValueEvent, useReducedMotion, useSpring, useTransform } from 'framer-motion';
+import { Nib } from '@/components/ui/Nib';
 import { appSignals } from '@/lib/appSignals';
 import { scrub } from '@/lib/scrub';
 import { onViewportResize, onViewportScroll, viewport } from '@/lib/viewport';
@@ -257,11 +258,7 @@ export function ScrollConnector({ children, stops }: ScrollConnectorProps) {
             <span ref={tipRef} className="tb-tip" style={{ left: geo.x, top: geo.top }}>
               <span className="tb-tip__wet" />
               <span ref={nibRef} className="tb-nib">
-                <svg viewBox="0 0 16 26">
-                  <path className="tb-nib__body" d="M8 26 1.4 12.4C1.4 7.6 4 4 5 0h6c1 4 3.6 7.6 3.6 12.4Z" />
-                  <path className="tb-nib__slit" d="M8 25V13.6" />
-                  <circle className="tb-nib__hole" cx="8" cy="12" r="1.7" />
-                </svg>
+                <Nib />
               </span>
             </span>
           </div>

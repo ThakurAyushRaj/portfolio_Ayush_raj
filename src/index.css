@@ -1206,25 +1206,53 @@ footer.site-footer::before {
    ------------------------------------------------------------------ */
 /* No blur: the whole screen would be blurred again in every frame the dialog
    scrolls. Dense instead, so the page cannot be read around it. */
-.project-modal-scrim { background: color-mix(in oklab, var(--fam-bg) 95%, transparent); touch-action: none; }
+.project-modal-scrim { background: color-mix(in oklab, var(--fam-bg) 95%, transparent); touch-action: none; opacity: 0; will-change: opacity; }
 .project-modal {
-  position: relative; z-index: 10; overflow: hidden;
-  display: flex; flex-direction: column; width: 100%; max-width: 72rem; border-radius: 16px;
+  position: relative; z-index: 10; width: 100%; max-width: 72rem;
   height: calc(100vh - 2rem);
   height: min(calc(100dvh - 2rem), 56rem);
   color: var(--fam-text);
+  --pm-round: 16px;
   --pm-bg: color-mix(in oklab, var(--fam-surface) 45%, var(--fam-bg));
-  background: var(--pm-bg);
-  border: 1px solid var(--fam-line-strong);
-  box-shadow:
-    0 30px 80px -24px rgba(0, 0, 0, 0.7),
-    0 0 0 1px rgba(var(--fam-accent-rgb), 0.08) inset,
-    0 0 40px -10px rgba(var(--fam-accent-rgb), 0.25);
-  timeline-scope: --pm-read;
 }
-html.light .project-modal {
-  box-shadow: 0 30px 70px -28px rgba(52, 71, 82, 0.45), 0 0 0 1px rgba(255, 255, 255, 0.6) inset;
+.pm-sheet {
+  position: absolute; inset: 0 0 auto; height: 100%; isolation: isolate; overflow: hidden; display: flex; flex-direction: column;
+  border: 1px solid var(--fam-line-strong); border-radius: var(--pm-round); background: var(--pm-bg);
+  will-change: transform;
 }
+/* From the card and back into it (lib/cardFlight.ts, which makes the doors).
+   On the way .pm-paper is the dialog's sheet of paper and the contents lie on it
+   without one of their own; landed, .pm-sheet has it and the rest is gone. */
+.pm-fly { position: absolute; inset: 0; }
+.pm-shade, .pm-paper, .pm-paper > i { position: absolute; inset: 0; pointer-events: none; }
+.pm-shade { opacity: 0; border-radius: var(--pm-round); box-shadow: 0 30px 80px -24px rgba(0, 0, 0, 0.7), 0 0 40px -10px rgba(var(--fam-accent-rgb), 0.25); }
+html.light .pm-shade { box-shadow: 0 30px 70px -28px rgba(52, 71, 82, 0.45); }
+.pm-paper { overflow: hidden; border: 1px solid var(--fam-line-strong); border-radius: var(--pm-round); background: var(--pm-bg); transform-origin: 0 0; will-change: transform; }
+.pm-paper > i { --in: rgba(60, 24, 12, 0.13); background: linear-gradient(90deg, transparent, var(--in) 50%, transparent); }
+html.dark .pm-paper > i { --in: rgba(0, 0, 0, 0.6); }
+.pm-fly:not([data-flying]) > :is(.pm-paper, .pm-seam) { display: none; }
+[data-flying] > .pm-sheet { border-color: transparent; background: none; }
+[data-flying] .pm-body { background: none; scrollbar-color: transparent transparent; }
+/* Half a card: the door goes with the paper's edge, the leaf turns in it, seen
+   from the line where the two halves meet. */
+.pm-door { position: absolute; z-index: 2; left: 0; top: 0; transform-origin: 0 0; pointer-events: none; will-change: transform, opacity; }
+.pm-door--l { perspective-origin: 100% 50%; }
+.pm-door--r { perspective-origin: 0 50%; }
+.pm-leaf { position: absolute; inset: 0; transform-style: preserve-3d; will-change: transform; }
+.pm-door--l .pm-leaf { transform-origin: 0 50%; --hinge: 14px 0 0 14px; --seam: inset -2px 0 0 var(--fam-accent); }
+.pm-door--r .pm-leaf { transform-origin: 100% 50%; --hinge: 0 14px 14px 0; --seam: inset 2px 0 0 var(--fam-accent); }
+.pm-leaf__front, .pm-leaf__back { position: absolute; inset: 0; overflow: hidden; border-radius: var(--hinge); -webkit-backface-visibility: hidden; backface-visibility: hidden; }
+.pm-leaf__dark { position: absolute; inset: 0; z-index: 2; opacity: 0; box-shadow: var(--seam); --dark: rgba(60, 24, 12, 0.17); background: linear-gradient(90deg, var(--dark), transparent); }
+.pm-door--r .pm-leaf__dark { background: linear-gradient(270deg, var(--dark), transparent); }
+html.dark .pm-leaf__dark { --dark: rgba(0, 0, 0, 0.55); }
+/* The inside of the card, in its own stock. */
+.pm-leaf__back { transform: rotateY(180deg); border: 1px solid var(--fam-line-strong); background: linear-gradient(90deg, rgba(var(--fam-accent-rgb), 0.1), transparent 60%), var(--fam-surface); }
+.pm-door .spot-card { transform: none !important; translate: none; box-shadow: none; }
+.pm-door *, .pm-door *::before, .pm-door *::after { animation: none !important; transition: none !important; }
+.pm-door .spot-card, .pm-door .spot-card * { will-change: auto !important; }
+.pm-seam { position: absolute; z-index: 3; width: 0; pointer-events: none; will-change: opacity; }
+.pm-seam > i { position: absolute; left: -1px; top: 0; width: 2px; height: 100%; background: var(--fam-accent); box-shadow: 0 0 10px rgba(var(--fam-accent-rgb), 0.6); transform-origin: 50% 0; will-change: transform; }
+.pm-seam > .tb-nib { left: -9px; top: -29px; bottom: auto; width: 18px; transition: none; will-change: transform; }
 
 /* The row at the top */
 .pm-bar { position: relative; z-index: 1; flex: none; display: flex; align-items: center; gap: 0.5rem; min-height: 3.5rem; padding: 0 0.9rem 0 2rem; border-bottom: 1px solid var(--fam-line); background: radial-gradient(44rem 22rem at 100% 0%, rgba(var(--fam-accent-rgb), 0.07), transparent 70%); }
@@ -1235,12 +1263,25 @@ html.light .project-modal {
 .pm-bar__does { flex: none; display: flex; gap: 0.5rem; }
 .pm-bar .close-btn { margin-left: 0.25rem; }
 .pm-grab { display: none; }
-/* How far one has read, along the lower edge of the row. */
-@supports (timeline-scope: --a) {
-  .pm-bar::after { content: ''; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; background: var(--fam-accent); transform: scaleX(0); transform-origin: 0 50%; animation: pm-read linear both; animation-timeline: --pm-read; }
-  .pm-body { scroll-timeline: --pm-read block; }
+/* How far one has read, along the lower edge of the row: the page's connector
+   lying down (ui/ReadLine.tsx, "Scroll connector" below). */
+.pm-line { --tick: 3px; --long: 6px; --step: 10px; --ink: var(--fam-line-strong); position: absolute; left: 2rem; right: 2rem; bottom: -1.5px; height: calc(var(--long) + 4px); pointer-events: none; }
+.pm-line__rule {
+  position: absolute; inset: 0;
+  background:
+    linear-gradient(var(--ink), var(--ink)) left bottom / 100% 2px no-repeat,
+    repeating-linear-gradient(to right, var(--ink) 0 1px, transparent 1px calc(var(--step) * 5)) left bottom 2px / 100% var(--long) no-repeat,
+    repeating-linear-gradient(to right, var(--ink) 0 1px, transparent 1px var(--step)) left bottom 2px / 100% var(--tick) no-repeat;
 }
-@keyframes pm-read { to { transform: scaleX(1); } }
+.pm-line > .pm-line__rule { opacity: 0.6; transform-origin: 0 50%; animation: pm-rule 0.8s cubic-bezier(0.22, 1, 0.36, 1) 0.6s backwards; }
+@keyframes pm-rule { from { transform: scaleX(0); } }
+.pm-line__pane { position: absolute; inset: 0; overflow: hidden; }
+.pm-line__ink { --ink: var(--fam-accent); }
+.pm-line__mark { position: absolute; bottom: -2.5px; width: 7px; height: 7px; margin-left: -3.5px; border: 1.5px solid var(--fam-line-strong); background: var(--pm-bg); transition: transform 0.55s cubic-bezier(0.4, 1.56, 0.64, 1); }
+.pm-line__mark[data-on] { border-color: var(--fam-accent); background: var(--fam-accent); transform: rotate(45deg) scale(1.15); }
+.pm-line__tip { position: absolute; left: 0; bottom: 1px; width: 0; height: 0; }
+.pm-line__tip .tb-nib { left: -6.5px; width: 13px; transform: rotate(-90deg); }
+.pm-line__tip .tb-nib.is-up { transform: rotate(90deg); }
 
 .pm-body {
   flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
@@ -1260,7 +1301,8 @@ h4.pm-label { margin-bottom: 0.7rem; }
 /* What it is, my part of it, and the scene */
 .pm-lead { position: relative; isolation: isolate; display: grid; gap: 1.75rem; }
 /* The red tint of the row above goes on behind it, and scrolls away with it. */
-.pm-lead::before { content: ''; position: absolute; z-index: -1; top: calc(-1 * var(--pm-top)); right: calc(-1 * var(--pm-side)); width: min(44rem, 100% + 2 * var(--pm-side)); height: 19rem; background: radial-gradient(44rem 22rem at 100% -3.5rem, rgba(var(--fam-accent-rgb), 0.07), transparent 70%); pointer-events: none; }
+.pm-lead::before { content: ''; position: absolute; z-index: -1; top: calc(-1 * var(--pm-top)); right: calc(-1 * var(--pm-side)); width: min(44rem, 100% + 2 * var(--pm-side)); height: 19rem; background: radial-gradient(44rem 22rem at 100% -3.5rem, rgba(var(--fam-accent-rgb), 0.07), transparent 70%); pointer-events: none; animation: pm-tint 0.4s ease 0.2s backwards; }
+@keyframes pm-tint { from { opacity: 0; } }
 .pm-lead > * { min-width: 0; }
 .pm-id { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 1rem; }
 .pm-id .pm-label { flex-wrap: wrap; column-gap: 1rem; font-weight: 500; }
@@ -1306,7 +1348,9 @@ h4.pm-label { margin-bottom: 0.7rem; }
 }
 /* Phones: a bottom sheet with a grab handle; drag the row down to close. */
 @media (max-width: 639.98px) {
-  .project-modal { height: 94vh; height: 94dvh; border-radius: 20px 20px 0 0; border-bottom: 0; }
+  .project-modal { --pm-round: 20px 20px 0 0; height: 94vh; height: 94dvh; }
+  .pm-sheet, .pm-paper { border-bottom: 0; }
+  .pm-line { left: 1.6rem; right: 1.25rem; }
   .pm-bar { min-height: 3.9rem; padding: 0.7rem 0.75rem 0 1.25rem; gap: 0.4rem; touch-action: none; cursor: grab; }
   .pm-bar:active { cursor: grabbing; }
   .pm-bar__does { gap: 0.4rem; }

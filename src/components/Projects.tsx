@@ -1,14 +1,17 @@
 import React, { useState, useEffect, useLayoutEffect, useRef, useCallback, useMemo } from 'react';
 import { SectionHeader } from '@/components/ui/SectionHeader';
 import { createPortal, flushSync } from 'react-dom';
-import { motion, AnimatePresence, useDragControls, useInView, useReducedMotion, type Variants, type PanInfo } from 'framer-motion';
+import { motion, AnimatePresence, useAnimationControls, useDragControls, useInView, useReducedMotion, type Variants, type PanInfo } from 'framer-motion';
 import { EASE_OUT } from '@/lib/motionVariants';
+import { berthOf, useCardFlight, type Berth } from '@/lib/cardFlight';
 import { Github, Check, ArrowUpRight, ArrowLeft, ArrowRight, AlertTriangle, ShieldCheck, Copy, Layers, Maximize2, BookOpen, ExternalLink, Smartphone, LayoutGrid, Building2, Bot, Code2, Sparkles, Workflow } from 'lucide-react';
 import { GlassIcons, GlassIconsItem } from '@/components/ui/glass-icons';
 import { CreepyButton } from '@/components/ui/CreepyButton';
 import { GlassButton } from '@/components/ui/GlassButton';
 import { SpotlightCard } from '@/components/ui/SpotlightCard';
 import { CloseButton } from '@/components/ui/CloseButton';
+import { Nib } from '@/components/ui/Nib';
+import { ReadLine } from '@/components/ui/ReadLine';
 import { CardScene, HowItWorks } from '@/components/ui/ProjectScene';
 import { AreaBadges, ProjectAreas } from '@/components/ui/ProjectAreas';
 import { askAssistant } from '@/lib/assistant';
@@ -135,99 +138,37 @@ ProjectCard.displayName = 'ProjectCard';
 // -------------------------------------------------------------
 // Detailed Project Modal Dialog
 //
-// On wider screens it grows out of the card that opened it and shrinks back
-// into it on close, after 21st "Morphing Dialog" from Motion Primitives: it
-// starts at the card's place and width (one scale, so nothing stretches) and
-// settles on a quick spring with almost no bounce, measured by how long it
-// looks (visualDuration). The sections rise one after another as it lands.
-// Closing is quicker: the contents fade first, then the clean panel glides
-// back to the card and fades into it. The arrow keys and the two buttons at
-// the end move on to the next project in the list; it then closes into that
-// project's card. On phones it is a bottom sheet that
-// slides up, and down again; drag its header down to close it. Only opacity
-// and transforms move, so it stays smooth on slower devices.
+// The card that was clicked opens like a pair of doors and the dialog comes out
+// of it; on close the doors shut over it again (lib/cardFlight.ts). Its row and
+// its sections rise one after another as it lands. The arrow keys and the two
+// buttons at the end move on to the next project in the list; it then closes
+// into that project's card. On phones it is a bottom sheet: drag its header down
+// to close it. Only opacity and transforms move, so it stays smooth on slower
+// devices.
 // -------------------------------------------------------------
-/** Where the dialog comes from and goes back to, fixed when it opens/closes. */
-type From =
-  | { kind: 'card'; x: number; y: number; s: number; r: number }
-  | { kind: 'sheet'; vh: number }
-  | { kind: 'fade' };
-
 const SHEET_MQ = '(max-width: 639.98px)';
-const PANEL_MAX_W = 1152; // .project-modal in index.css
-const PANEL_RADIUS = 16;
 
-/** Measures the card around `el` against the dialog's final place. */
-const fromCard = (el: HTMLElement | null): From => {
-  if (window.matchMedia(SHEET_MQ).matches) return { kind: 'sheet', vh: window.innerHeight };
-  const card = el?.closest('article');
-  if (!card) return { kind: 'fade' };
-  const box = card.getBoundingClientRect();
-  // The dialog sits centred, as wide as the screen allows (16px padding).
-  const panelW = Math.min(window.innerWidth - 32, PANEL_MAX_W);
-  const s = Math.min(1, Math.max(0.3, box.width / panelW));
-  const cardRadius = parseFloat(getComputedStyle(card).borderTopLeftRadius) || PANEL_RADIUS;
-  return {
-    kind: 'card',
-    x: box.left + box.width / 2 - window.innerWidth / 2,
-    y: box.top + box.height / 2 - window.innerHeight / 2,
-    s,
-    r: cardRadius / s,
-  };
+const pmSheet: Variants = {
+  hidden: {},
+  show: (still: boolean) => ({ transition: { delayChildren: still ? 0 : 0.44, staggerChildren: still ? 0 : 0.03 } }),
 };
-
-const EASE_IN_OUT = [0.65, 0, 0.35, 1] as const;
-const EASE_IN = [0.32, 0, 0.67, 0] as const;
-const scrimV: Variants = {
-  hidden: { opacity: 0 },
-  show: { opacity: 1, transition: { duration: 0.26, ease: EASE_OUT } },
-  exit: { opacity: 0, transition: { duration: 0.28, ease: EASE_IN_OUT, delay: 0.04 } },
-};
-const panelV: Variants = {
-  hidden: (f: From) =>
-    f.kind === 'card'
-      ? { opacity: 0, x: f.x, y: f.y, scale: f.s, borderRadius: f.r }
-      : f.kind === 'sheet'
-        ? { opacity: 0, y: f.vh }
-        : { opacity: 0, y: 24, scale: 0.96 },
-  show: (f: From) => ({
-    opacity: 1,
-    x: 0,
-    y: 0,
-    scale: 1,
-    ...(f.kind === 'card' ? { borderRadius: PANEL_RADIUS } : {}),
-    transition: {
-      type: 'spring',
-      bounce: f.kind === 'sheet' ? 0 : 0.1,
-      visualDuration: f.kind === 'sheet' ? 0.36 : 0.42,
-      opacity: { duration: f.kind === 'sheet' ? 0.12 : 0.16, ease: 'linear' },
-      borderRadius: { duration: 0.3, ease: EASE_OUT },
-      delayChildren: f.kind === 'sheet' ? 0.12 : 0.16,
-      staggerChildren: 0.035,
-    },
-  }),
-  exit: (f: From) =>
-    f.kind === 'card'
-      ? {
-          opacity: 0,
-          x: f.x,
-          y: f.y,
-          scale: f.s,
-          borderRadius: f.r,
-          transition: { duration: 0.3, ease: EASE_IN_OUT, opacity: { duration: 0.12, delay: 0.18, ease: 'linear' } },
-        }
-      : f.kind === 'sheet'
-        ? { y: f.vh, transition: { duration: 0.28, ease: EASE_IN } }
-        : { opacity: 0, y: 16, scale: 0.97, transition: { duration: 0.2, ease: EASE_IN } },
+// Transform strings, which play on the GPU.
+const pmBar: Variants = {
+  hidden: { opacity: 0, transform: 'translateY(-12px)' },
+  show: { opacity: 1, transform: 'translateY(0px)', transition: { duration: 0.4, ease: EASE_OUT }, transitionEnd: { transform: 'none' } },
 };
 const pmItem: Variants = {
-  hidden: { opacity: 0, y: 8 },
-  show: { opacity: 1, y: 0, transition: { duration: 0.32, ease: EASE_OUT } },
-  exit: { opacity: 0, transition: { duration: 0.1, ease: 'linear' } },
+  hidden: { opacity: 0, transform: 'translateY(26px)' },
+  show: { opacity: 1, transform: 'translateY(0px)', transition: { duration: 0.5, ease: EASE_OUT }, transitionEnd: { transform: 'none' } },
+};
+/** After a move to another project all of it slides (pmSwap); reduced motion only fades. */
+const pmItemCalm: Variants = {
+  hidden: { opacity: 0 },
+  show: { opacity: 1, transition: { duration: 0.3, ease: EASE_OUT } },
 };
 const pmGroup: Variants = {
   hidden: {},
-  show: { transition: { staggerChildren: 0.04 } },
+  show: { transition: { staggerChildren: 0.035 } },
 };
 /** Another project comes in from the side it lies on (-1 before, 1 after). */
 const pmSwap: Variants = {
@@ -235,28 +176,35 @@ const pmSwap: Variants = {
   show: { opacity: 1, transform: 'translateX(0px)', transition: { duration: 0.38, ease: EASE_OUT } },
 };
 
-const ProjectDetailModal: React.FC<{
-  project: ProjectCaseStudy | null;
+interface ProjectDialogProps {
+  project: ProjectCaseStudy;
   /** The projects on the page, in order, to move through. */
   list: ProjectCaseStudy[];
-  from: From;
+  /** The card it comes out of, and later the one it goes back to. */
+  berth: React.RefObject<Berth | null>;
   onMove: (project: ProjectCaseStudy) => void;
   onClose: () => void;
-}> = ({ project, list, from, onMove, onClose }) => {
+}
+
+const ProjectDialog: React.FC<ProjectDialogProps> = ({ project, list, berth, onMove, onClose }) => {
   const [copied, setCopied] = useState(false);
   const reduce = useReducedMotion();
+  // Its row and sections come in with the doors.
+  const contents = useAnimationControls();
+  const showContents = useCallback(() => void contents.start('show'), [contents]);
+  // Open until it is closed; it stays mounted until it is back in its card.
+  const [isSheet] = useState(() => window.matchMedia(SHEET_MQ).matches);
+  const { isPresent: isOpen, flyRef, scrimRef, pull } = useCardFlight(berth, !!reduce, showContents);
   // Which way the last move went; 0 while the project it opened with shows.
   const [way, setWay] = useState(0);
   const panelRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
-  const scrimRef = useRef<HTMLDivElement>(null);
   const barRef = useRef<HTMLDivElement>(null);
   const dragControls = useDragControls();
-  const isOpen = project !== null;
-  const isSheet = from.kind === 'sheet';
+  const item = way || reduce ? pmItemCalm : pmItem;
 
-  const place = project ? list.indexOf(project) : -1;
+  const place = list.indexOf(project);
   const many = list.length > 1 && place >= 0;
   const previous = many ? list[(place + list.length - 1) % list.length] : null;
   const following = many ? list[(place + 1) % list.length] : null;
@@ -266,10 +214,6 @@ const ProjectDetailModal: React.FC<{
     setCopied(false);
     onMove(to);
   }, [onMove]);
-  useEffect(() => {
-    if (!isOpen) setWay(0);
-  }, [isOpen]);
-
   useEffect(() => {
     if (!isOpen) return undefined;
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -323,17 +267,17 @@ const ProjectDetailModal: React.FC<{
       letGo();
       document.documentElement.classList.remove('has-project-dialog');
     };
-  }, [isOpen]);
+  }, [isOpen, scrimRef]);
 
   // The large title scrolls away with the rest; then the row above names the
   // project (data-past, "Project detail dialog" in index.css).
-  const id = project?.id;
+  const { id } = project;
   useEffect(() => {
-    const panel = panelRef.current;
+    const sheet = bodyRef.current?.parentElement;
     const title = bodyRef.current?.querySelector('h3');
-    if (!id || !panel || !title) return undefined;
+    if (!sheet || !title) return undefined;
     const observer = new IntersectionObserver(
-      ([entry]) => panel.toggleAttribute('data-past', !entry.isIntersecting && entry.boundingClientRect.top < (entry.rootBounds?.top ?? 0)),
+      ([entry]) => sheet.toggleAttribute('data-past', !entry.isIntersecting && entry.boundingClientRect.top < (entry.rootBounds?.top ?? 0)),
       { root: bodyRef.current },
     );
     observer.observe(title);
@@ -341,7 +285,7 @@ const ProjectDetailModal: React.FC<{
   }, [id]);
 
   // It scrolls as the page does (keyed by project, so for each anew).
-  useEffect(() => (id && bodyRef.current ? glideBox(bodyRef.current) : undefined), [id]);
+  useEffect(() => (bodyRef.current ? glideBox(bodyRef.current) : undefined), [id]);
 
   // Focus starts on the close button when the dialog opens.
   useEffect(() => {
@@ -357,51 +301,43 @@ const ProjectDetailModal: React.FC<{
     dragControls.start(e);
   };
   const endDrag = (_: unknown, info: PanInfo) => {
-    if (info.offset.y > 110 || info.velocity.y > 650) onClose();
+    if (info.offset.y <= 110 && info.velocity.y <= 650) return;
+    // It leaves from where it was let go, not from on its way back up.
+    pull.stop();
+    onClose();
   };
 
   const handleCopyClone = () => {
-    if (!project?.cloneUrl) return;
+    if (!project.cloneUrl) return;
     navigator.clipboard.writeText(`git clone ${project.cloneUrl}`);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };
 
-  return createPortal(
-    <AnimatePresence custom={from}>
-      {project && (
-        <div className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center sm:p-4">
-          <motion.div
-            ref={scrimRef}
-            variants={scrimV}
-            initial="hidden"
-            animate="show"
-            exit="exit"
-            onClick={onClose}
-            className="fixed inset-0 project-modal-scrim"
-          />
+  return (
+    <div className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center sm:p-4">
+      <div ref={scrimRef} onClick={onClose} className="fixed inset-0 project-modal-scrim" />
 
-          <motion.div
-            ref={panelRef}
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby={`pm-title-${project.id}`}
-            custom={from}
-            variants={panelV}
-            initial="hidden"
-            animate="show"
-            exit="exit"
-            drag={isSheet ? 'y' : false}
-            dragListener={false}
-            dragControls={dragControls}
-            dragConstraints={{ top: 0, bottom: 0 }}
-            dragElastic={{ top: 0, bottom: 0.75 }}
-            onDragEnd={endDrag}
-            style={{ willChange: 'transform, opacity' }}
-            className="project-modal"
-          >
+      <motion.div
+        ref={panelRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={`pm-title-${project.id}`}
+        drag={isSheet ? 'y' : false}
+        dragListener={false}
+        dragControls={dragControls}
+        dragConstraints={{ top: 0, bottom: 0 }}
+        dragElastic={{ top: 0, bottom: 0.75 }}
+        onDragEnd={endDrag}
+        style={{ y: pull }}
+        className="project-modal"
+      >
+        <div ref={flyRef} className="pm-fly">
+          <span className="pm-shade" aria-hidden="true" />
+          <span className="pm-paper" aria-hidden="true"><i /></span>
+          <motion.div variants={pmSheet} custom={!!reduce} initial="hidden" animate={contents} className="pm-sheet">
             {/* One slim row for everything that has to stay in reach. */}
-            <div ref={barRef} className="pm-bar" onPointerDown={startDrag}>
+            <motion.div ref={barRef} variants={reduce ? undefined : pmBar} className="pm-bar" onPointerDown={startDrag}>
               <span className="pm-grab" aria-hidden="true" />
               <p className="pm-bar__at" aria-hidden="true">
                 <b>{project.indexNum}</b><span className="pm-bar__of">/ {PROJECTS.length}</span>
@@ -431,8 +367,9 @@ const ProjectDetailModal: React.FC<{
                   </GlassButton>
                 )}
               </div>
-              <CloseButton ref={closeRef} size="sm" label="Close project details" tip="Close" hint delay={0.2} onClick={onClose} />
-            </div>
+              <CloseButton ref={closeRef} size="sm" label="Close project details" tip="Close" hint delay={0.7} onClick={onClose} />
+              <ReadLine box={bodyRef} id={project.id} />
+            </motion.div>
 
             {/* Keyed by project: the next one starts at the top. */}
             <motion.div
@@ -447,7 +384,7 @@ const ProjectDetailModal: React.FC<{
               {/* First of all: what it is, how much of it is my work, what is in it, and the scene. */}
               <div className="pm-lead">
                 <div>
-                  <motion.header variants={pmItem} className="pm-id">
+                  <motion.header variants={item} className="pm-id">
                     <div>
                       <p className="pm-label">
                         {project.category}
@@ -458,23 +395,23 @@ const ProjectDetailModal: React.FC<{
                     <span className="spot-numeral" aria-hidden="true">{project.indexNum}</span>
                     <p className="pm-id__sub">{project.subtitle}</p>
                   </motion.header>
-                  <motion.section variants={pmItem} className="pm-mine">
+                  <motion.section variants={item} className="pm-mine">
                     <h4><span className="pm-label pm-label--red">My part</span> <b>{project.share}</b></h4>
                     <p>{project.contribution}</p>
                     <AreaBadges project={project.id} areas={project.areas} />
                   </motion.section>
                 </div>
-                <motion.section variants={pmItem}>
+                <motion.section variants={item}>
                   <h4 className="pm-label"><Workflow aria-hidden="true" />How it works</h4>
                   <HowItWorks id={project.id} flow={project.flow} />
                 </motion.section>
               </div>
 
-              <motion.dl variants={pmItem} className="pm-facts">
+              <motion.dl variants={item} className="pm-facts" data-mark>
                 {project.metrics.map(({ label, value }) => <div key={label}><dt className="pm-label">{label}</dt><dd>{value}</dd></div>)}
               </motion.dl>
 
-              <motion.div variants={pmItem} className="pm-story">
+              <motion.div variants={item} className="pm-story" data-mark>
                 <section>
                   <h4 className="pm-label"><Layers aria-hidden="true" />Overview</h4>
                   <p>{project.description}</p>
@@ -489,18 +426,18 @@ const ProjectDetailModal: React.FC<{
                 </section>
               </motion.div>
 
-              <motion.section variants={pmItem}>
+              <motion.section variants={item} data-mark>
                 <h4 className="pm-label"><LayoutGrid aria-hidden="true" />Part by part</h4>
                 <ProjectAreas project={project.id} areas={project.areas} />
               </motion.section>
 
-              <motion.section variants={pmItem} className="pm-tech">
+              <motion.section variants={item} className="pm-tech" data-mark>
                 <h4 className="pm-label">Technology</h4>
                 <ul>{project.tags.map((tag) => <li key={tag} className="spot-chip">{tag}</li>)}</ul>
               </motion.section>
 
               {previous && following && (
-                <motion.nav variants={pmItem} className="pm-nav" aria-label="Other projects">
+                <motion.nav variants={item} className="pm-nav" aria-label="Other projects">
                   <GlassButton icon={<ArrowLeft />} does="left" onClick={() => move(previous, -1)}>
                     <small>Previous</small><b>{previous.title}</b>
                   </GlassButton>
@@ -511,12 +448,18 @@ const ProjectDetailModal: React.FC<{
               )}
             </motion.div>
           </motion.div>
+          <span className="pm-seam" aria-hidden="true"><i /><span className="tb-nib"><Nib /></span></span>
         </div>
-      )}
-    </AnimatePresence>,
-    document.body
+      </motion.div>
+    </div>
   );
 };
+
+const ProjectDetailModal: React.FC<Omit<ProjectDialogProps, 'project'> & { project: ProjectCaseStudy | null }> = ({ project, ...rest }) =>
+  createPortal(
+    <AnimatePresence>{project && <ProjectDialog key="dialog" project={project} {...rest} />}</AnimatePresence>,
+    document.body,
+  );
 
 // A project with much to tell has a row to itself, the others stand two to a
 // row. One that would be left alone in its row takes all of it as well.
@@ -577,7 +520,6 @@ const countOf = (category: ProjectCategory) => PROJECTS.filter((p) => p.category
 export const Projects: React.FC = () => {
   const [activeFilter, setActiveFilter] = useState<'All' | ProjectCategory>('All');
   const [selectedProject, setSelectedProject] = useState<ProjectCaseStudy | null>(null);
-  const [modalFrom, setModalFrom] = useState<From>({ kind: 'fade' });
   const opener = useRef<HTMLElement | null>(null);
   const grid = useRef<HTMLDivElement>(null);
   const before = useRef(new Map<HTMLElement, DOMRect>());
@@ -630,14 +572,17 @@ export const Projects: React.FC = () => {
     [],
   );
 
-  // The dialog grows out of the card whose control opened it, and goes back
-  // into it (measured again on close, in case anything moved); focus returns
-  // to that control.
+  // The card whose control opened it becomes the dialog, and the dialog becomes
+  // that card again on close; focus returns to that control.
+  const berth = useRef<Berth | null>(null);
+  const takeBerth = useCallback(() => {
+    berth.current = reduce ? null : berthOf(opener.current?.closest('article'));
+  }, [reduce]);
   const openModal = useCallback((project: ProjectCaseStudy, from?: HTMLElement) => {
     opener.current = from ?? null;
-    setModalFrom(fromCard(opener.current));
+    takeBerth();
     setSelectedProject(project);
-  }, []);
+  }, [takeBerth]);
   // Moved on to another project: that one's card takes the dialog back.
   const moveModal = useCallback((project: ProjectCaseStudy) => {
     opener.current = document.querySelector<HTMLElement>(`[data-project="${project.id}"] .pc-open`);
@@ -653,10 +598,10 @@ export const Projects: React.FC = () => {
         card.scrollIntoView({ block: 'center', behavior: 'instant' });
       }
     }
-    setModalFrom(fromCard(opener.current));
+    takeBerth();
     setSelectedProject(null);
     opener.current?.focus({ preventScroll: true });
-  }, []);
+  }, [takeBerth]);
 
   const glassItems: GlassIconsItem[] = [
     {
@@ -764,7 +709,7 @@ export const Projects: React.FC = () => {
       <ProjectDetailModal
         project={selectedProject}
         list={shown}
-        from={modalFrom}
+        berth={berth}
         onMove={moveModal}
         onClose={closeModal}
       />
