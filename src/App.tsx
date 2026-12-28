@@ -1,6 +1,7 @@
 import { StrictMode, memo, useEffect, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { MotionConfig } from 'framer-motion';
+import { AiFaceInks } from '@/components/ui/AiFace';
 import { BrassSculpture } from '@/components/ui/BrassSculpture';
 import { SplashScreen } from '@/components/SplashScreen';
 import { PageGrid } from '@/components/ui/PageGrid';
@@ -100,6 +101,9 @@ function App() {
       <a href="#main" className="skip-link" onClick={() => document.getElementById('main')?.focus({ preventScroll: true })}>
         Skip to content
       </a>
+
+      {/* The colours of the assistant's face, which is on the loading screen already */}
+      <AiFaceInks />
 
       {/* The splash tracks real loading and plays its own exit, then removes itself. */}
       {!appLoaded && <SplashScreen onFinish={() => setAppLoaded(true)} />}

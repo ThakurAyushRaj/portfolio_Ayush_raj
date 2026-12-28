@@ -1,10 +1,13 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { AnimatePresence, motion } from 'framer-motion';
+import { AiFace } from '@/components/ui/AiFace';
 import { BrandTile } from '@/components/ui/BrandMark';
 import { BezelTicks, DIAL_CENTER, DIAL_ORBIT, DIAL_ORBIT_R, DIAL_RING_C, DIAL_RING_R } from '@/components/ui/DialBezel';
 import { MarkTile, type TileId } from '@/components/ui/MarkTile';
 import { appSignals } from '@/lib/appSignals';
 import type { Curve } from '@/lib/ease';
+import { click, hop, jumpHome, lettersOn, rejoice, startDepth, strike } from '@/lib/loaderMotion';
 import { buildSections, releaseSections } from '@/lib/offscreenSections';
 import { bladeAt, LANDED_MS, launch, LOCKED, middle, MOVE_MS, prepareOpening, tilesOn } from '@/lib/opening';
 import { onViewportScroll, viewport } from '@/lib/viewport';
@@ -13,10 +16,14 @@ import { onViewportScroll, viewport } from '@/lib/viewport';
  * The loading screen. Its picture is in index.html (#boot) and on screen before
  * this file has arrived: the name in outline round a viewfinder that hunts for
  * focus. Here it comes to life. As the fonts, the page and the portrait load, a
- * nib fills the name with ink, the blades of the lens open and let the light
- * in, and in front of it dots fly in from all round and become his photo
- * (BrassSculpture). Out of the lens come the tools and products he works with,
- * one after another, and float round the name.
+ * nib fills the name with ink and lifts each letter it passes under, the blades
+ * of the lens open and let the light in, and in front of it dots fly in from all
+ * round and become his photo (BrassSculpture). Out of the lens come the tools
+ * and products he works with, one after another, and float round the name. Below
+ * it all runs the ruler of the page's connector: its ink is what has loaded, its
+ * three diamonds turn as fonts, page and portrait come in, and the site's
+ * assistant hops along it. The whole picture has depth and gives way to the
+ * pointer (lib/loaderMotion.ts, framer-motion).
  *
  * It never stands still. It is there before the page is (App.tsx), and all that
  * moves on it is handed over whole: ink, lens, number and tiles to the
@@ -27,7 +34,8 @@ import { onViewportScroll, viewport } from '@/lib/viewport';
  * header and the scroll gauge have theirs. Once everything is in, the shutter
  * clicks and the brackets lock; then the lens opens over the whole page, and
  * all that is here moves to its place in the first screen, while the rest of
- * that comes out of the lens (lib/opening.ts).
+ * that comes out of the lens (lib/opening.ts). Last of all the bear jumps into
+ * the assistant's button.
  */
 
 // It stays long enough to be seen, counted from the start of the visit and from
@@ -43,23 +51,27 @@ const BEAT_MS = 420;
 
 type Place = [x: number, y: number];
 /**
- * The tiles, as they come out of the lens: where each floats on a wide screen
- * and on a tall one, in em of the name's type from the middle of it, and how
- * large it is. The two layouts are those of #boot (index.html).
+ * The tiles, as they come out of the lens: where each floats, and how large it
+ * is. The two layouts are those of #boot (index.html). On a wide screen the
+ * places are in em of the name's type from the middle of it. On a tall one so is
+ * the first number; the second is how far down the photo's side a tile is, of 1,
+ * or more than 1 for those below the name: 1 and so many rem.
  */
 const TILES: [TileId, wide: Place, tall: Place, size: number][] = [
-  ['react', [-0.85, -0.87], [-2.16, -1.35], 1.12],
-  ['native', [2.42, 0.93], [0.85, 4.12], 0.94],
-  ['mongodb', [-2.45, -0.92], [2.16, -2.05], 1],
-  ['crm', [-0.72, 0.8], [0, 3.72], 1.12],
-  ['node', [2.66, -0.8], [2.16, -0.7], 1.06],
-  ['emr', [-2.22, 0.82], [-1.65, 3.7], 1.12],
-  ['express', [-1.66, -1.08], [-2.16, -2.65], 0.94],
-  ['flutter', [1.84, 0.74], [2.16, 0.65], 1.06],
-  ['angular', [1.96, -0.98], [-2.16, -0.05], 1],
-  ['hrms', [-1.46, 0.97], [-0.85, 4.12], 1],
-  ['aws', [2.92, 0.6], [1.65, 3.7], 0.94],
+  ['react', [-0.85, -0.87], [-2.16, 0.37], 1.12],
+  ['native', [2.42, 0.93], [0.85, 5.6], 0.94],
+  ['mongodb', [-2.45, -0.92], [2.16, 0.23], 1],
+  ['crm', [-0.72, 0.8], [0, 3.7], 1.12],
+  ['node', [2.66, -0.8], [2.16, 0.5], 1.06],
+  ['emr', [-2.22, 0.82], [-1.65, 3.6], 1.12],
+  ['express', [-1.66, -1.08], [-2.16, 0.1], 0.94],
+  ['flutter', [1.84, 0.74], [2.16, 0.78], 1.06],
+  ['angular', [1.96, -0.98], [-2.16, 0.64], 1],
+  ['hrms', [-1.46, 0.97], [-0.85, 5.6], 1],
+  ['aws', [2.92, 0.6], [1.65, 3.6], 0.94],
 ];
+/** Tiles larger than this float in front, the others further back. */
+const NEAR = 1.03;
 /** When the first tile comes out, and how long after it each of the others. */
 const FIRST_OUT_MS = 150;
 const APART_MS = 140;
@@ -87,6 +99,8 @@ const FILL: Curve = [0.35, 0.25, 0.7, 0.9];
 /** What share of the ink the first word takes: it is that much of the name. */
 const FIRST_WORD = 0.665;
 const clamp01 = (n: number) => Math.min(1, Math.max(0, n));
+/** What share of a word is filled. */
+const inWord = (load: number, word: number) => clamp01(word ? (load - FIRST_WORD) / (1 - FIRST_WORD) : load / FIRST_WORD);
 /** What shows the ink in a word, and how it stands with a share of the word filled (index.html). */
 const INK: [part: string, at: (n: number) => Keyframe][] = [
   ['.boot__well', (n) => ({ transform: `translateX(${(n - 1) * 100}%)` })],
@@ -100,8 +114,9 @@ const NUMBERS = Array.from({ length: 101 }, (_, n) => String(n).padStart(2, '0')
 const NUMBER_EM = 1.2;
 /** What a photographer would call the opening. */
 const STOPS = ['f/22', 'f/16', 'f/11', 'f/8', 'f/5.6', 'f/4', 'f/2.8', 'f/2', 'f/1.4'];
-/** Steps of one run of the ink: enough for the second word to start where the first ends. */
+/** Steps of one run of the ink: enough for the second word to start where the first ends. The letters need more, as each is up for a moment only. */
 const STEPS = 24;
+const LETTER_STEPS = 72;
 
 /** The fonts of the page: four files, each with all its weights. */
 const FONTS = ['48px Newsreader', 'italic 48px Newsreader', '16px "IBM Plex Sans"', '12px "JetBrains Mono"'];
@@ -115,9 +130,14 @@ export const SplashScreen: React.FC<{ onFinish: () => void }> = ({ onFinish }) =
   const head = useRef<SVGGElement>(null);
   const ticks = useRef<SVGGElement>(null);
   const numbers = useRef<HTMLSpanElement>(null);
+  const marks = useRef<HTMLUListElement>(null);
+  const runner = useRef<HTMLDivElement>(null);
+  const bear = useRef<HTMLSpanElement>(null);
+  const shadow = useRef<HTMLElement>(null);
   const finish = useRef(onFinish);
   finish.current = onFinish;
   const [loads, setLoads] = useState<Loads>({ fonts: false, page: false, scene: false });
+  const [ready, setReady] = useState(false);
   const [leaving, setLeaving] = useState(false);
   const [stage] = useState(() => document.getElementById('boot'));
 
@@ -149,8 +169,9 @@ export const SplashScreen: React.FC<{ onFinish: () => void }> = ({ onFinish }) =
         look = 0;
         frame = requestAnimationFrame(tick);
       }
-      // A ring runs out from the lens for everything that has come in.
+      // A ring runs out from the lens for everything that has come in, and its diamond on the ruler turns.
       if (reduce) return;
+      strike(marks.current?.children[LOADS.findIndex((load) => load.key === key)]?.querySelector('b') ?? null);
       const wave = boot.querySelector('.boot__wave');
       wave?.getAnimations().forEach((animation) => animation.cancel());
       wave?.animate([{ opacity: 0.55, transform: 'none' }, { opacity: 0, transform: 'scale(2.3)' }], { duration: 1200, easing: 'cubic-bezier(0.2, 0.6, 0.35, 1)' });
@@ -173,10 +194,20 @@ export const SplashScreen: React.FC<{ onFinish: () => void }> = ({ onFinish }) =
     const words = [...boot.querySelectorAll<HTMLElement>('.boot__word')].flatMap((word, i) =>
       INK.map(([part, at]) => ({
         el: word.querySelector<HTMLElement>(part),
-        at: (load: number) => at(clamp01(i ? (load - FIRST_WORD) / (1 - FIRST_WORD) : load / FIRST_WORD)),
+        at: (load: number) => at(inWord(load, i)),
       })),
     );
-    const parts = [...words, ...lens];
+    const letters = lettersOn(boot);
+    const ruler = [
+      { el: runner.current, at: (load: number): Keyframe => ({ transform: `translateX(${load * 100}%)` }) },
+      ...[...(marks.current?.querySelectorAll('i') ?? [])].map((el, i) => ({ el, at: (load: number): Keyframe => ({ transform: `scaleX(${clamp01(load * LOADS.length - i)})` }) })),
+    ];
+    const parts: { el: Element | null; at: (load: number) => Keyframe; steps?: number }[] = [
+      ...words,
+      ...lens,
+      ...ruler,
+      ...(reduce ? [] : letters.map(({ el, word, at }) => ({ el, at: (load: number) => at(inWord(load, word)), steps: LETTER_STEPS }))),
+    ];
     let ink: Animation[] = [];
     let from = 0;
     let to = 0;
@@ -186,8 +217,8 @@ export const SplashScreen: React.FC<{ onFinish: () => void }> = ({ onFinish }) =
       from = inked();
       to = goal;
       const before = ink;
-      ink = parts.flatMap(({ el, at }) => {
-        const run = Array.from({ length: STEPS + 1 }, (_, i) => at(from + ((to - from) * i) / STEPS));
+      ink = parts.flatMap(({ el, at, steps = STEPS }) => {
+        const run = Array.from({ length: steps + 1 }, (_, i) => at(from + ((to - from) * i) / steps));
         return el ? [el.animate(run, { duration, easing, fill: 'forwards' })] : [];
       });
       const [first, last] = [from, to].map((load) => Math.round(load * 100));
@@ -201,8 +232,14 @@ export const SplashScreen: React.FC<{ onFinish: () => void }> = ({ onFinish }) =
     // the main thread busy for as long as it likes, and still they come one by one.
     if (!reduce) {
       const source = middle((boot.querySelector('.boot__iris') as HTMLElement).getBoundingClientRect());
-      tilesOn(boot).forEach((tile, i) => launch(tile, source, FIRST_OUT_MS + i * APART_MS));
+      const tiles = tilesOn(boot);
+      TILES.forEach(([id], i) => {
+        const tile = tiles.find((one) => one.id === id);
+        if (tile) launch(tile, source, FIRST_OUT_MS + i * APART_MS);
+      });
+      if (bear.current && shadow.current) hop(bear.current, shadow.current);
     }
+    const depth = reduce ? undefined : startDepth();
 
     // The gauge and the number on the lens keep step with it.
     const stop = boot.querySelector('.boot__stop');
@@ -224,6 +261,7 @@ export const SplashScreen: React.FC<{ onFinish: () => void }> = ({ onFinish }) =
     const end = () => {
       offScroll();
       opening?.stop();
+      if (!reduce) jumpHome(bear.current);
       boot.remove();
       finish.current();
     };
@@ -266,8 +304,11 @@ export const SplashScreen: React.FC<{ onFinish: () => void }> = ({ onFinish }) =
       releaseSections();
       boot.setAttribute('data-ready', '');
       headline = document.querySelector<HTMLElement>('[data-hero-name]');
+      setReady(true);
       if (reduce) return;
       appSignals.emit('shutter');
+      click(boot, letters);
+      if (bear.current && shadow.current) rejoice(bear.current, shadow.current);
       const settle = (part: string, rest: string) => {
         const el = boot.querySelector<HTMLElement | SVGElement>(part);
         if (!el) return;
@@ -281,7 +322,9 @@ export const SplashScreen: React.FC<{ onFinish: () => void }> = ({ onFinish }) =
         [{ ...at(1), easing: 'cubic-bezier(0.5, 0, 0.9, 0.5)' }, { ...at(0.08), offset: 0.36, easing: 'cubic-bezier(0.15, 0.7, 0.3, 1)' }, at(1)],
         { duration: BEAT_MS, fill: 'forwards' },
       ));
-      if (headline) opening = prepareOpening(boot, headline);
+      depth?.level(() => {
+        if (headline) opening = prepareOpening(boot, headline);
+      });
     };
 
     const tick = (now: number) => {
@@ -309,6 +352,7 @@ export const SplashScreen: React.FC<{ onFinish: () => void }> = ({ onFinish }) =
       timers.forEach((id) => window.clearTimeout(id));
       ink.forEach((animation) => animation.cancel());
       opening?.stop();
+      depth?.stop();
       letGo();
       offScroll();
       offScene();
@@ -329,13 +373,16 @@ export const SplashScreen: React.FC<{ onFinish: () => void }> = ({ onFinish }) =
       aria-valuenow={0}
     >
       {stage && createPortal(
-        <div className="boot__tiles">
-          {TILES.map(([id, wide, tall, size], i) => (
-            <span key={id} className="boot__tile" data-id={id} style={{ '--x': wide[0], '--y': wide[1], '--tx': tall[0], '--ty': tall[1], '--s': size, '--i': i } as React.CSSProperties}>
-              <span><span><MarkTile id={id} /></span></span>
-            </span>
-          ))}
-        </div>,
+        // The large ones are nearer than the small ones.
+        [false, true].map((near) => (
+          <div key={String(near)} className={`boot__tiles ${near ? 'is-near' : 'is-far'}`}>
+            {TILES.map(([id, wide, tall, size], i) => size > NEAR === near && (
+              <span key={id} className={`boot__tile ${tall[1] > 1 ? 'is-low' : ''}`} data-id={id} style={{ '--x': wide[0], '--y': wide[1], '--tx': tall[0], '--ty': tall[1], '--s': size, '--i': i } as React.CSSProperties}>
+                <span><span><MarkTile id={id} /></span></span>
+              </span>
+            ))}
+          </div>
+        )),
         stage,
       )}
 
@@ -346,14 +393,36 @@ export const SplashScreen: React.FC<{ onFinish: () => void }> = ({ onFinish }) =
         </div>
       </div>
 
-      <ul className="splash__loads" aria-hidden="true">
-        {LOADS.map(({ key, label }) => (
-          <li key={key} data-in={loads[key] || undefined}>
-            {label}
-            <i />
-          </li>
-        ))}
-      </ul>
+      {/* The connector's ruler, and the assistant on its way along it. */}
+      <div className="splash__track" aria-hidden="true">
+        <span className="splash__rule" />
+        <ul ref={marks} className="splash__loads">
+          {LOADS.map(({ key, label }) => (
+            <li key={key} data-in={loads[key] || undefined}>
+              <i />
+              <b><span /><span /></b>
+              <span>{label}</span>
+            </li>
+          ))}
+        </ul>
+        <div ref={runner} className="splash__runner">
+          <em ref={shadow} />
+          <span ref={bear}><AiFace lively={!ready} mood={ready ? 'happy' : undefined} /></span>
+        </div>
+        <p className="splash__status">
+          <AnimatePresence mode="popLayout" initial={false}>
+            <motion.span
+              key={status}
+              initial={{ opacity: 0, transform: 'translateY(90%)' }}
+              animate={{ opacity: 1, transform: 'translateY(0%)' }}
+              exit={{ opacity: 0, transform: 'translateY(-90%)' }}
+              transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
+            >
+              {status}
+            </motion.span>
+          </AnimatePresence>
+        </p>
+      </div>
 
       {/* The scroll gauge, already in its corner. */}
       <div className="splash__gauge" aria-hidden="true">
@@ -388,7 +457,6 @@ export const SplashScreen: React.FC<{ onFinish: () => void }> = ({ onFinish }) =
           </svg>
           <span className="splash__pct"><span ref={numbers}>{NUMBERS}</span></span>
         </div>
-        <p className="splash__status"><i /><span key={status}>{status}</span></p>
       </div>
     </div>
   );

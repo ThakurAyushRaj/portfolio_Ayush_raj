@@ -22,12 +22,13 @@ export function watchCovering(el: HTMLElement, onChange: (covering: boolean) => 
     covered.clear();
   };
 
-  /** Read the control's box again: once it is in place, and when the window resizes. */
-  const measure = () => {
+  /** Read the control's box again: once it is in place, and when the window resizes. `below`: how many px it is still under its place, on its way up. */
+  const measure = (below = 0) => {
     stop();
     if (!('IntersectionObserver' in window)) return;
-    const r = el.getBoundingClientRect();
-    if (!r.width) return;
+    const box = el.getBoundingClientRect();
+    if (!box.width) return;
+    const r = new DOMRect(box.x, box.y - below, box.width, box.height);
     const vw = document.documentElement.clientWidth;
     const vh = window.innerHeight;
     observer = new IntersectionObserver(

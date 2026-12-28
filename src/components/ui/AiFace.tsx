@@ -88,7 +88,7 @@ const useLife = (ref: React.RefObject<SVGSVGElement>, on: boolean) => {
   }, [ref, on]);
 };
 
-/** The two colour runs that all faces share. Once on the page (Page.tsx). */
+/** The two colour runs that all faces share. Once on the page (App.tsx). */
 export const AiFaceInks: React.FC = () => (
   <svg className="ai-face-inks" width="0" height="0" aria-hidden="true">
     <radialGradient id="ai-face-hood" cx="0.36" cy="0.2" r="0.95">

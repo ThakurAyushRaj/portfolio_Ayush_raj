@@ -23,6 +23,23 @@ describe('the page', () => {
     await page.close();
   });
 
+  it('loads with the bear on the ruler, who ends up in the assistant\'s button', async () => {
+    const page = await open('/', { width: 1440, height: 900 });
+    // The loading screen has just gone: the bear is in the air, or there already.
+    await page.until(`!document.querySelector('.splash__jumper')`);
+    const { dock, face } = await page.run(`(() => { const dock = document.querySelector('.ai-dock'); return { dock: dock.className, face: getComputedStyle(dock.querySelector('.ai-launch .ai-face')).opacity }; })()`);
+    assert.doesNotMatch(dock, /is-tucked/);
+    assert.equal(face, '1');
+    // And once more, watched while it loads: the ruler's ink and the number go on, and its diamonds turn.
+    await page.tab('Page.reload');
+    await page.until(`document.querySelectorAll('.splash__loads li[data-in]').length === 3`);
+    assert.equal(await page.run(`document.querySelectorAll('.splash__runner .ai-face').length`), 1);
+    assert.ok(await page.run(`document.querySelector('.splash__runner > span').getAnimations().length > 0`), 'the bear stands still');
+    await page.until(`!!document.querySelector('.ai-dock') && !document.querySelector('.splash, #boot, .splash__jumper')`);
+    assert.deepEqual(page.errors, []);
+    await page.close();
+  });
+
   it('links only to places that exist, and opens other sites safely', async () => {
     const page = await open();
     const links = await page.run(`[...document.querySelectorAll('a[href]')].map((a) => ({ href: a.getAttribute('href'), target: a.target, rel: a.rel, there: !a.getAttribute('href').startsWith('#') || !!document.querySelector(a.getAttribute('href')) }))`);

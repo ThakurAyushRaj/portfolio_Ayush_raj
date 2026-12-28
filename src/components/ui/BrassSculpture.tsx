@@ -55,6 +55,8 @@ const PORTRAIT_ASPECT = 0.667;
 const GLIDE_TIME = 1.15;
 // How much of the height between the loading screen's brackets it takes.
 const INTRO_FILL = 0.92;
+// And never more than this, or the edge of the canvas cuts his hair: on tablets the brackets are taller than that.
+const INTRO_MOST = 1.04;
 
 // Pointing at or clicking one of these never counts as touching the
 // sculpture: they sit in front of it or have their own click behaviour.
@@ -253,7 +255,7 @@ const startSculpture = (host: HTMLElement) => {
     if (!box?.width || !size) return false;
     start.cx = box.left + box.width / 2;
     start.cy = box.top + box.height / 2;
-    start.scale = (box.height * INTRO_FILL) / (PORTRAIT_TALL * size);
+    start.scale = Math.min(INTRO_MOST, (box.height * INTRO_FILL) / (PORTRAIT_TALL * size));
     return true;
   }
 

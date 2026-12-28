@@ -408,13 +408,15 @@ export const AssistantBot: React.FC<{ hidden?: boolean }> = ({ hidden = false })
     const dock = el?.closest<HTMLElement>('.ai-dock');
     if (!el || !dock) return undefined;
     const { measure, stop } = watchCovering(el, (covering) => dock.classList.toggle('is-tucked', covering));
-    measure();
+    const again = () => measure();
+    // The launcher has only begun to rise in, and is measured where it will be.
+    measure(new DOMMatrix(getComputedStyle(dock).transform).f);
     // The hero's buttons rise in after the splash; measure again once they settle.
-    const late = window.setTimeout(measure, 1400);
-    window.addEventListener('resize', measure);
+    const late = window.setTimeout(again, 1400);
+    window.addEventListener('resize', again);
     return () => {
       window.clearTimeout(late);
-      window.removeEventListener('resize', measure);
+      window.removeEventListener('resize', again);
       stop();
       dock.classList.remove('is-tucked');
     };

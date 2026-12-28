@@ -8,7 +8,6 @@ import { Education } from '@/components/Education';
 import { Contact } from '@/components/Contact';
 import { Footer } from '@/components/Footer';
 import { AssistantBot } from '@/components/AssistantBot';
-import { AiFaceInks } from '@/components/ui/AiFace';
 import { ScrollConnector } from '@/components/ui/ScrollConnector';
 import { ScrollDial } from '@/components/ui/ScrollDial';
 import { SplashCursor } from '@/components/ui/SplashCursor';
@@ -123,8 +122,6 @@ const Page: React.FC<PageProps> = ({ opened, isDark, onToggleTheme }) => {
     <>
       {/* React Bits: Optimized Hardware-Accelerated Fluid Splash Cursor */}
       {showFluidCursor && <Fluid />}
-
-      <AiFaceInks />
 
       {/* Global Navbar with the sky theme switch */}
       <Navbar
