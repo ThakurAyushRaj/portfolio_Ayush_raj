@@ -39,7 +39,8 @@ export interface ProjectCaseStudy {
   /** Which part of it is my work, in a few words (never a percentage), and then what exactly. */
   share: string;
   contribution: string;
-  github: string;
+  /** Its public repository, if it has one. The code of the work at aNquest Media is the company's. */
+  github?: string;
   cloneUrl?: string;
   liveUrl?: string;
   category: ProjectCategory;
@@ -129,7 +130,6 @@ export const PROJECTS: ProjectCaseStudy[] = [
     ],
     share: 'Patients, stock and billing',
     contribution: 'Built its modules: patients and prescriptions, inventory, billing, staff, the super admin, the login OTP and the messages on WhatsApp.',
-    github: 'https://github.com/ThakurAyushRaj',
     category: 'aNquest Media'
   },
   {
@@ -212,7 +212,6 @@ export const PROJECTS: ProjectCaseStudy[] = [
     ],
     share: 'Interface, API and database',
     contribution: 'Built the complete product independently: attendance, leave, recruitment, onboarding, appraisals and the dashboard over all of it.',
-    github: 'https://github.com/ThakurAyushRaj',
     category: 'aNquest Media'
   },
   {
@@ -273,7 +272,6 @@ export const PROJECTS: ProjectCaseStudy[] = [
     ],
     share: 'UI, APIs and AI calling',
     contribution: 'Worked on the interface, built the REST APIs, the Supabase schema and the permissions, had leads saved and assigned to users, and integrated AI calling, agent calling and WhatsApp follow-ups.',
-    github: 'https://github.com/ThakurAyushRaj',
     category: 'aNquest Media'
   },
   {
@@ -335,7 +333,6 @@ export const PROJECTS: ProjectCaseStudy[] = [
     ],
     share: 'Start to finish',
     contribution: 'Handled all of it: the templates and their approval by Meta, the API in the EMR, the automatic messages to patients and doctors, the OTPs, and the lead follow-ups in the CRM.',
-    github: 'https://github.com/ThakurAyushRaj',
     category: 'aNquest Media'
   },
   {
@@ -402,7 +399,6 @@ export const PROJECTS: ProjectCaseStudy[] = [
     ],
     share: 'The agent and its tools',
     contribution: 'Wrote the prompts, integrated and compared the APIs, brought hallucination and delay down, and built the tools and permissions that connect the agent to the CRM.',
-    github: 'https://github.com/ThakurAyushRaj',
     category: 'aNquest Media'
   },
   {
@@ -507,7 +503,6 @@ export const PROJECTS: ProjectCaseStudy[] = [
     ],
     share: 'Both kinds of call',
     contribution: 'Integrated the Vobiz Voice API into the CRM: the direct calls from the browser and the number-masked bridge calls.',
-    github: 'https://github.com/ThakurAyushRaj',
     category: 'aNquest Media'
   },
   {
@@ -779,7 +774,6 @@ export const PROJECTS: ProjectCaseStudy[] = [
     ],
     share: 'From website to app',
     contribution: 'Turned the existing website into a mobile app on the same backend, and built the home, listing, search and profile screens.',
-    github: 'https://github.com/ThakurAyushRaj',
     category: 'Mobile App'
   }
 ];

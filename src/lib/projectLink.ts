@@ -11,3 +11,8 @@ export function onShowProject(show: (id: string) => void): () => void {
   window.addEventListener(EVENT, listen);
   return () => window.removeEventListener(EVENT, listen);
 }
+
+// Each project has an address of its own, /projects/hrms: the page with that
+// project's dialog open. The build makes a file for each (tools/pages.ts).
+/** The project that the address names, if it names one. */
+export const addressedProject = () => /^\/projects\/([^/]+)\/?$/.exec(window.location.pathname)?.[1];

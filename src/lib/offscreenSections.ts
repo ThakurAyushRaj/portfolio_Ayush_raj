@@ -1,4 +1,5 @@
 import { appSignals } from '@/lib/appSignals';
+import { addressedProject } from '@/lib/projectLink';
 import { whenAtRest } from '@/lib/viewport';
 
 // Page sections far from the viewport skip style, layout and paint
@@ -58,10 +59,19 @@ export function holdSections() {
   });
 }
 
-/** Back to where a reload left off, or on to the section a link names (/#projects). */
+/** Room for the header above a card that the page goes to. */
+const HEADER = 112;
+
+/** Back to where a reload left off, or on to what a link names: a project (/projects/hrms) or a section (/#projects). */
 function findPlace() {
   const [visit] = performance.getEntriesByType('navigation') as PerformanceNavigationTiming[];
   if (visit?.type === 'navigate') {
+    const project = addressedProject();
+    const card = project && document.querySelector(`[data-project="${CSS.escape(project)}"]`);
+    if (card) {
+      window.scrollTo({ top: card.getBoundingClientRect().top + window.scrollY - HEADER, behavior: 'instant' });
+      return;
+    }
     const id = decodeURIComponent(window.location.hash.slice(1));
     if (id) document.getElementById(id)?.scrollIntoView({ behavior: 'instant' });
     return;

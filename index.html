@@ -6,8 +6,9 @@
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Ayush Raj — Full Stack Developer & SDE</title>
-    <meta name="description" content="Portfolio of Ayush Raj, Software Development Engineer & Full Stack Developer specializing in React, Node.js, TypeScript, MERN, React Native, and CRM/EMR systems." />
-    
+    <meta name="description" content="Ayush Raj, Software Development Engineer at aNquest Media. Builds EMR, HRMS and CRM products, AI voice calling and mobile apps with React, Node.js and TypeScript." />
+    <!-- Title and description come from src/data/site.ts; the build puts them here, with the link preview (tools/pages.ts). -->
+
     <!-- The fonts of the page, from the site itself, asked for before the stylesheet names them (src/index.css) -->
     <link rel="preload" href="/src/fonts/newsreader.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="/src/fonts/newsreader-italic.woff2" as="font" type="font/woff2" crossorigin />
@@ -119,7 +120,8 @@
       @keyframes boot-focus { from { transform: rotate(-16deg); } to { transform: rotate(16deg); } }
       @keyframes boot-hunt { from { transform: none; } to { transform: scale(1.055); } }
     </style>
-    <noscript><style>#boot { display: none; }</style></noscript>
+    <!-- Without JavaScript the page is the plain text that tools/pages.ts adds to it, in the day's colours. -->
+    <noscript><style>#boot { display: none; } html { color-scheme: light; } html body[class] { background: #f5f4f0; color: #0b1d26; } noscript a { color: inherit; text-decoration: underline; } noscript :is(h1, h2) { margin-top: 1.4em; font-size: 1.25em; font-weight: 600; }</style></noscript>
   </head>
   <body class="bg-fam-bg text-fam-text antialiased">
     <div id="boot" aria-hidden="true">

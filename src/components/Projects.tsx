@@ -4,7 +4,7 @@ import { createPortal, flushSync } from 'react-dom';
 import { motion, AnimatePresence, useAnimationControls, useDragControls, useInView, useReducedMotion, type Variants, type PanInfo } from 'framer-motion';
 import { EASE_OUT } from '@/lib/motionVariants';
 import { berthOf, useCardFlight, type Berth } from '@/lib/cardFlight';
-import { Github, Check, ArrowUpRight, ArrowLeft, ArrowRight, AlertTriangle, ShieldCheck, Copy, Layers, Maximize2, BookOpen, ExternalLink, Smartphone, LayoutGrid, Building2, Bot, Code2, Sparkles, Workflow } from 'lucide-react';
+import { Github, Link2, Lock, Check, ArrowUpRight, ArrowLeft, ArrowRight, AlertTriangle, ShieldCheck, Copy, Layers, Maximize2, BookOpen, ExternalLink, Smartphone, LayoutGrid, Building2, Bot, Code2, Sparkles, Workflow } from 'lucide-react';
 import { GlassIcons, GlassIconsItem } from '@/components/ui/glass-icons';
 import { CreepyButton } from '@/components/ui/CreepyButton';
 import { GlassButton } from '@/components/ui/GlassButton';
@@ -15,13 +15,19 @@ import { ReadLine } from '@/components/ui/ReadLine';
 import { CardScene, HowItWorks } from '@/components/ui/ProjectScene';
 import { AreaBadges, ProjectAreas } from '@/components/ui/ProjectAreas';
 import { askAssistant } from '@/lib/assistant';
-import { onShowProject } from '@/lib/projectLink';
+import { appSignals } from '@/lib/appSignals';
+import { addressedProject, onShowProject } from '@/lib/projectLink';
 import { glideBox, holdPage, smoothScrollTo } from '@/lib/smoothScroll';
 import { noteMotion } from '@/lib/viewport';
 import { PROJECTS, type ProjectCaseStudy, type ProjectCategory } from '@/data/projects';
+import { SITE_TITLE, SITE_URL, projectPath, projectTitle } from '@/data/site';
 
 /** Opens the assistant with this project's question already asked. */
 const askAbout = (project: ProjectCaseStudy) => askAssistant({ question: `Explain the ${project.title} project: what is in it, and what did Ayush do?` });
+
+/** In place of a GitHub button, which would lead nowhere. */
+const PrivateCode: React.FC<{ project: ProjectCaseStudy }> = ({ project }) =>
+  !project.github && project.category === 'aNquest Media' ? <span className="code-private"><Lock aria-hidden="true" />Private company code</span> : null;
 
 interface ProjectCardProps {
   project: ProjectCaseStudy;
@@ -76,11 +82,22 @@ const ProjectCard: React.FC<ProjectCardProps> = React.memo(({ project, wide, fli
                   Production
                 </span>
               )}
+              <PrivateCode project={project} />
             </p>
             <h3 className={`font-display text-balance leading-[1.05] tracking-[-0.025em] text-fam-text ${wide ? 'text-[1.9rem] md:text-[2.4rem] lg:text-[2.75rem]' : 'text-[1.75rem] md:text-[2.1rem]'}`}>
-              <button type="button" onClick={(e) => onOpenModal(project, e.currentTarget)} className="pc-open">
+              {/* A link, so that it can be copied, or opened in a tab of its own. */}
+              <a
+                href={projectPath(project.id)}
+                draggable={false}
+                className="pc-open"
+                onClick={(e) => {
+                  if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+                  e.preventDefault();
+                  onOpenModal(project, e.currentTarget);
+                }}
+              >
                 {project.title}
-              </button>
+              </a>
             </h3>
             </div>
             <span className="spot-numeral" aria-hidden="true">{project.indexNum}</span>
@@ -117,7 +134,9 @@ const ProjectCard: React.FC<ProjectCardProps> = React.memo(({ project, wide, fli
             {project.liveUrl && (
               <GlassButton icon={<ExternalLink />} does="out" href={project.liveUrl} target="_blank" rel="noreferrer" aria-label={`Live demo of ${project.title}`} data-tip="Live demo" />
             )}
-            <GlassButton icon={<Github />} href={project.github} target="_blank" rel="noreferrer" aria-label="GitHub repository" data-tip="GitHub repository" />
+            {project.github && (
+              <GlassButton icon={<Github />} href={project.github} target="_blank" rel="noreferrer" aria-label={`Code of ${project.title} on GitHub`} data-tip="Code on GitHub" />
+            )}
             {/* The corner arrow opens the same details as More info. */}
             <GlassButton
               className="pc-arrow ml-auto"
@@ -187,7 +206,7 @@ interface ProjectDialogProps {
 }
 
 const ProjectDialog: React.FC<ProjectDialogProps> = ({ project, list, berth, onMove, onClose }) => {
-  const [copied, setCopied] = useState(false);
+  const [copied, setCopied] = useState<'clone' | 'link' | null>(null);
   const reduce = useReducedMotion();
   // Its row and sections come in with the doors.
   const contents = useAnimationControls();
@@ -211,7 +230,7 @@ const ProjectDialog: React.FC<ProjectDialogProps> = ({ project, list, berth, onM
   const move = useCallback((to: ProjectCaseStudy | null, direction: number) => {
     if (!to) return;
     setWay(direction);
-    setCopied(false);
+    setCopied(null);
     onMove(to);
   }, [onMove]);
   useEffect(() => {
@@ -307,11 +326,16 @@ const ProjectDialog: React.FC<ProjectDialogProps> = ({ project, list, berth, onM
     onClose();
   };
 
-  const handleCopyClone = () => {
-    if (!project.cloneUrl) return;
-    navigator.clipboard.writeText(`git clone ${project.cloneUrl}`);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+  const copy = (what: 'clone' | 'link', text: string) => {
+    void navigator.clipboard.writeText(text);
+    setCopied(what);
+    setTimeout(() => setCopied(null), 2000);
+  };
+  // On a phone it goes straight to WhatsApp and the rest, as any link does.
+  const share = () => {
+    const url = SITE_URL + projectPath(project.id);
+    if (isSheet && 'share' in navigator) navigator.share({ title: projectTitle(project.title), url }).catch(() => { /* not sent after all */ });
+    else copy('link', url);
   };
 
   return (
@@ -360,12 +384,17 @@ const ProjectDialog: React.FC<ProjectDialogProps> = ({ project, list, berth, onM
                 {project.liveUrl && (
                   <GlassButton size="sm" icon={<ExternalLink />} does="out" href={project.liveUrl} target="_blank" rel="noreferrer" aria-label="Live demo">Live demo</GlassButton>
                 )}
-                <GlassButton size="sm" icon={<Github />} href={project.github} target="_blank" rel="noreferrer" aria-label="GitHub">GitHub</GlassButton>
+                {project.github && (
+                  <GlassButton size="sm" icon={<Github />} href={project.github} target="_blank" rel="noreferrer" aria-label="GitHub">GitHub</GlassButton>
+                )}
                 {project.cloneUrl && (
-                  <GlassButton size="sm" icon={copied ? <Check /> : <Copy />} on={copied} onClick={handleCopyClone} className="pm-bar__clone" aria-label={copied ? 'Copied' : 'Copy git clone command'}>
-                    {copied ? 'Copied!' : 'Copy clone'}
+                  <GlassButton size="sm" icon={copied === 'clone' ? <Check /> : <Copy />} on={copied === 'clone'} onClick={() => copy('clone', `git clone ${project.cloneUrl}`)} className="pm-bar__clone" aria-label={copied === 'clone' ? 'Copied' : 'Copy git clone command'}>
+                    {copied === 'clone' ? 'Copied!' : 'Copy clone'}
                   </GlassButton>
                 )}
+                <GlassButton size="sm" icon={copied === 'link' ? <Check /> : <Link2 />} on={copied === 'link'} onClick={share} aria-label={copied === 'link' ? 'Link copied' : `Share the link to ${project.title}`}>
+                  {copied === 'link' ? 'Copied!' : 'Copy link'}
+                </GlassButton>
               </div>
               <CloseButton ref={closeRef} size="sm" label="Close project details" tip="Close" hint delay={0.7} onClick={onClose} />
               <ReadLine box={bodyRef} id={project.id} />
@@ -389,6 +418,7 @@ const ProjectDialog: React.FC<ProjectDialogProps> = ({ project, list, berth, onM
                       <p className="pm-label">
                         {project.category}
                         {project.isProduction && <span className="pm-id__live"><span className="pc-live" aria-hidden="true" />Production</span>}
+                        <PrivateCode project={project} />
                       </p>
                       <h3 id={`pm-title-${project.id}`} className="pm-id__title font-display">{project.title}</h3>
                     </div>
@@ -455,9 +485,10 @@ const ProjectDialog: React.FC<ProjectDialogProps> = ({ project, list, berth, onM
   );
 };
 
-const ProjectDetailModal: React.FC<Omit<ProjectDialogProps, 'project'> & { project: ProjectCaseStudy | null }> = ({ project, ...rest }) =>
+/** `visit` counts the openings: opened again while it closes (Forward, right after Back), it is a new dialog and not the half closed one. */
+const ProjectDetailModal: React.FC<Omit<ProjectDialogProps, 'project'> & { project: ProjectCaseStudy | null; visit: number }> = ({ project, visit, ...rest }) =>
   createPortal(
-    <AnimatePresence>{project && <ProjectDialog key="dialog" project={project} {...rest} />}</AnimatePresence>,
+    <AnimatePresence>{project && <ProjectDialog key={visit} project={project} {...rest} />}</AnimatePresence>,
     document.body,
   );
 
@@ -511,6 +542,14 @@ const RiseIn: React.FC<{ column: number; children: React.ReactNode }> = ({ colum
     </motion.div>
   );
 };
+
+/** Its card may be far from what is on screen: it comes there first, behind the scrim. */
+const bringOnScreen = (card?: Element | null) => {
+  if (!card) return;
+  const box = card.getBoundingClientRect();
+  if (box.bottom < 80 || box.top > window.innerHeight - 80) card.scrollIntoView({ block: 'center', behavior: 'instant' });
+};
+const openerOf = (project: ProjectCaseStudy) => document.querySelector<HTMLElement>(`[data-project="${project.id}"] .pc-open`);
 
 const placesIn = (grid: HTMLElement | null) =>
   new Map([...(grid?.querySelectorAll<HTMLElement>('[data-project]') ?? [])].map((card) => [card, card.getBoundingClientRect()] as const));
@@ -578,30 +617,73 @@ export const Projects: React.FC = () => {
   const takeBerth = useCallback(() => {
     berth.current = reduce ? null : berthOf(opener.current?.closest('article'));
   }, [reduce]);
-  const openModal = useCallback((project: ProjectCaseStudy, from?: HTMLElement) => {
-    opener.current = from ?? null;
+  const open = useRef<ProjectCaseStudy | null>(null);
+  const [visit, setVisit] = useState(0);
+  const show = useCallback((project: ProjectCaseStudy, from: HTMLElement | null) => {
+    opener.current = from;
     takeBerth();
+    open.current = project;
+    setVisit((count) => count + 1);
     setSelectedProject(project);
   }, [takeBerth]);
-  // Moved on to another project: that one's card takes the dialog back.
-  const moveModal = useCallback((project: ProjectCaseStudy) => {
-    opener.current = document.querySelector<HTMLElement>(`[data-project="${project.id}"] .pc-open`);
-    setSelectedProject(project);
-  }, []);
-  const closeModal = useCallback(() => {
-    // Its card may be far from the one that was clicked: bring it on screen
-    // first, behind the scrim.
-    const card = opener.current?.closest('article');
-    if (card) {
-      const box = card.getBoundingClientRect();
-      if (box.bottom < 80 || box.top > window.innerHeight - 80) {
-        card.scrollIntoView({ block: 'center', behavior: 'instant' });
-      }
-    }
+  const hide = useCallback(() => {
+    bringOnScreen(opener.current?.closest('article'));
     takeBerth();
+    open.current = null;
     setSelectedProject(null);
     opener.current?.focus({ preventScroll: true });
   }, [takeBerth]);
+
+  // The address names the project that is open, so the browser's Back closes
+  // the dialog, and the address can be sent to someone (lib/projectLink.ts).
+  const openModal = useCallback((project: ProjectCaseStudy, from?: HTMLElement) => {
+    show(project, from ?? null);
+    // Back must not scroll: the page stands where the dialog leaves it.
+    window.history.scrollRestoration = 'manual';
+    window.history.pushState({ project: true }, '', projectPath(project.id));
+  }, [show]);
+  // Moved on to another project: that one's card takes the dialog back.
+  const moveModal = useCallback((project: ProjectCaseStudy) => {
+    opener.current = openerOf(project);
+    open.current = project;
+    setSelectedProject(project);
+    window.history.replaceState(window.history.state, '', projectPath(project.id));
+  }, []);
+  const closeModal = useCallback(() => {
+    // A second click on the scrim while it closes.
+    if (!open.current) return;
+    hide();
+    // Whoever came by the link itself has nothing of this site to go back to.
+    if (window.history.state?.project) window.history.back();
+    else window.history.replaceState(null, '', '/');
+  }, [hide]);
+
+  // The other way round: Back, Forward, or a visit that starts at a project.
+  const follow = useCallback(() => {
+    const id = addressedProject();
+    const project = PROJECTS.find((p) => p.id === id) ?? null;
+    if (id && !project) window.history.replaceState(null, '', '/');
+    if (project === open.current) return;
+    if (!project) {
+      hide();
+      return;
+    }
+    flushSync(() => setActiveFilter('All'));
+    const from = openerOf(project);
+    bringOnScreen(from?.closest('article'));
+    show(project, from);
+  }, [show, hide]);
+  useEffect(() => {
+    window.addEventListener('popstate', follow);
+    const off = appSignals.on('figure-landed', follow);
+    return () => {
+      window.removeEventListener('popstate', follow);
+      off();
+    };
+  }, [follow]);
+  useEffect(() => {
+    document.title = selectedProject ? projectTitle(selectedProject.title) : SITE_TITLE;
+  }, [selectedProject]);
 
   const glassItems: GlassIconsItem[] = [
     {
@@ -708,6 +790,7 @@ export const Projects: React.FC = () => {
       {/* The details, in a dialog */}
       <ProjectDetailModal
         project={selectedProject}
+        visit={visit}
         list={shown}
         berth={berth}
         onMove={moveModal}

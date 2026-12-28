@@ -196,6 +196,9 @@ The spotlight card:
 - It is a real dialog: focus starts on the close button, Tab stays inside, Esc closes, and focus returns to the control that opened it.
 - The arrow keys and the two buttons at its end move to the previous or next project in the filtered list. It then closes into that project's card, which is scrolled into view first if it is off the screen.
 
+- A project without a public repository has no GitHub button: it would only lead to the profile. The six from aNquest Media say "Private company code" beside "Production" instead (`.code-private`).
+- "Copy link" in the row copies the project's own address; on phones it opens the system's share sheet. See "Links and previews".
+
 ### The CV's folder
 
 `ui/ResumeCard.tsx`, "The CV in its folder" in index.css. A red board with a tab that has the file's name, the page, and a pocket in white or black stock with my photo on it.
@@ -329,6 +332,13 @@ Set as a messenger (`src/components/Contact.tsx`):
 - **It must never stand still.** `App.tsx` holds only the loader and the figure; the page (`Page.tsx`) is loaded at once but built after the figure's first drawing. Building it blocks the page's thread, so nothing on the loader may depend on that thread: ink, number and lens are animations of the compositor, the dots run in the worker by its own clock. The number is a strip of 00 to 100 that is moved, not text that is written.
 - To have a new part of the first screen come out of the lens, give it `data-part`, or its parent `data-parts`; `data-part="late"` only fades in at the end.
 - It is all measured during the shutter's click and then set off at once, on the compositor. The page cannot be scrolled before it opens. A reload further down fades straight to that place, and reduced motion only fades.
+
+## Links and previews
+
+- **Every project has an address**, `/projects/hrms`: the page with that project's dialog open. Opening a card puts it in the address bar, so Back closes the dialog and Forward opens it again; moving on to another project changes it in place (`Projects.tsx`, `lib/projectLink.ts`). The card's title is a real link and can be copied or opened in a new tab.
+- **A visit by such a link** has the same loading screen. The page then stands at that project's card, and once the portrait's dust has gone behind the page (`figure-landed` in `lib/appSignals.ts`) the card's doors open. Closed, the visitor is on the normal page.
+- **`tools/pages.ts`** writes, with every build, the head of the page and a file for each project: title, description, canonical address, preview tags, structured data (schema.org), and the text for readers without JavaScript. Also `sitemap.xml`, `robots.txt`, and `404.html`, which is the site itself. All of it comes from `src/data/site.ts` and `src/data/projects.ts`; a new domain is one line in `site.ts`.
+- **The preview pictures** (`public/og/*.jpg`, 1200 x 630, the day theme) are photographs of the site by `tools/share-cards.mjs`: the last moment of the loading screen with his job under it, and for each project its number, name, part and finished drawing, with a diamond for every project on the connector's line and the current one filled. Run it again after a project's name, text or drawing has changed.
 
 ## Small screens
 

@@ -1,6 +1,7 @@
 import path from "path"
 import { defineConfig, loadEnv, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
+import { pages } from './tools/pages'
 
 // In dev, serve the Vercel functions in /api (only /api/chat for now) from
 // the Vite server, so the portfolio assistant works with `npm run dev`.
@@ -68,7 +69,7 @@ export default defineConfig(({ mode }) => {
     if (env[key] && !process.env[key]) process.env[key] = env[key];
   }
   return {
-    plugins: [react(), devApi(), pictureFirst()],
+    plugins: [react(), devApi(), pictureFirst(), pages()],
     build: {
       rollupOptions: {
         output: {

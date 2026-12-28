@@ -152,6 +152,12 @@ const startSculpture = (host: HTMLElement) => {
   let left = 0;
   // 1 while on the loading screen, easing to 0 as the sculpture glides into place.
   let intro = appSignals.has('splash-reveal') ? 0 : 1;
+  /** Behind the page from now on. */
+  const land = () => {
+    rail.classList.remove('is-intro');
+    appSignals.emit('figure-landed');
+  };
+  if (!intro) land();
 
   const begin = (inWorker: boolean) => {
     canvas = document.createElement('canvas');
@@ -312,7 +318,7 @@ const startSculpture = (host: HTMLElement) => {
     if (glide >= 0 && intro > 0) {
       glide += dt;
       intro = 1 - easeInOutCubic(clamp(glide / GLIDE_TIME, 0, 1));
-      if (intro === 0) rail.classList.remove('is-intro');
+      if (intro === 0) land();
     }
     const goal = stageAt(viewport.scrollY);
     stage = damp(stage, goal, 9, dt);
@@ -429,7 +435,7 @@ const startSculpture = (host: HTMLElement) => {
   // The loading screen is up and its stage measured: start there.
   if (intro > 0 && !measureIntro()) {
     intro = 0;
-    rail.classList.remove('is-intro');
+    land();
   }
   place();
 

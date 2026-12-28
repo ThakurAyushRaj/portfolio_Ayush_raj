@@ -1357,8 +1357,9 @@ h4.pm-label { margin-bottom: 0.7rem; }
   [data-past] .pm-bar__ask > .svgContainer { padding: 0; }
   [data-past] .pm-bar__ask .gb__label { display: none; }
 }
-/* The smallest phones: no clone command there, the name needs the room. */
-@media (max-width: 359.98px) { .pm-bar__of, .pm-bar__clone { display: none; } }
+/* Nobody clones on a phone, and on the smallest the name needs the room. */
+@media (max-width: 479.98px) { .pm-bar__clone { display: none; } }
+@media (max-width: 359.98px) { .pm-bar__of { display: none; } }
 @media (prefers-reduced-motion: reduce) { .pm-bar__title { transition: none; } }
 
 /* ------------------------------------------------------------------
@@ -3897,7 +3898,10 @@ html.dark :is(.sc-tile, .sc-sheet, .sc-phone) { background: var(--fam-surface-2)
 .pc { position: relative; display: flex; flex-direction: column; height: 100%; border-radius: inherit; }
 /* The title's button covers the card, so a click anywhere on it opens the
    details; the links and buttons in the last row sit above that. */
-.pc-open { text-align: left; transition: color 0.2s ease; }
+/* The code belongs to the company: said where the others have their GitHub button. */
+.code-private { display: inline-flex; align-items: center; gap: 0.4rem; }
+.code-private svg { flex: none; width: 0.85rem; height: 0.85rem; }
+.pc-open { display: inline-block; text-align: left; transition: color 0.2s ease; }
 .pc-open::after { content: ''; position: absolute; inset: 0; z-index: 1; cursor: pointer; }
 .pc-open:hover { color: var(--fam-accent-text); }
 .pc-open:focus-visible { outline: none; }

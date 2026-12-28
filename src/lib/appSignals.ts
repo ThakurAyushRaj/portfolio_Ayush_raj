@@ -12,9 +12,11 @@ import type { Curve } from '@/lib/ease';
 // splash-reveal  the splash has started opening onto the page; the sculpture
 //                gathers and the hero enters only from this moment, so the
 //                entrance is seen.
+// figure-landed  the sculpture has come from the splash to its place behind the
+//                page; until then it floats above everything.
 // portrait-formed  the portrait stands in its place in the hero, all its dust
 //                arrived; its frame closes in on it. Never fired without WebGL.
-type SignalName = 'scene-settled' | 'page-mounted' | 'page-built' | 'shutter' | 'splash-reveal' | 'portrait-formed';
+type SignalName = 'scene-settled' | 'page-mounted' | 'page-built' | 'shutter' | 'splash-reveal' | 'figure-landed' | 'portrait-formed';
 /** The splash is on its way to this share of the load, 0 to 1, and there in `ms`, along this curve. */
 export interface Load { value: number; ms: number; curve: Curve }
 
@@ -24,6 +26,7 @@ const fired: Record<SignalName, boolean> = {
   'page-built': false,
   shutter: false,
   'splash-reveal': false,
+  'figure-landed': false,
   'portrait-formed': false,
 };
 const target = new EventTarget();
