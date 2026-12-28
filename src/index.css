@@ -714,13 +714,27 @@ html.light :is(.splash, .scroll-dial) {
 .splash__runner { position: absolute; z-index: 2; left: 0; right: 0; top: 0; }
 .splash__runner > * { position: absolute; left: calc(var(--bear) / -2); width: var(--bear); }
 .splash__runner > span { bottom: -1px; height: var(--bear); transform-origin: 50% 96%; }
-.splash__runner > em { top: -3px; height: 6px; border-radius: 50%; background: var(--fam-text); opacity: 0.16; }
+/* Its shadow, and the ink that splashes from under its feet. */
+.splash__runner > em { top: -3px; height: 6px; font-size: var(--bear); }
+.splash__runner > em::before { content: ''; position: absolute; inset: 0; border-radius: 50%; background: var(--fam-text); opacity: 0.16; }
+.splash__runner i { position: absolute; left: calc(50% - 2.5px); top: 0; width: 5px; height: 5px; border-radius: 50%; background: var(--fam-accent); opacity: 0; font-size: 0.62em; }
 :is(.splash__runner, .splash__jumper) .ai-face { width: 100%; height: 100%; }
-.splash__status { position: absolute; left: 0; top: 1.05rem; height: 1.5em; overflow: hidden; font-size: 0.8125rem; white-space: nowrap; color: var(--fam-muted); }
-.splash__status > span { display: block; }
-.splash__rule, .splash__status, .splash__loads b, .splash__runner > em { transition: opacity 0.3s ease; }
+/* The flash at its antenna. */
+.splash__runner > .splash__spark { bottom: calc(var(--bear) * 0.55); height: var(--bear); background: #f8bd3f; clip-path: polygon(50% 0, 56% 44%, 100% 50%, 56% 56%, 50% 100%, 44% 56%, 0 50%, 44% 44%); }
+/* What it says, high enough for it to hop below. --at is where along the bubble its tail is, and that is above the bear. */
+.splash__runner > .splash__says {
+  left: 0; bottom: calc(var(--bear) * 1.78); width: max-content; margin: 0; padding: 0.4rem 0.75rem; translate: calc(var(--at) * -1) 0; transform-origin: var(--at) 130%;
+  border-radius: 0.7rem; background: var(--fam-text); color: var(--fam-bg); font-size: 0.8125rem; white-space: nowrap;
+}
+.splash__says::after { content: ''; position: absolute; left: calc(var(--at) - 4px); bottom: -4px; width: 9px; height: 9px; background: inherit; rotate: 45deg; }
+.splash__rule, .splash__loads b, .splash__runner > em { transition: opacity 0.3s ease; }
 .splash[data-leaving] .splash__loads li { color: transparent; }
-.splash[data-leaving] :is(.splash__rule, .splash__status, .splash__loads b, .splash__runner > em) { opacity: 0; }
+.splash[data-leaving] :is(.splash__rule, .splash__loads b, .splash__runner > em) { opacity: 0; }
+/* The date on the photo: placed at the corner of the brackets, and drawn inside it. */
+.splash__stamp { position: fixed; z-index: 10001; margin: 0; pointer-events: none; font: 700 clamp(0.8125rem, 1.25vw, 1.25rem)/1 'JetBrains Mono', Consolas, monospace; letter-spacing: 0.06em; color: #d23a17; text-shadow: 0 0 1px var(--fam-bg), 0 0 2px var(--fam-bg), 0 0 3px var(--fam-bg), 0 0 4px var(--fam-bg), 0 0 6px var(--fam-bg), 0 0 9px var(--fam-bg); transition: opacity 0.3s ease 0.25s; }
+.splash__stamp > span { position: absolute; right: 1.7em; bottom: 1.75em; white-space: nowrap; }
+.dark .splash__stamp { color: #ff7a4d; text-shadow: 0 0 10px rgb(255 90 40 / 0.55); }
+.splash[data-leaving] .splash__stamp { opacity: 0; }
 /* The bear on its way into the assistant's button (jumpHome in lib/loaderMotion.ts), just above that. */
 .splash__jumper { position: fixed; z-index: 36; pointer-events: none; }
 .splash__jumper > span { display: block; width: 100%; height: 100%; }
@@ -755,14 +769,20 @@ html.is-loading > body::-webkit-scrollbar-thumb { background: transparent; }
 #boot[data-ready] .boot__paper::after { opacity: 0; transition: opacity 0.35s ease; }
 #boot[data-open] { pointer-events: none; }
 #boot[data-open] .boot__paper { opacity: 0; transition: opacity 0.55s ease; }
-#boot[data-open] :is(.boot__rise, .boot__stop, .boot__ring, .boot__iris i) { opacity: 0; transition: opacity 0.2s ease; }
+#boot[data-open] :is(.boot__rise, .boot__ring, .boot__iris i) { opacity: 0; transition: opacity 0.2s ease; }
 /* Near and far, as the pointer sees it; and what flies out of the lens when the shutter clicks (both lib/loaderMotion.ts). */
 .boot__tiles { position: absolute; inset: 0; }
 .boot__burst i { position: absolute; left: calc(1em - 1px); top: calc(1em - 0.13em); width: 2px; height: 0.13em; border-radius: 2px; background: var(--red); opacity: 0; transform-origin: 50% 100%; }
 .boot__burst i:nth-child(3n) { left: calc(1em - 0.035em); width: 0.07em; height: 0.1em; border-radius: 0; clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); }
+/* Ink that comes off the nib; and the flash, from the lens over all that is not his photo. */
+.boot__drops { position: absolute; left: 0; bottom: -0.02em; }
+.boot__drops i { position: absolute; left: -0.02em; bottom: 0; width: 0.04em; height: 0.04em; border-radius: 50%; background: var(--red); opacity: 0; }
+.boot__flash { position: absolute; inset: 0; opacity: 0; background: radial-gradient(circle at var(--at), var(--paper) 22vmax, rgb(255 255 255 / 0.95) 34vmax, rgb(255 255 255 / 0.4) 66vmax); }
+.dark .boot__flash { background: radial-gradient(circle at var(--at), rgb(255 240 230 / 0.95) 0, rgb(255 214 196 / 0.62) 6vmax, rgb(236 104 78 / 0.2) 14vmax, rgb(191 46 27 / 0.06) 24vmax, transparent 40vmax); }
 .boot__nib { position: absolute; left: 0; top: 0; width: 20px; height: 32.5px; margin: -32.5px 0 0 -10px; transform-origin: 50% 100%; fill: var(--red); }
 .boot__nib svg { display: block; width: 100%; height: 100%; }
 .boot__sheets, .boot__sheets > * { position: absolute; }
+.boot__sheets { z-index: -2; }
 .boot__sheets > * { will-change: transform; }
 .boot__sheets i { left: -80vmax; width: 160vmax; height: 110vmax; transform-origin: 80vmax 0; background: var(--paper); }
 .boot__sheets u { left: 0; width: 110vmax; height: 2px; transform-origin: 0 0; background: var(--red); }
@@ -772,6 +792,8 @@ html.is-loading > body::-webkit-scrollbar-thumb { background: transparent; }
   .splash__rule { animation: pm-rule 0.9s cubic-bezier(0.22, 1, 0.36, 1) 0.1s backwards; }
   .splash .dial-orbit { animation: splash-orbit 14s linear infinite; }
 }
+/* On its side a phone has no room for what the bear says. */
+@media (max-height: 480px) { .splash__runner > .splash__says { display: none; } }
 @keyframes splash-in { from { opacity: 0; translate: 0 10px; } }
 @keyframes splash-orbit { to { rotate: 360deg; } }
 
@@ -949,9 +971,24 @@ html.light .scroll-dial {
     bottom: 40px;
   }
 
-  /* Phones: the line under the ruler already says what is loading. */
+  /* Phones: no words at the diamonds, as the bear says what is loading. Its
+     bubble has their place: above it are the tiles. */
   .splash__loads li > span {
     display: none;
+  }
+
+  .splash__runner > .splash__says {
+    top: 0.85rem;
+    bottom: auto;
+    padding: 0.2rem 0.6rem;
+    border-radius: 0.55rem;
+    font-size: 0.75rem;
+    transform-origin: var(--at) -40%;
+  }
+
+  .splash__says::after {
+    top: -3px;
+    bottom: auto;
   }
 }
 

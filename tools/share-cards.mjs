@@ -34,7 +34,7 @@ const homeCard = async () => {
     window.setTimeout = (fn, ms = 0, ...rest) => later(fn, document.getElementById('boot')?.hasAttribute('data-ready') ? ms + 60000 : ms, ...rest);` });
   await until(`document.getElementById('boot')?.hasAttribute('data-ready') ?? false`);
   await run(`document.head.insertAdjacentHTML('beforeend', \`<style>
-    .splash__gauge, .splash__track, .boot__burst, .boot__stop, .ai-dock { visibility: hidden !important; }
+    .splash__gauge, .splash__track, .splash__stamp, .boot__burst, .boot__barrel, .boot__flash, .ai-dock { visibility: hidden !important; }
     .share-home { position: fixed; z-index: 10002; inset: auto 0 38px; text-align: center; color: var(--fam-text); }
     .share-home b { display: block; font: 400 38px/1.2 Newsreader, serif; letter-spacing: -0.02em; }
     .share-home span { display: block; margin-top: 12px; font: 500 19px/1.3 'JetBrains Mono', monospace; color: var(--fam-muted); }

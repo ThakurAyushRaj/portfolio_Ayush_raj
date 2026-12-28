@@ -320,6 +320,7 @@ export const prepareOpening = (boot: HTMLElement, headline: HTMLElement) => {
   const tiles = landTiles(boot);
   const sun = moveLight(boot, light, view);
   const nib = moveNib(boot);
+  const barrel = boot.querySelector('.boot__barrel');
   const lines = moveLines();
   const parts = partsIn(light, view);
   let entrance: Animation | undefined;
@@ -332,6 +333,8 @@ export const prepareOpening = (boot: HTMLElement, headline: HTMLElement) => {
       if (frame) frame.go();
       else boot.querySelector('.boot__frame')?.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 350, fill: 'forwards' });
       sun.go();
+      // The barrel opens with the paper, and out over the edges of the screen.
+      barrel?.animate([{ scale: 1, opacity: 1 }, { opacity: 0.9, offset: 0.5 }, { scale: 2.7, opacity: 0 }], { duration: OPEN_MS, easing: OPEN, fill: 'forwards' });
       nib();
       lines();
       parts.forEach((part) => part.play());

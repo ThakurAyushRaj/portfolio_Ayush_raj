@@ -5,9 +5,10 @@ import { AiFace } from '@/components/ui/AiFace';
 import { BrandTile } from '@/components/ui/BrandMark';
 import { BezelTicks, DIAL_CENTER, DIAL_ORBIT, DIAL_ORBIT_R, DIAL_RING_C, DIAL_RING_R } from '@/components/ui/DialBezel';
 import { MarkTile, type TileId } from '@/components/ui/MarkTile';
+import { ASSISTANT } from '@/data/site';
 import { appSignals } from '@/lib/appSignals';
-import type { Curve } from '@/lib/ease';
-import { click, hop, jumpHome, lettersOn, rejoice, startDepth, strike } from '@/lib/loaderMotion';
+import { type Curve, onCurve } from '@/lib/ease';
+import { click, drip, hop, jumpHome, lettersOn, rejoice, startDepth, strike } from '@/lib/loaderMotion';
 import { buildSections, releaseSections } from '@/lib/offscreenSections';
 import { bladeAt, LANDED_MS, launch, LOCKED, middle, MOVE_MS, prepareOpening, tilesOn } from '@/lib/opening';
 import { onViewportScroll, viewport } from '@/lib/viewport';
@@ -18,12 +19,13 @@ import { onViewportScroll, viewport } from '@/lib/viewport';
  * focus. Here it comes to life. As the fonts, the page and the portrait load, a
  * nib fills the name with ink and lifts each letter it passes under, the blades
  * of the lens open and let the light in, and in front of it dots fly in from all
- * round and become his photo (BrassSculpture). Out of the lens come the tools
- * and products he works with, one after another, and float round the name. Below
- * it all runs the ruler of the page's connector: its ink is what has loaded, its
+ * round and become his photo (BrassSculpture). Behind it all the ring on the
+ * lens's barrel turns from one opening to the next. Out of the lens come the
+ * tools and products he works with, one after another, and float round the name.
+ * Below runs the ruler of the page's connector: its ink is what has loaded, its
  * three diamonds turn as fonts, page and portrait come in, and the site's
- * assistant hops along it. The whole picture has depth and gives way to the
- * pointer (lib/loaderMotion.ts, framer-motion).
+ * assistant hops along it and says what is going on. The whole picture has depth
+ * and gives way to the pointer (lib/loaderMotion.ts, framer-motion).
  *
  * It never stands still. It is there before the page is (App.tsx), and all that
  * moves on it is handed over whole: ink, lens, number and tiles to the
@@ -59,16 +61,16 @@ type Place = [x: number, y: number];
  */
 const TILES: [TileId, wide: Place, tall: Place, size: number][] = [
   ['react', [-0.85, -0.87], [-2.16, 0.37], 1.12],
-  ['native', [2.42, 0.93], [0.85, 5.6], 0.94],
+  ['native', [2.42, 0.84], [0.85, 3.9], 0.94],
   ['mongodb', [-2.45, -0.92], [2.16, 0.23], 1],
-  ['crm', [-0.72, 0.8], [0, 3.7], 1.12],
+  ['crm', [-0.72, 0.76], [0, 2.7], 1.12],
   ['node', [2.66, -0.8], [2.16, 0.5], 1.06],
-  ['emr', [-2.22, 0.82], [-1.65, 3.6], 1.12],
+  ['emr', [-2.22, 0.76], [-1.65, 2.7], 1.12],
   ['express', [-1.66, -1.08], [-2.16, 0.1], 0.94],
   ['flutter', [1.84, 0.74], [2.16, 0.78], 1.06],
   ['angular', [1.96, -0.98], [-2.16, 0.64], 1],
-  ['hrms', [-1.46, 0.97], [-0.85, 5.6], 1],
-  ['aws', [2.92, 0.6], [1.65, 3.6], 0.94],
+  ['hrms', [-1.46, 0.86], [-0.85, 3.9], 1],
+  ['aws', [2.92, 0.6], [1.65, 2.7], 0.94],
 ];
 /** Tiles larger than this float in front, the others further back. */
 const NEAR = 1.03;
@@ -77,24 +79,56 @@ const FIRST_OUT_MS = 150;
 const APART_MS = 140;
 
 const LOADS = [
-  { key: 'fonts', label: 'Fonts', busy: 'Loading fonts' },
-  { key: 'page', label: 'Interface', busy: 'Laying out the page' },
-  { key: 'scene', label: 'Portrait', busy: 'Drawing the portrait' },
+  { key: 'fonts', label: 'Fonts' },
+  { key: 'page', label: 'Interface' },
+  { key: 'scene', label: 'Portrait' },
 ] as const;
 type Loads = Record<(typeof LOADS)[number]['key'], boolean>;
 
-const statusOf = (loads: Loads) => LOADS.find(({ key }) => !loads[key])?.busy ?? 'Ready';
+/**
+ * Good morning, or welcome back to whoever has been here before. Once for each
+ * load of the page, as it also takes note of the visit.
+ */
+const HELLO = (() => {
+  try {
+    if (localStorage.getItem('portfolio-seen')) return 'Welcome back!';
+    localStorage.setItem('portfolio-seen', '1');
+  } catch { /* private mode */ }
+  const hour = new Date().getHours();
+  return `Good ${hour >= 4 && hour < 12 ? 'morning' : hour >= 12 && hour < 17 ? 'afternoon' : 'evening'}, I'm ${ASSISTANT}!`;
+})();
+/**
+ * What the bear says on its way: who it is, what is still to come, and the last
+ * word before the shutter clicks. Each with how far along the bubble its tail
+ * is, in %, so that it stays on a small screen wherever the bear is by then.
+ */
+const LINES = {
+  hello: [HELLO, 24],
+  fonts: ['Loading the fonts', 64],
+  page: ['Laying out the page', 64],
+  scene: ['Drawing the portrait', 64],
+  cheese: ['Say cheese!', 80],
+} as const;
+type Line = keyof typeof LINES;
+/** Nobody can read faster than this. The first line has longer. */
+const HELLO_MS = 950;
+const SAY_MS = 350;
 // The ink while something is still to come: quick at first, then ever slower, and
 // on its way for longer than a slow computer needs. So it never stands still.
 const WAIT_FOR = 0.86;
 const WAIT_MS = 16000;
 const WAIT: Curve = [0.03, 0.45, 0.2, 1];
-/** While it waits, the ring and the number on the lens follow only this often: whatever this thread draws, the page has to wait for. */
+/** While it waits, the ring of the gauge follows only this often: whatever this thread draws, the page has to wait for. */
 const LOOK_MS = 120;
-// And home, once everything is in: evenly, so that it does not seem to wait
-// just before the end.
-const FILL_MS = 700;
-const FILL: Curve = [0.35, 0.25, 0.7, 0.9];
+// And home, once everything is in. It sets out as fast as it is going at that
+// moment (`flow`) and gathers speed: all at once would be a jerk, in the ring
+// above all. It does not slow down much, so that it does not seem to wait just
+// before the end.
+const FILL_MS = 800;
+const FILL: Curve = [0.4, 0.4, 0.72, 0.86];
+
+/** As it stands on a print: day, month, year. */
+const TODAY = new Date().toLocaleDateString('en-GB', { day: '2-digit', month: '2-digit', year: '2-digit' }).replace('/', ' ').replace('/', " '");
 
 /** What share of the ink the first word takes: it is that much of the name. */
 const FIRST_WORD = 0.665;
@@ -112,8 +146,8 @@ const openAt = (load: number) => 0.1 + 0.9 * load;
 /** All the numbers it counts, one below the other, and how tall a line of them is (.splash__pct). */
 const NUMBERS = Array.from({ length: 101 }, (_, n) => String(n).padStart(2, '0')).join('\n');
 const NUMBER_EM = 1.2;
-/** What a photographer would call the opening. */
-const STOPS = ['f/22', 'f/16', 'f/11', 'f/8', 'f/5.6', 'f/4', 'f/2.8', 'f/2', 'f/1.4'];
+/** How far the ring on the barrel turns, in degrees: from the first of its nine openings to the last (index.html). */
+const BARREL_TURN = -160;
 /** Steps of one run of the ink: enough for the second word to start where the first ends. The letters need more, as each is up for a moment only. */
 const STEPS = 24;
 const LETTER_STEPS = 72;
@@ -138,7 +172,19 @@ export const SplashScreen: React.FC<{ onFinish: () => void }> = ({ onFinish }) =
   finish.current = onFinish;
   const [loads, setLoads] = useState<Loads>({ fonts: false, page: false, scene: false });
   const [ready, setReady] = useState(false);
+  const [stamp, setStamp] = useState<React.CSSProperties>();
   const [leaving, setLeaving] = useState(false);
+  const [line, setLine] = useState<Line | null>('hello');
+  const said = useRef(performance.now() + HELLO_MS - SAY_MS);
+  const next = ready ? null : LOADS.find(({ key }) => !loads[key])?.key ?? 'cheese';
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      said.current = performance.now();
+      setLine(next);
+    }, next ? said.current + SAY_MS - performance.now() : 0);
+    return () => window.clearTimeout(timer);
+  }, [next]);
   const [stage] = useState(() => document.getElementById('boot'));
 
   useEffect(() => {
@@ -186,7 +232,7 @@ export const SplashScreen: React.FC<{ onFinish: () => void }> = ({ onFinish }) =
     const offScene = appSignals.on('scene-settled', () => done('scene'));
 
     // The ink. Every part of it runs in an animation of the same length and
-    // easing, and the first of them is the clock that all else is read from.
+    // easing, from the same moment on.
     const lens = [
       ...[...boot.querySelectorAll<HTMLElement>('.boot__iris i')].map((el, i) => ({ el, at: (load: number): Keyframe => bladeAt(i, openAt(load)) })),
       { el: boot.querySelector<HTMLElement>('.boot__sun'), at: (load: number): Keyframe => ({ transform: `scale(${openAt(load)})` }) },
@@ -205,25 +251,51 @@ export const SplashScreen: React.FC<{ onFinish: () => void }> = ({ onFinish }) =
     const parts: { el: Element | null; at: (load: number) => Keyframe; steps?: number }[] = [
       ...words,
       ...lens,
+      ...(reduce ? [] : [{ el: boot.querySelector('.boot__scale'), at: (load: number): Keyframe => ({ transform: `rotate(${load * BARREL_TURN}deg)` }) }]),
       ...ruler,
       ...(reduce ? [] : letters.map(({ el, word, at }) => ({ el, at: (load: number) => at(inWord(load, word)), steps: LETTER_STEPS }))),
     ];
     let ink: Animation[] = [];
     let from = 0;
     let to = 0;
-    const inked = () => from + (to - from) * (ink[0]?.effect?.getComputedTiming().progress ?? 1);
-    const flow = (goal: number, duration: number, curve: Curve) => {
+    let since = 0;
+    let lasts = 1;
+    let bend = WAIT;
+    /**
+     * How much is inked at a moment. It is worked out for this very moment, and
+     * the next run starts at it too (startTime). An animation asked for it tells
+     * how it stood when the frame began: with the thread busy that is long ago,
+     * and everything would step back by as much.
+     */
+    const inked = (now = performance.now()) => {
+      const share = (now - since) / lasts;
+      return from + (to - from) * (share >= 1 ? 1 : onCurve(bend, Math.max(0, share)));
+    };
+    const flow = (goal: number, duration: number, [x1, y1, x2, y2]: Curve) => {
+      const now = performance.now();
+      const start = inked(now);
+      // As steep as it is now, if that is less than the curve would have it.
+      const pace = to ? ((start - inked(now - 16)) / 16) * (duration / (goal - start)) : Infinity;
+      const curve: Curve = [x1, Math.min(y1, x1 * pace), x2, y2];
       const easing = `cubic-bezier(${curve})`;
-      from = inked();
+      const timing: KeyframeAnimationOptions = { duration, easing, fill: 'both' };
+      from = start;
       to = goal;
+      since = now;
+      lasts = duration;
+      bend = curve;
       const before = ink;
       ink = parts.flatMap(({ el, at, steps = STEPS }) => {
         const run = Array.from({ length: steps + 1 }, (_, i) => at(from + ((to - from) * i) / steps));
-        return el ? [el.animate(run, { duration, easing, fill: 'forwards' })] : [];
+        return el ? [el.animate(run, timing)] : [];
       });
       const [first, last] = [from, to].map((load) => Math.round(load * 100));
-      const count = Array.from({ length: Math.max(2, last - first + 1) }, (_, i) => ({ transform: `translateY(${-Math.min(last, first + i) * NUMBER_EM}em)`, easing: 'step-end' }));
-      if (numbers.current) ink.push(numbers.current.animate(count, { duration, easing, fill: 'forwards' }));
+      // The last number twice, or it may stay one short: it ends a hair before its end.
+      const count = Array.from({ length: last - first + 2 }, (_, i) => ({ transform: `translateY(${-Math.min(last, first + i) * NUMBER_EM}em)`, easing: 'step-end' }));
+      if (numbers.current) ink.push(numbers.current.animate(count, timing));
+      if (before.length) ink.forEach((animation) => { animation.startTime = now; });
+      // The first run may start when it first can: nothing is on its way yet.
+      else ink[0]?.ready.then(({ startTime }) => { since = Number(startTime) || since; }, () => {});
       before.forEach((animation) => animation.cancel());
       appSignals.setLoad({ value: goal, ms: duration, curve });
     };
@@ -238,14 +310,13 @@ export const SplashScreen: React.FC<{ onFinish: () => void }> = ({ onFinish }) =
         if (tile) launch(tile, source, FIRST_OUT_MS + i * APART_MS);
       });
       if (bear.current && shadow.current) hop(bear.current, shadow.current);
+      drip(boot);
     }
     const depth = reduce ? undefined : startDepth();
 
-    // The gauge and the number on the lens keep step with it.
-    const stop = boot.querySelector('.boot__stop');
+    // The gauge keeps step with it.
     const show = (value: number) => {
       root.current?.setAttribute('aria-valuenow', String(Math.round(value * 100)));
-      if (stop) stop.textContent = STOPS[Math.min(STOPS.length - 1, Math.floor(value * STOPS.length))];
       ring.current?.setAttribute('stroke-dashoffset', String(DIAL_RING_C * (1 - value)));
       head.current?.setAttribute('transform', `rotate(${(value * 360).toFixed(1)} ${DIAL_CENTER} ${DIAL_CENTER})`);
       const lines = ticks.current?.children;
@@ -306,6 +377,8 @@ export const SplashScreen: React.FC<{ onFinish: () => void }> = ({ onFinish }) =
       headline = document.querySelector<HTMLElement>('[data-hero-name]');
       setReady(true);
       if (reduce) return;
+      const photo = boot.querySelector('.boot__slot')?.getBoundingClientRect();
+      if (photo) setStamp({ left: photo.right, top: photo.bottom });
       appSignals.emit('shutter');
       click(boot, letters);
       if (bear.current && shadow.current) rejoice(bear.current, shadow.current);
@@ -359,8 +432,6 @@ export const SplashScreen: React.FC<{ onFinish: () => void }> = ({ onFinish }) =
     };
   }, []);
 
-  const status = statusOf(loads);
-
   return (
     <div
       ref={root}
@@ -406,23 +477,37 @@ export const SplashScreen: React.FC<{ onFinish: () => void }> = ({ onFinish }) =
           ))}
         </ul>
         <div ref={runner} className="splash__runner">
-          <em ref={shadow} />
-          <span ref={bear}><AiFace lively={!ready} mood={ready ? 'happy' : undefined} /></span>
-        </div>
-        <p className="splash__status">
-          <AnimatePresence mode="popLayout" initial={false}>
-            <motion.span
-              key={status}
-              initial={{ opacity: 0, transform: 'translateY(90%)' }}
-              animate={{ opacity: 1, transform: 'translateY(0%)' }}
-              exit={{ opacity: 0, transform: 'translateY(-90%)' }}
-              transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
-            >
-              {status}
-            </motion.span>
+          <em ref={shadow}><i /><i /><i /><i /><i /></em>
+          <span ref={bear}><AiFace lively={!ready} mood={ready ? 'happy' : line === 'hello' || line === 'cheese' ? 'talking' : undefined} /></span>
+          <AnimatePresence mode="wait">
+            {line && (
+              <motion.p
+                key={line}
+                className="splash__says"
+                style={{ '--at': `${LINES[line][1]}%` } as React.CSSProperties}
+                initial={{ opacity: 0, transform: 'scale(0.3) rotate(-10deg)' }}
+                animate={{ opacity: 1, transform: 'scale(1) rotate(0deg)', transition: { type: 'spring', stiffness: 460, damping: 17 } }}
+                exit={{ opacity: 0, transform: 'scale(0.5) rotate(6deg)', transition: { duration: 0.12, ease: 'easeIn' } }}
+              >
+                {LINES[line][0]}
+              </motion.p>
+            )}
           </AnimatePresence>
-        </p>
+        </div>
       </div>
+
+      {/* The date in the corner of the photo, as the old cameras put it there. */}
+      {stamp && (
+        <p className="splash__stamp" style={stamp} aria-hidden="true">
+          <motion.span
+            initial={{ opacity: 0, transform: 'scale(1.7)' }}
+            animate={{ opacity: 1, transform: 'scale(1)' }}
+            transition={{ duration: 0.2, delay: 0.08, ease: 'easeOut' }}
+          >
+            {TODAY}
+          </motion.span>
+        </p>
+      )}
 
       {/* The scroll gauge, already in its corner. */}
       <div className="splash__gauge" aria-hidden="true">

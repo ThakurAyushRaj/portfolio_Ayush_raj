@@ -32,7 +32,10 @@ describe('the page', () => {
     assert.equal(face, '1');
     // And once more, watched while it loads: the ruler's ink and the number go on, and its diamonds turn.
     await page.tab('Page.reload');
+    await page.until(`document.querySelector('.splash__says')?.textContent === 'Welcome back!'`);
     await page.until(`document.querySelectorAll('.splash__loads li[data-in]').length === 3`);
+    await page.until(`document.querySelector('.splash__says')?.textContent === 'Say cheese!'`);
+    assert.ok(await page.run(`document.querySelector('.boot__scale').getAnimations().length > 0`), 'the ring on the barrel stands still');
     assert.equal(await page.run(`document.querySelectorAll('.splash__runner .ai-face').length`), 1);
     assert.ok(await page.run(`document.querySelector('.splash__runner > span').getAnimations().length > 0`), 'the bear stands still');
     await page.until(`!!document.querySelector('.ai-dock') && !document.querySelector('.splash, #boot, .splash__jumper')`);
