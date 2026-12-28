@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useReducedMotion } from 'framer-motion';
-import { ArrowUpRight, Download, Search, Sparkles } from 'lucide-react';
+import { ArrowUpRight, Download, Search } from 'lucide-react';
 import { ThemeToggle } from '@/components/ui/ThemeToggle';
 import { RollText } from '@/components/ui/RollText';
 import { SectionNav } from '@/components/ui/SectionNav';
@@ -11,6 +11,9 @@ import { SEARCH_SHORTCUT, SEARCH_SHORTCUT_ARIA } from '@/lib/shortcut';
 import { onViewportScroll, viewport } from '@/lib/viewport';
 import { BrandTile } from '@/components/ui/BrandMark';
 import { GlassButton } from '@/components/ui/GlassButton';
+import { AiTag } from '@/components/ui/AiTag';
+import { AiFace } from '@/components/ui/AiFace';
+import { ASSISTANT } from '@/data/site';
 
 // Lines that take turns under the name in the navbar brand.
 const ROLES = ['SDE · aNquest Media', 'Full-stack · MERN', 'Open to SDE roles'];
@@ -118,8 +121,8 @@ export const Navbar: React.FC<NavbarProps> = ({
         <div data-parts className="flex items-center gap-2 min-[400px]:gap-3">
           {/* The assistant, always one click away, on the same button as search.
               Phones have it in the corner and in the menu. */}
-          <GlassButton className="nav-search nav-search--ask hidden sm:inline-flex" icon={<Sparkles />} onClick={() => askAssistant()} aria-label="Ask my AI assistant" data-tip="Ask my AI assistant">
-            Ask AI
+          <GlassButton className="nav-search nav-search--ask hidden sm:inline-flex" icon={<AiFace />} onClick={() => askAssistant()} aria-label={`Ask ${ASSISTANT}, my AI assistant`} data-tip={`Ask ${ASSISTANT}, my AI assistant`}>
+            Ask {ASSISTANT}<AiTag />
           </GlassButton>
 
           {/* Search opens the command palette. Its width never changes, so the
@@ -204,13 +207,13 @@ export const Navbar: React.FC<NavbarProps> = ({
             <div className="mnav__actions">
               <GlassButton
                 size="lg"
-                icon={<Sparkles />}
+                icon={<AiFace />}
                 onClick={() => {
                   setMobileMenuOpen(false);
                   askAssistant();
                 }}
               >
-                Ask my AI assistant
+                Ask {ASSISTANT}, my AI assistant
               </GlassButton>
               <GlassButton
                 size="lg"

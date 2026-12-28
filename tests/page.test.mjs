@@ -1,0 +1,60 @@
+// The site in a real browser: opening it, the links, the width of a phone, day
+// and night.
+import assert from 'node:assert/strict';
+import { after, before, describe, it } from 'node:test';
+import { openSite } from './browser.mjs';
+
+let site;
+let open;
+before(async () => {
+  site = await openSite({});
+  ({ open } = site);
+});
+after(() => site?.close());
+
+describe('the page', () => {
+  it('opens with all 12 projects and without an error', async () => {
+    const page = await open();
+    assert.equal(await page.run(`document.querySelectorAll('[data-project]').length`), 12);
+    assert.match(await page.text('h1'), /Ayush/);
+    // Down the whole page, so that everything on it has been on screen once.
+    await page.run(`(async () => { for (let y = 0; y < document.body.scrollHeight; y += innerHeight) { scrollTo({ top: y, behavior: 'instant' }); await new Promise((r) => setTimeout(r, 60)); } })()`);
+    assert.deepEqual(page.errors, []);
+    await page.close();
+  });
+
+  it('links only to places that exist, and opens other sites safely', async () => {
+    const page = await open();
+    const links = await page.run(`[...document.querySelectorAll('a[href]')].map((a) => ({ href: a.getAttribute('href'), target: a.target, rel: a.rel, there: !a.getAttribute('href').startsWith('#') || !!document.querySelector(a.getAttribute('href')) }))`);
+    assert.ok(links.length > 30, `only ${links.length} links`);
+    for (const { href, target, rel, there } of links) {
+      assert.ok(there, `${href} leads nowhere on the page`);
+      assert.match(href, /^(#.|\/|https:\/\/|mailto:.+@|tel:\+)/, `an odd link: ${href}`);
+      if (target === '_blank') assert.match(rel, /noopener|noreferrer/, href);
+      if (href.startsWith('/')) assert.equal((await fetch(site.url + href)).status, 200, href);
+    }
+    await page.close();
+  });
+
+  for (const width of [320, 390, 768]) {
+    it(`fits a screen ${width} wide`, async () => {
+      const page = await open('/', { width, height: 800, mobile: true });
+      assert.equal(await page.run(`document.documentElement.scrollWidth`), width);
+      await page.press('header', 'Open navigation menu');
+      await page.until(`document.querySelectorAll('.mnav__list :is(a, button)').length >= 6`);
+      assert.deepEqual(page.errors, []);
+      await page.close();
+    });
+  }
+
+  it('changes between day and night, and remembers it', async () => {
+    const page = await open();
+    const dark = `document.documentElement.classList.contains('dark')`;
+    assert.equal(await page.run(dark), false);
+    await page.run(`document.querySelector('header [role="switch"], header [aria-label*="theme" i], header [aria-label*="dark" i]').click()`);
+    await page.until(dark);
+    await page.tab('Page.reload');
+    await page.until(`!!document.querySelector('.ai-dock') && !document.querySelector('.splash, #boot') && ${dark}`);
+    await page.close();
+  });
+});

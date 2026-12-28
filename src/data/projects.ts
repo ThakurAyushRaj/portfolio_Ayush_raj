@@ -34,7 +34,7 @@ export interface ProjectCaseStudy {
   /** In the dialog: badges at the top, and each explained further down. */
   areas: ProjectArea[];
   metrics: { label: string; value: string }[];
-  /** 3 or 4 steps; the scene for this id must know as many. */
+  /** One step for each of its features; the scene for this id must know as many. */
   flow: FlowStep[];
   /** Which part of it is my work, in a few words (never a percentage), and then what exactly. */
   share: string;
@@ -125,8 +125,13 @@ export const PROJECTS: ProjectCaseStudy[] = [
     flow: [
       { title: 'A patient books', detail: 'On the doctor\'s public page. WhatsApp sends the time and the link.' },
       { title: 'Medicines are suggested', detail: 'From the spot\'s own stock with the batch, or else from the global list.' },
-      { title: 'The bill moves the stock', detail: 'What is billed comes off that spot\'s inventory, and a return goes back on.' },
-      { title: 'WhatsApp tells the patient', detail: 'Appointments, prescriptions and the days a doctor is on leave.' }
+      { title: 'Doctors run their own spots', detail: 'Own places, own schedule. On leave, all their patients get the dates.' },
+      { title: 'All staff in one place', detail: 'Doctors, compounders, pharmacists and pathology, by department.' },
+      { title: 'The stock counts along', detail: 'A bill takes medicines off it, a return puts them back. It warns when low.' },
+      { title: 'Bills are made', detail: 'For a prescription and its medicines, or directly without one.' },
+      { title: 'The admin controls WhatsApp', detail: 'Which message goes out, when, to whom and with which template.' },
+      { title: 'The super admin is above all', detail: 'Users, permissions, plans and the global medicine list.' },
+      { title: 'Support and sessions', detail: 'Users raise a ticket. Admins manage the sessions, and every user has a timeline.' }
     ],
     share: 'Patients, stock and billing',
     contribution: 'Built its modules: patients and prescriptions, inventory, billing, staff, the super admin, the login OTP and the messages on WhatsApp.',
@@ -205,10 +210,15 @@ export const PROJECTS: ProjectCaseStudy[] = [
       }
     ],
     flow: [
+      { title: 'Everyone has a dashboard', detail: 'It shows what their permissions allow. Inactive employees can be activated again.' },
       { title: 'Attendance comes in', detail: 'From the biometric device. Late, on time and total hours follow from the shift.' },
-      { title: 'Leave is approved', detail: 'It goes into the attendance by itself.' },
+      { title: 'Leave is approved', detail: 'It goes into the attendance by itself, and every employee has a leave balance.' },
+      { title: 'Departments and documents', detail: 'Every department has its employees, and each of them their documents.' },
+      { title: 'Candidates arrive', detail: 'From the career page through generated APIs, for one HR or in round robin.' },
       { title: 'Interviews, round by round', detail: 'The review and the marks of every round are saved.' },
-      { title: 'Hired, then onboarded', detail: 'Known details fill in by themselves, and a checklist covers the rest.' }
+      { title: 'Hired, then onboarded', detail: 'Known details fill in by themselves, and a checklist covers the rest.' },
+      { title: 'An appraisal is suggested', detail: 'From performance and attendance. It can be changed, then applies by itself.' },
+      { title: 'Notices and feedback', detail: 'Notices have a priority, birthdays have photos. Feedback can be anonymous.' }
     ],
     share: 'Interface, API and database',
     contribution: 'Built the complete product independently: attendance, leave, recruitment, onboarding, appraisals and the dashboard over all of it.',
@@ -266,7 +276,9 @@ export const PROJECTS: ProjectCaseStudy[] = [
     ],
     flow: [
       { title: 'A lead is saved and assigned', detail: 'Its data goes into the CRM, and the lead to a user.' },
-      { title: 'It is called', detail: 'By the AI agent on its own, or by an agent from the browser.' },
+      { title: 'Permissions for each user', detail: 'They decide which features a user gets.' },
+      { title: 'The AI agent calls', detail: 'It asks for the details, writes the description and changes the status.' },
+      { title: 'An agent calls too', detail: 'From the browser, or over a bridge that rings the agent first, then the lead.' },
       { title: 'Follow up on WhatsApp', detail: 'Follow-up messages go out from the CRM.' },
       { title: 'Notes and status saved', detail: 'REST APIs write them to Supabase (PostgreSQL).' }
     ],
@@ -328,7 +340,9 @@ export const PROJECTS: ProjectCaseStudy[] = [
     flow: [
       { title: 'Meta approves the template', detail: 'Each message starts as a template that Meta has to approve.' },
       { title: 'An OTP is sent', detail: 'At login, for a new password, and before a review.' },
-      { title: 'Patient and doctor are told', detail: 'A new booking goes to both. Changes, prescriptions and leave are sent as well.' },
+      { title: 'Patient and doctor are told', detail: 'A new booking goes to both of them, a change to the patient.' },
+      { title: 'Prescriptions and leave', detail: 'A prescription comes with its link, a doctor\'s leave with its dates.' },
+      { title: 'The admin decides', detail: 'What goes out, when and to whom. Templates and credits need the super admin\'s approval.' },
       { title: 'Lead follow-up', detail: 'The CRM follows up with its leads the same way.' }
     ],
     share: 'Start to finish',
@@ -343,10 +357,10 @@ export const PROJECTS: ProjectCaseStudy[] = [
     subtitle: 'Calls New Leads, Takes Notes and Follows Up',
     company: 'aNquest Media',
     isProduction: true,
-    description: 'Runs live in the CRM. When a new lead comes in, the agent calls it by itself, talks in real time and asks for the details. From the answers it writes the lead\'s description, changes the status, and takes the follow-up as well. Its prompts, temperature and delay are tuned so that it answers quickly and keeps to the facts.',
-    problem: 'A voice AI call only feels natural when the replies come quickly, and it only helps when they are true. Every turn passes through speech-to-text, the language model and text-to-speech: each hand-off adds delay the caller can hear, and a model left to itself makes things up.',
-    solution: 'An agent in Node.js and TypeScript, with Plivo for the phone calls. OpenAI, Claude, Sarvam AI and LiveKit were all integrated and compared, and the best carried forward: OpenAI as the brain, Sarvam AI for speech-to-text and text-to-speech, LiveKit for the audio in real time. In the CRM the agent works through tool calls, with permissions for what it may do.',
-    tags: ['Node.js', 'TypeScript', 'OpenAI', 'Sarvam AI STT', 'Sarvam AI TTS', 'LiveKit', 'Plivo'],
+    description: 'Live in the CRM, where it calls new leads automatically, talks to them and follows up. With tools of its own it writes and saves notes, updates the lead\'s status and makes the follow-up calls. Prompts, temperature and response delay are tuned to reduce hallucinations and keep the conversation natural.',
+    problem: 'An AI call only helps when it sounds natural and keeps to the facts. Every answer passes through speech-to-text, the language model and text-to-speech: each step adds a delay the caller can hear, and a model left to itself makes things up.',
+    solution: 'OpenAI, Claude, Sarvam AI, LiveKit and Plivo were integrated and compared, and the best-performing setup went ahead: Node.js and TypeScript, OpenAI as the brain, Sarvam AI for speech-to-text and text-to-speech, LiveKit for the live audio and Plivo for the phone line.',
+    tags: ['Node.js', 'TypeScript', 'OpenAI API', 'Claude API', 'Sarvam AI STT', 'Sarvam AI TTS', 'LiveKit', 'Plivo'],
     metrics: [
       { label: 'Brain', value: 'OpenAI' },
       { label: 'Speech', value: 'Sarvam AI' },
@@ -354,33 +368,32 @@ export const PROJECTS: ProjectCaseStudy[] = [
       { label: 'Phone line', value: 'Plivo' }
     ],
     features: [
-      'Calls every new lead automatically, and follows up',
-      'Asks for the details and writes the lead\'s description',
+      'Calls new leads automatically, talks to them and follows up',
+      'Writes and saves notes, and updates the lead\'s status',
       'Works in the CRM through its own tools and permissions',
-      'Prompts and temperature tuned against hallucination',
-      'Delay brought down, so that the talk feels natural',
-      'OpenAI, Claude, Sarvam AI and LiveKit compared, the best carried forward'
+      'Prompts and temperature tuned to reduce hallucinations',
+      'Response delay tuned, so that the conversation stays natural',
+      'OpenAI, Claude, Sarvam AI, LiveKit and Plivo compared, the best setup carried forward'
     ],
     areas: [
       {
         name: 'Calls to leads', icon: 'calls',
-        what: 'When a new lead comes in, the agent calls by itself, asks for the details and understands the answers.',
-        points: ['Follows up by itself']
+        what: 'When a new lead comes in, the agent calls automatically, talks to them and asks for the details.',
+        points: ['Makes the follow-up calls too']
       },
       {
         name: 'Prompts & tuning', icon: 'prompts',
-        what: 'The prompts tell the agent how to talk to a lead. Tuning brought down hallucination, where an AI makes things up, and the delay before each answer.',
-        points: ['Temperature set to suit these calls']
+        what: 'The prompts tell the agent how to talk to a lead. Temperature and response delay are tuned to reduce hallucinations, where an AI makes things up, and to keep the conversation natural.'
       },
       {
         name: 'Models compared', icon: 'models',
-        what: 'The APIs of OpenAI, Claude, Sarvam AI and LiveKit were all integrated and tried out, and the best carried forward.',
-        points: ['OpenAI for the replies', 'Sarvam AI for speech, LiveKit for audio']
+        what: 'OpenAI, Claude, Sarvam AI, LiveKit and Plivo were all integrated and compared, and the best-performing setup carried forward.',
+        points: ['OpenAI for the replies', 'Sarvam AI for speech-to-text and text-to-speech']
       },
       {
         name: 'Tools', icon: 'tools',
         what: 'Tool calls let the agent act in the CRM while it talks, instead of only talking.',
-        points: ['Writes the lead\'s description and notes', 'Changes the lead\'s status', 'Makes the follow-up call']
+        points: ['Writes and saves notes on the lead', 'Updates the lead\'s status', 'Makes the follow-up call']
       },
       {
         name: 'Permissions', icon: 'permissions',
@@ -394,11 +407,13 @@ export const PROJECTS: ProjectCaseStudy[] = [
     flow: [
       { title: 'A new lead gets a call', detail: 'The agent dials it automatically from the CRM, on Plivo.' },
       { title: 'It asks, the lead answers', detail: 'Sarvam AI hears and speaks, OpenAI thinks, LiveKit carries the audio.' },
-      { title: 'Tools do the work', detail: 'With its permissions, it writes the lead\'s description and changes the status.' },
+      { title: 'Tuned to talk naturally', detail: 'Prompts, temperature and response delay, tuned against made-up answers.' },
+      { title: 'Models compared', detail: 'OpenAI, Claude, Sarvam AI, LiveKit and Plivo compared, the best setup kept.' },
+      { title: 'Tools do the work', detail: 'With its permissions, it writes and saves notes and updates the status.' },
       { title: 'It follows up', detail: 'The agent makes the follow-up call as well.' }
     ],
     share: 'The agent and its tools',
-    contribution: 'Wrote the prompts, integrated and compared the APIs, brought hallucination and delay down, and built the tools and permissions that connect the agent to the CRM.',
+    contribution: 'Integrated and compared the AI and voice services, wrote the prompts, tuned temperature and response delay, and built the tools and permissions the agent uses for notes, lead status and follow-up calls.',
     category: 'aNquest Media'
   },
   {
@@ -446,7 +461,9 @@ export const PROJECTS: ProjectCaseStudy[] = [
       { title: 'Entry', detail: 'The bot reads the command and replies in the channel.' },
       { title: 'Break', detail: 'A break is logged with a command too.' },
       { title: 'Exit', detail: 'The exit command closes the day.' },
-      { title: 'Summary and monthly sheet', detail: 'A day-end summary in Slack, and a month-wise record in Google Sheets.' }
+      { title: 'Working hours', detail: 'Worked out from entry, exit and breaks.' },
+      { title: 'Day-end summary', detail: 'The bot posts it in Slack by itself.' },
+      { title: 'Month-wise sheets', detail: 'Every employee\'s record in Google Sheets, month by month.' }
     ],
     share: 'The whole bot',
     contribution: 'Built the bot, its commands and replies, the day-end summary, and the Google Sheets that hold each employee\'s month.',
@@ -498,7 +515,8 @@ export const PROJECTS: ProjectCaseStudy[] = [
     flow: [
       { title: 'Direct, from the browser', detail: 'One click in the CRM calls the lead over WebRTC.' },
       { title: 'The agent\'s phone rings', detail: 'In a bridge call, Vobiz calls the agent first.' },
-      { title: 'Then the lead\'s number', detail: 'Vobiz joins both, and neither sees the real phone number.' },
+      { title: 'Then the lead\'s number', detail: 'Vobiz calls the lead next and joins the two.' },
+      { title: 'Both numbers stay hidden', detail: 'Neither side sees the other\'s real phone number.' },
       { title: 'The call is logged', detail: 'Status webhooks come in and a Call Detail Record is saved.' }
     ],
     share: 'Both kinds of call',
@@ -602,8 +620,11 @@ export const PROJECTS: ProjectCaseStudy[] = [
     ],
     flow: [
       { title: 'The cover moves', detail: 'Pictures trail behind the pointer, with GSAP.' },
+      { title: 'The menu is a bubble', detail: 'It opens in bubbles, with GSAP as well.' },
       { title: 'Find a CRM', detail: 'Search the 20 CRMs, or filter them by category.' },
-      { title: 'Read its page', detail: 'Features, pros and cons, pricing and use cases.' }
+      { title: 'Read its page', detail: 'Features, pros and cons, pricing and use cases.' },
+      { title: 'Articles and guides', detail: 'On what a CRM is and what it brings, beside a line that draws itself.' },
+      { title: 'Buttons with eyes', detail: 'Their eyes follow the pointer.' }
     ],
     share: 'The whole frontend',
     contribution: 'Designed and built the complete frontend with React, TypeScript and Tailwind CSS.',
@@ -658,8 +679,10 @@ export const PROJECTS: ProjectCaseStudy[] = [
     flow: [
       { title: 'Sign in with Google', detail: 'A push notification says welcome, sent through Firebase Cloud Messaging.' },
       { title: 'Check in', detail: 'The time is saved in Supabase and the timer starts.' },
-      { title: 'Check out', detail: 'The hours of the day go into the history.' },
-      { title: 'See the month', detail: 'Days present, total hours and the salary earned so far.' }
+      { title: 'Check out', detail: 'Once a day. The timer stops, and the hours of the day are saved.' },
+      { title: 'Look at the history', detail: 'The month, with the hours of every day.' },
+      { title: 'See the month in numbers', detail: 'Days present, total hours and the salary earned so far.' },
+      { title: 'Profile and themes', detail: 'A photo of your own, and a light and a dark theme.' }
     ],
     share: 'App, backend and push',
     contribution: 'Built the app, its data in Supabase, and the Express backend that sends the push notifications.',
@@ -718,10 +741,12 @@ export const PROJECTS: ProjectCaseStudy[] = [
       }
     ],
     flow: [
+      { title: 'Dashboard', detail: 'Revenue, orders, active staff and low-stock alerts on one page.' },
       { title: 'Employees', detail: 'Add people, search them, and switch their status on or off.' },
       { title: 'Inventory', detail: 'Stock and reorder level of every SKU, with low-stock alerts.' },
       { title: 'Orders', detail: 'Each one goes from Pending to Paid to Shipped.' },
-      { title: 'Reports', detail: 'Revenue by month, exported as CSV.' }
+      { title: 'Reports', detail: 'Revenue by month, exported as CSV.' },
+      { title: 'Themes', detail: 'The whole workspace comes in 12 colour themes.' }
     ],
     share: 'Landing page to dashboard',
     contribution: 'Built the whole app: the landing page, the dashboard and its modules, and the typed data behind them.',
@@ -769,8 +794,10 @@ export const PROJECTS: ProjectCaseStudy[] = [
     flow: [
       { title: 'It began as a website', detail: 'The property listings lived only on the web.' },
       { title: 'Same REST APIs', detail: 'The app reuses the backend, so there is no second one to build.' },
-      { title: 'Listings in a native app', detail: 'Separate pages for individual and business users.' },
-      { title: 'Search filters', detail: 'Filters, a home page and user profiles.' }
+      { title: 'A home page', detail: 'The native app opens with one of its own.' },
+      { title: 'Listings for both', detail: 'Separate pages for individual and business users.' },
+      { title: 'Search filters', detail: 'They narrow the listings down.' },
+      { title: 'User profiles', detail: 'Every user has a profile in the app.' }
     ],
     share: 'From website to app',
     contribution: 'Turned the existing website into a mobile app on the same backend, and built the home, listing, search and profile screens.',

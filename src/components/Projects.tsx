@@ -4,7 +4,7 @@ import { createPortal, flushSync } from 'react-dom';
 import { motion, AnimatePresence, useAnimationControls, useDragControls, useInView, useReducedMotion, type Variants, type PanInfo } from 'framer-motion';
 import { EASE_OUT } from '@/lib/motionVariants';
 import { berthOf, useCardFlight, type Berth } from '@/lib/cardFlight';
-import { Github, Link2, Lock, Check, ArrowUpRight, ArrowLeft, ArrowRight, AlertTriangle, ShieldCheck, Copy, Layers, Maximize2, BookOpen, ExternalLink, Smartphone, LayoutGrid, Building2, Bot, Code2, Sparkles, Workflow } from 'lucide-react';
+import { Github, Link2, Lock, Check, ArrowUpRight, ArrowLeft, ArrowRight, Copy, Maximize2, BookOpen, ExternalLink, Smartphone, LayoutGrid, Building2, Bot, Code2 } from 'lucide-react';
 import { GlassIcons, GlassIconsItem } from '@/components/ui/glass-icons';
 import { CreepyButton } from '@/components/ui/CreepyButton';
 import { GlassButton } from '@/components/ui/GlassButton';
@@ -14,13 +14,14 @@ import { Nib } from '@/components/ui/Nib';
 import { ReadLine } from '@/components/ui/ReadLine';
 import { CardScene, HowItWorks } from '@/components/ui/ProjectScene';
 import { AreaBadges, ProjectAreas } from '@/components/ui/ProjectAreas';
+import { AiFace } from '@/components/ui/AiFace';
 import { askAssistant } from '@/lib/assistant';
 import { appSignals } from '@/lib/appSignals';
 import { addressedProject, onShowProject } from '@/lib/projectLink';
 import { glideBox, holdPage, smoothScrollTo } from '@/lib/smoothScroll';
 import { noteMotion } from '@/lib/viewport';
 import { PROJECTS, type ProjectCaseStudy, type ProjectCategory } from '@/data/projects';
-import { SITE_TITLE, SITE_URL, projectPath, projectTitle } from '@/data/site';
+import { ASSISTANT, SITE_TITLE, SITE_URL, projectPath, projectTitle } from '@/data/site';
 
 /** Opens the assistant with this project's question already asked. */
 const askAbout = (project: ProjectCaseStudy) => askAssistant({ question: `Explain the ${project.title} project: what is in it, and what did Ayush do?` });
@@ -46,7 +47,7 @@ interface ProjectCardProps {
 // Project card: a SpotlightCard (pointer light + edge ring, framer-motion
 // lift/tilt). On top the project acts out how it works (ProjectScene); below
 // it are the meta line, serif title, what it does, tag chips and the actions,
-// with "Ask AI" first: it opens the assistant on this project.
+// with "Ask Chiku" first: it opens the assistant on this project.
 // -------------------------------------------------------------
 const ProjectCard: React.FC<ProjectCardProps> = React.memo(({ project, wide, flip, offbeat, onOpenModal }) => {
   const meta = project.company && project.company !== project.category
@@ -129,7 +130,7 @@ const ProjectCard: React.FC<ProjectCardProps> = React.memo(({ project, wide, fli
 
           <div className="pc-foot mt-auto">
           <div className="pc-actions flex items-center gap-2">
-            <GlassButton icon={<Sparkles />} onClick={() => askAbout(project)} aria-label={`Ask AI about ${project.title}`}>Ask AI</GlassButton>
+            <GlassButton icon={<AiFace />} onClick={() => askAbout(project)} aria-label={`Ask ${ASSISTANT}, the AI assistant, about ${project.title}`}>Ask {ASSISTANT}</GlassButton>
             <GlassButton icon={<Maximize2 />} onClick={(e) => onOpenModal(project, e.currentTarget)} aria-label={`More info about ${project.title}`}>More info</GlassButton>
             {project.liveUrl && (
               <GlassButton icon={<ExternalLink />} does="out" href={project.liveUrl} target="_blank" rel="noreferrer" aria-label={`Live demo of ${project.title}`} data-tip="Live demo" />
@@ -371,15 +372,15 @@ const ProjectDialog: React.FC<ProjectDialogProps> = ({ project, list, berth, onM
               <div className="pm-bar__does">
                 <GlassButton
                   size="sm"
-                  icon={<Sparkles />}
+                  icon={<AiFace />}
                   onClick={() => {
                     onClose();
                     askAbout(project);
                   }}
                   className="pm-bar__ask"
-                  aria-label={`Ask AI about ${project.title}`}
+                  aria-label={`Ask ${ASSISTANT}, the AI assistant, about ${project.title}`}
                 >
-                  Ask AI
+                  Ask {ASSISTANT}
                 </GlassButton>
                 {project.liveUrl && (
                   <GlassButton size="sm" icon={<ExternalLink />} does="out" href={project.liveUrl} target="_blank" rel="noreferrer" aria-label="Live demo">Live demo</GlassButton>
@@ -410,59 +411,54 @@ const ProjectDialog: React.FC<ProjectDialogProps> = ({ project, list, berth, onM
               className="pm-body"
               onScroll={noteMotion}
             >
-              {/* First of all: what it is, how much of it is my work, what is in it, and the scene. */}
-              <div className="pm-lead">
-                <div>
-                  <motion.header variants={item} className="pm-id">
-                    <div>
-                      <p className="pm-label">
-                        {project.category}
-                        {project.isProduction && <span className="pm-id__live"><span className="pc-live" aria-hidden="true" />Production</span>}
-                        <PrivateCode project={project} />
-                      </p>
-                      <h3 id={`pm-title-${project.id}`} className="pm-id__title font-display">{project.title}</h3>
-                    </div>
-                    <span className="spot-numeral" aria-hidden="true">{project.indexNum}</span>
-                    <p className="pm-id__sub">{project.subtitle}</p>
-                  </motion.header>
-                  <motion.section variants={item} className="pm-mine">
-                    <h4><span className="pm-label pm-label--red">My part</span> <b>{project.share}</b></h4>
-                    <p>{project.contribution}</p>
-                    <AreaBadges project={project.id} areas={project.areas} />
-                  </motion.section>
-                </div>
-                <motion.section variants={item}>
-                  <h4 className="pm-label"><Workflow aria-hidden="true" />How it works</h4>
-                  <HowItWorks id={project.id} flow={project.flow} />
+              {/* One thing after the other, and each only once: what it is and my part in it,
+                  what is in it, how it works, why and how it was made, every part of it,
+                  and what it is built with. */}
+              <div className="pm-head">
+                <motion.header variants={item} className="pm-id">
+                  <p className="pm-label">
+                    {project.category}
+                    {project.isProduction && <span className="pm-id__live"><span className="pc-live" aria-hidden="true" />Production</span>}
+                    <PrivateCode project={project} />
+                  </p>
+                  <h3 id={`pm-title-${project.id}`} className="pm-id__title font-display">{project.title}</h3>
+                  <p className="pm-id__sub">{project.subtitle}</p>
+                  <span className="spot-numeral" aria-hidden="true">{project.indexNum}</span>
+                </motion.header>
+                <motion.section variants={item} className="pm-mine">
+                  <h4><span className="pm-label pm-label--red">My part</span> <b>{project.share}</b></h4>
+                  <p>{project.contribution}</p>
                 </motion.section>
+                <motion.div variants={item} className="pm-badges"><AreaBadges project={project.id} areas={project.areas} /></motion.div>
               </div>
 
-              <motion.dl variants={item} className="pm-facts" data-mark>
-                {project.metrics.map(({ label, value }) => <div key={label}><dt className="pm-label">{label}</dt><dd>{value}</dd></div>)}
-              </motion.dl>
+              <motion.section variants={item}><HowItWorks id={project.id} flow={project.flow} /></motion.section>
 
               <motion.div variants={item} className="pm-story" data-mark>
                 <section>
-                  <h4 className="pm-label"><Layers aria-hidden="true" />Overview</h4>
+                  <h4>What it is</h4>
                   <p>{project.description}</p>
                 </section>
                 <section>
-                  <h4 className="pm-label pm-label--red"><AlertTriangle aria-hidden="true" />The problem</h4>
+                  <h4>The problem</h4>
                   <p>{project.problem}</p>
                 </section>
                 <section>
-                  <h4 className="pm-label"><ShieldCheck aria-hidden="true" />How it is built</h4>
+                  <h4>How it is built</h4>
                   <p>{project.solution}</p>
                 </section>
               </motion.div>
 
               <motion.section variants={item} data-mark>
-                <h4 className="pm-label"><LayoutGrid aria-hidden="true" />Part by part</h4>
+                <h4 className="pm-chapter">Part by part</h4>
                 <ProjectAreas project={project.id} areas={project.areas} />
               </motion.section>
 
               <motion.section variants={item} className="pm-tech" data-mark>
-                <h4 className="pm-label">Technology</h4>
+                <h4 className="pm-chapter">Built with</h4>
+                <dl className="pm-facts">
+                  {project.metrics.map(({ label, value }) => <div key={label}><dt className="pm-label">{label}</dt><dd>{value}</dd></div>)}
+                </dl>
                 <ul>{project.tags.map((tag) => <li key={tag} className="spot-chip">{tag}</li>)}</ul>
               </motion.section>
 

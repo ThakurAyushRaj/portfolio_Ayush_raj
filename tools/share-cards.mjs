@@ -6,72 +6,18 @@
 //   node tools/share-cards.mjs http://localhost:5173  (in another)
 //
 // It needs Node 22 or newer, and Chrome (or say where: CHROME_PATH=...).
-import { spawn } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { openChrome, wait } from './chrome.mjs';
 
 const site = (process.argv[2] ?? 'http://localhost:5173').replace(/\/$/, '');
 const folder = path.join(path.dirname(fileURLToPath(import.meta.url)), '../public/og');
 const [WIDTH, HEIGHT] = [1200, 630];
-const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-// ---- A browser of its own, spoken to over its debugging port
-const chrome = [
-  process.env.CHROME_PATH,
-  `${process.env.PROGRAMFILES}\\Google\\Chrome\\Application\\chrome.exe`,
-  `${process.env.LOCALAPPDATA}\\Google\\Chrome\\Application\\chrome.exe`,
-  '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
-  '/usr/bin/google-chrome',
-  '/usr/bin/chromium',
-].find((file) => file && existsSync(file));
-if (!chrome) throw new Error('Chrome was not found: set CHROME_PATH');
-const browser = spawn(chrome, ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${mkdtempSync(path.join(tmpdir(), 'share-cards-'))}`, '--no-first-run', '--hide-scrollbars', '--mute-audio', 'about:blank']);
-const address = await new Promise((resolve, reject) => {
-  let said = '';
-  browser.stderr.on('data', (text) => {
-    said += text;
-    const found = /ws:\/\/\S+/.exec(said);
-    if (found) resolve(found[0]);
-  });
-  browser.on('exit', () => reject(new Error(`Chrome did not start\n${said}`)));
-});
-const socket = new WebSocket(address);
-await new Promise((resolve) => socket.addEventListener('open', resolve, { once: true }));
-const waiting = new Map();
-let last = 0;
-socket.addEventListener('message', ({ data }) => {
-  const { id, result, error } = JSON.parse(data);
-  if (!waiting.has(id)) return;
-  const [resolve, reject] = waiting.get(id);
-  waiting.delete(id);
-  if (error) reject(new Error(error.message));
-  else resolve(result);
-});
-const ask = (method, params = {}, sessionId = undefined) =>
-  new Promise((resolve, reject) => {
-    waiting.set(++last, [resolve, reject]);
-    socket.send(JSON.stringify({ id: last, method, params, sessionId }));
-  });
-
-const openTab = async (before = '') => {
-  // A window of its own: a tab behind another one draws nothing.
-  const { targetId } = await ask('Target.createTarget', { url: 'about:blank', newWindow: true });
-  const { sessionId } = await ask('Target.attachToTarget', { targetId, flatten: true });
-  const tab = (method, params) => ask(method, params, sessionId);
-  await tab('Page.enable');
-  await tab('Emulation.setDeviceMetricsOverride', { width: WIDTH, height: HEIGHT, deviceScaleFactor: 1, mobile: false });
-  await tab('Page.addScriptToEvaluateOnNewDocument', { source: `localStorage.setItem('portfolio-theme', 'light');${before}` });
-  await tab('Page.navigate', { url: `${site}/` });
-  const run = async (code) => {
-    const { result, exceptionDetails } = await tab('Runtime.evaluate', { expression: code, returnByValue: true, awaitPromise: true });
-    if (exceptionDetails) throw new Error(exceptionDetails.exception?.description ?? exceptionDetails.text);
-    return result.value;
-  };
-  const until = async (code, most = 40_000) => {
-    for (const end = Date.now() + most; !(await run(code)); await wait(40)) if (Date.now() > end) throw new Error(`Waited in vain for ${code}`);
-  };
+const chrome = await openChrome();
+const openTab = async ({ before = '', still = false } = {}) => {
+  const { tab, run, until } = await chrome.openTab(`${site}/`, { width: WIDTH, height: HEIGHT, still, before: `localStorage.setItem('portfolio-theme', 'light');${before}` });
   const photograph = async (name) => {
     const { data } = await tab('Page.captureScreenshot', { format: 'jpeg', quality: 88 });
     const picture = Buffer.from(data, 'base64');
@@ -83,9 +29,9 @@ const openTab = async (before = '') => {
 
 // ---- The site: the last moment of the loading screen, held, and his work under it
 const homeCard = async () => {
-  const { run, until, photograph } = await openTab(`
+  const { run, until, photograph } = await openTab({ before: `
     const later = window.setTimeout;
-    window.setTimeout = (fn, ms = 0, ...rest) => later(fn, document.getElementById('boot')?.hasAttribute('data-ready') ? ms + 60000 : ms, ...rest);`);
+    window.setTimeout = (fn, ms = 0, ...rest) => later(fn, document.getElementById('boot')?.hasAttribute('data-ready') ? ms + 60000 : ms, ...rest);` });
   await until(`document.getElementById('boot')?.hasAttribute('data-ready') ?? false`);
   await run(`document.head.insertAdjacentHTML('beforeend', \`<style>
     .splash__gauge, .splash__loads, .boot__stop, .ai-dock { visibility: hidden !important; }
@@ -99,7 +45,7 @@ const homeCard = async () => {
   await photograph('home');
 };
 
-// ---- A project: its card's words, and its drawing with everything in it
+// ---- A project: its card's words, and its drawing at the step it stands still at
 const STYLE = `
   .share { position: fixed; z-index: 99999; inset: 0; overflow: hidden; color: var(--fam-text); background: radial-gradient(circle, var(--fam-line) 1.1px, transparent 1.6px) 0 0 / 24px 24px, var(--fam-bg); }
   .share__words { position: absolute; left: 64px; top: 52px; bottom: 96px; width: 508px; display: flex; flex-direction: column; }
@@ -122,18 +68,14 @@ const STYLE = `
   .share__line i[data-here] { background: var(--fam-accent); scale: 1.5; }`;
 
 const projectCards = async () => {
-  const { tab, run, until, photograph } = await openTab();
+  const { run, until, photograph } = await openTab({ still: true });
   await until(`!!document.querySelector('[data-project]') && !document.getElementById('boot')`);
-  await tab('Animation.enable');
   await run(`document.head.insertAdjacentHTML('beforeend', ${JSON.stringify(`<style>${STYLE}</style>`)})`);
   const ids = await run(`[...document.querySelectorAll('[data-project]')].map((card) => card.dataset.project)`);
   for (const id of ids) {
     const card = `document.querySelector('[data-project="${id}"]')`;
-    // The drawing plays while it is on screen. Fast forward, to its last step.
-    await tab('Animation.setPlaybackRate', { playbackRate: 6 });
     await run(`window.scrollTo({ top: ${card}.querySelector('.pc-scene').getBoundingClientRect().top + scrollY - 130, behavior: 'instant' })`);
-    await until(`(([at, of]) => at === of)(${card}.querySelector('.pc-scene__count').textContent.split('/'))`);
-    await tab('Animation.setPlaybackRate', { playbackRate: 1 });
+    await wait(300);
     await run(`(() => {
       const card = ${card};
       const text = (part) => card.querySelector(part)?.textContent.trim() ?? '';
@@ -163,7 +105,7 @@ const projectCards = async () => {
       const title = share.querySelector('.share__title');
       for (let size = 80; size > 50 && (title.offsetHeight > size * 2.1 || title.scrollWidth > title.offsetWidth); size -= 2) title.style.fontSize = size - 2 + 'px';
     })()`);
-    await wait(2200);
+    await wait(500);
     await photograph(id);
     await run(`document.querySelector('.share').remove()`);
   }
@@ -173,5 +115,5 @@ mkdirSync(folder, { recursive: true });
 try {
   await Promise.all([homeCard(), projectCards()]);
 } finally {
-  await ask('Browser.close').catch(() => {});
+  await chrome.close();
 }

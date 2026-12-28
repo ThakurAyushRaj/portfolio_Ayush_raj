@@ -1,7 +1,7 @@
 import React from 'react';
 
 /**
- * The header's Search and Ask AI button, and with it every button on the site
+ * The header's Search and Ask Chiku button, and with it every button on the site
  * but the few large CreepyButtons: a glass tile with a red one behind it. The
  * red tips out and the glass clears while the button is pointed at, and stays
  * out while it is the chosen one (aria-pressed, aria-selected) or has

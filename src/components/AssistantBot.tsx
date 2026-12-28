@@ -1,12 +1,14 @@
 import React, { memo, useCallback, useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
-import { ArrowLeft, ArrowUpRight, Bot, Briefcase, Check, CheckCircle2, Copy, GraduationCap, Layers, Mail, Maximize2, Minimize2, Plus, RotateCcw, Send, Sparkles, UserCheck } from 'lucide-react';
-import { BrandTile } from '@/components/ui/BrandMark';
+import { ArrowLeft, ArrowUpRight, Bot, Briefcase, Check, CheckCircle2, Copy, GraduationCap, Layers, Mail, Maximize2, Minimize2, Plus, RotateCcw, ScrollText, Send, UserCheck } from 'lucide-react';
 import { CloseButton } from '@/components/ui/CloseButton';
+import { AiTag } from '@/components/ui/AiTag';
 import { SendButton } from '@/components/ui/SendButton';
 import { GlassButton } from '@/components/ui/GlassButton';
 import { LockButton } from '@/components/ui/LockButton';
 import { GlassIcon } from '@/components/ui/GlassIcon';
+import { AiFace, AiPet, AiTile } from '@/components/ui/AiFace';
+import { ASSISTANT } from '@/data/site';
 import { watchCovering } from '@/lib/covering';
 import { sendContactEmail } from '@/lib/sendEmail';
 import { useActiveSection, type SectionId } from '@/lib/activeSection';
@@ -17,7 +19,7 @@ import { PROJECTS } from '@/data/projects';
 
 const LAUNCH_ROUND = 14; // the launcher's corners, which the panel grows out of
 
-// Portfolio assistant: a chat that answers questions about Ayush from the
+// Portfolio assistant: Chiku (ui/AiFace.tsx), a chat that answers questions about Ayush from the
 // site's own content. Replies stream from /api/chat (api/chat.ts, Gemini on
 // the server; the key never reaches the browser). The conversation lasts
 // for the browser tab (sessionStorage).
@@ -30,7 +32,7 @@ const LAUNCH_ROUND = 14; // the launcher's corners, which the panel grows out of
 // composer follow 21st's message-thread, thinking-indicator and
 // prompt-composer patterns, in the site's own tokens.
 //
-// The panel has two tabs: "Ask AI", the chat, and "Send a message", where
+// The panel has two tabs: "Ask Chiku", the chat, and "Send a message", where
 // visitors leave their name, email and message (optionally with the chat
 // attached). It goes out through EmailJS with the same template as the Contact
 // section (src/lib/sendEmail.ts).
@@ -93,7 +95,7 @@ const SUGGESTIONS: { q: string; Icon: React.ComponentType<{ className?: string }
   { q: 'What is his tech stack?', Icon: Layers },
   { q: 'Is he open to new roles?', Icon: UserCheck },
   { q: 'What did Ayush study?', Icon: GraduationCap },
-  { q: 'Give me a quick summary of Ayush.', Icon: Sparkles },
+  { q: 'Give me a quick summary of Ayush.', Icon: ScrollText },
 ];
 // Where the launcher offers a question of its own accord, after its first one.
 const OFFER_IN: SectionId[] = ['projects', 'skills'];
@@ -233,13 +235,16 @@ const Writing: React.FC<{ text: string; more: boolean; onGrow: () => void; onDon
   return <Rich text={soFar(text.slice(0, shown))} streaming />;
 };
 
-/** The assistant's sign: its red disc in a ring of bars that a wave runs round. */
-const Orb: React.FC = () => (
-  <span className="ai-orb" aria-hidden="true">
-    {Array.from({ length: 32 }, (_, i) => <i key={i} style={{ '--i': i } as React.CSSProperties} />)}
-    <span><Sparkles /></span>
-  </span>
-);
+/** It says hello, and something else when it is touched. */
+const Hello: React.FC = () => {
+  const [says, setSays] = useState<string | null>(null);
+  return (
+    <div className="ai-hello">
+      <AiPet name={ASSISTANT} onSay={setSays} />
+      <p>{says ?? <>{greeting()} I’m <em>{ASSISTANT}.</em> What would you like to know?</>}</p>
+    </div>
+  );
+};
 
 const CopyButton: React.FC<{ text: string }> = ({ text }) => {
   const [done, setDone] = useState(false);
@@ -381,6 +386,8 @@ export const AssistantBot: React.FC<{ hidden?: boolean }> = ({ hidden = false })
   // The last answer is still being written out, though all of it may be here.
   const [typing, setTyping] = useState(false);
   const [wide, setWide] = useState(false);
+  // What it says when it is touched.
+  const [says, setSays] = useState<string | null>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const launcherRef = useRef<HTMLButtonElement>(null);
@@ -688,14 +695,14 @@ export const AssistantBot: React.FC<{ hidden?: boolean }> = ({ hidden = false })
               type="button"
               className="Btn gb ai-launch"
               onClick={openPanel}
-              aria-label="Ask the portfolio assistant about Ayush"
+              aria-label={`Ask ${ASSISTANT}, the AI assistant, about Ayush`}
               aria-haspopup="dialog"
               aria-expanded={false}
             >
               <span className="BG" aria-hidden="true" />
               <span className="ai-launch__edge" aria-hidden="true"><span className="ai-launch__beam" /></span>
               <motion.span className="svgContainer" {...fadeIn}>
-                <span className="gb__icon" aria-hidden="true"><Sparkles /></span>
+                <span className="gb__icon" aria-hidden="true"><AiFace lively /></span>
                 <span className="ai-launch__text">
                   <span className="ai-launch__label">
                     <AnimatePresence mode="popLayout" initial={false}>
@@ -712,7 +719,7 @@ export const AssistantBot: React.FC<{ hidden?: boolean }> = ({ hidden = false })
                   </span>
                   <span className="ai-launch__meta">
                     <span className="ai-launch__dot" aria-hidden="true" />
-                    AI assistant
+                    {ASSISTANT}, the AI
                   </span>
                 </span>
                 <span className="ai-launch__bars" aria-hidden="true">
@@ -735,7 +742,7 @@ export const AssistantBot: React.FC<{ hidden?: boolean }> = ({ hidden = false })
           className={`ai-panel ${morph ? 'is-morph' : ''} ${wide ? 'is-wide' : ''}`}
           role="dialog"
           aria-modal={narrow ? true : undefined}
-          aria-label="Portfolio assistant"
+          aria-label={`${ASSISTANT}, the AI assistant`}
           {...(morph
             ? {
                 initial: shape(geo.from, LAUNCH_ROUND),
@@ -746,12 +753,12 @@ export const AssistantBot: React.FC<{ hidden?: boolean }> = ({ hidden = false })
         >
           <motion.div className="ai-panel__inner" style={morph ? { width: geo.to.w, height: geo.to.h } : undefined} {...fadeIn}>
             <div className="ai-head">
-              <BrandTile size="2.85rem" className={busy ? 'is-busy' : ''} />
+              <AiPet name={ASSISTANT} onSay={setSays} mood={streamingIndex >= 0 ? 'talking' : busy ? 'thinking' : undefined} />
               <div className="min-w-0 flex-1">
-                <p className="ai-head__title">Ask about Ayush</p>
+                <p className="ai-head__title">{ASSISTANT}<AiTag /></p>
                 <p className="ai-head__sub" aria-live="polite">
                   <span className={`ai-head__dot ${busy ? 'is-busy' : ''}`} aria-hidden="true" />
-                  {busy ? <span className="ai-shimmer">Thinking…</span> : 'AI · answers from this site'}
+                  {says ?? (busy ? <span className="ai-shimmer">Thinking…</span> : 'Ayush’s little AI assistant')}
                 </p>
               </div>
               {/* One group of tiles, the close button last, clear of the corner bracket. */}
@@ -769,24 +776,16 @@ export const AssistantBot: React.FC<{ hidden?: boolean }> = ({ hidden = false })
             </div>
 
             {/* Two ways in: an answer now, or a message to Ayush himself */}
-            <div className="ai-tabs" role="group" aria-label="Ask the AI or write to Ayush" data-at={writing ? 'write' : 'ask'}>
-              <span className="ai-tabs__tile" aria-hidden="true" />
-              <button type="button" aria-pressed={!writing} onClick={showChat}>
-                <Sparkles aria-hidden="true" />Ask AI
-              </button>
-              <button type="button" aria-pressed={writing} onClick={openForm}>
-                <Mail aria-hidden="true" />Send a message
-              </button>
+            <div className="ai-tabs" role="group" aria-label={`Ask ${ASSISTANT} or write to Ayush`}>
+              <GlassButton icon={<AiFace />} aria-pressed={!writing} onClick={showChat}>Ask {ASSISTANT}</GlassButton>
+              <GlassButton icon={<Mail />} aria-pressed={writing} onClick={openForm}>Send a message</GlassButton>
             </div>
 
             <div ref={listRef} hidden={writing} className="ai-list" data-lenis-prevent role="log" aria-live="polite" aria-busy={busy}>
               {turns.length === 0 && (
                 <div className="ai-intro">
-                  <div className="ai-hello">
-                    <Orb />
-                    <p>{greeting()} What would you like to <em>know?</em></p>
-                  </div>
-                  <p className="ai-intro__text">Ask about his work, projects, skills, education or how to reach him. Every answer comes from this portfolio.</p>
+                  <Hello />
+                  <p className="ai-intro__text">I am Ayush’s AI assistant. Ask about his work, projects, skills, education or how to reach him. Every answer comes from this portfolio.</p>
                   <ul className="ai-asks">
                     {starters.map(({ q, Icon }, i) => (
                       <motion.li key={q} initial={reduce ? false : { opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 + i * 0.05, duration: 0.4, ease: EASE_OUT }}>
@@ -807,7 +806,7 @@ export const AssistantBot: React.FC<{ hidden?: boolean }> = ({ hidden = false })
               {turns.map((t, i) =>
                 t.sent ? (
                   <motion.div key={i} className="ai-row is-bot" initial={reduce ? false : { opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3 }}>
-                    <BrandTile size="1.95rem" still />
+                    <AiTile size="1.95rem" mood="happy" />
                     <div className="ai-sent" role="status">
                       <p className="ai-sent__title">
                         <CheckCircle2 className="w-4 h-4" aria-hidden="true" /> Message sent
@@ -829,7 +828,7 @@ export const AssistantBot: React.FC<{ hidden?: boolean }> = ({ hidden = false })
                   </motion.div>
                 ) : (
                   <motion.div key={i} className="ai-row is-bot" initial={reduce ? false : { opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.25 }}>
-                    <BrandTile size="1.95rem" still />
+                    <AiTile size="1.95rem" mood={!t.text ? 'thinking' : i === streamingIndex ? 'talking' : undefined} />
                     <div className={`ai-msg ai-msg--bot ${t.error ? 'is-error' : ''}`}>
                       {!t.text ? (
                         <span className="ai-thinking" aria-label="Thinking">
@@ -911,7 +910,7 @@ export const AssistantBot: React.FC<{ hidden?: boolean }> = ({ hidden = false })
                 rows={1}
                 value={draft}
                 maxLength={MAX_CHARS}
-                placeholder={turns.length ? 'Ask a follow-up…' : 'Ask anything about Ayush…'}
+                placeholder={turns.length ? 'Ask a follow-up…' : 'Ask me anything about Ayush…'}
                 aria-label="Your question"
                 aria-describedby="ai-compose-hint"
                 onChange={(e) => setDraft(e.target.value)}
@@ -931,7 +930,7 @@ export const AssistantBot: React.FC<{ hidden?: boolean }> = ({ hidden = false })
             </form>
             )}
             <p className="ai-foot">
-              AI can make mistakes.{' '}
+              {ASSISTANT} is an AI and can make mistakes.{' '}
               {writing ? (
                 'Your message is sent by email.'
               ) : (

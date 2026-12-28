@@ -2,6 +2,8 @@ import React, { useState, useEffect, useRef, useId } from 'react';
 import { Search, CornerDownLeft, Github, Mail, FileText, Code2, User, Briefcase, Sparkles } from 'lucide-react';
 import { CloseButton } from '@/components/ui/CloseButton';
 import { GlassButton } from '@/components/ui/GlassButton';
+import { AiFace } from '@/components/ui/AiFace';
+import { ASSISTANT } from '@/data/site';
 import { smoothScrollTo } from '@/lib/smoothScroll';
 import { askAssistant } from '@/lib/assistant';
 import { showProject } from '@/lib/projectLink';
@@ -145,9 +147,9 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ isOpen, onClose 
   const question = query.trim();
   const ask: CommandItem = {
     id: 'ask-ai',
-    title: question ? `Ask the AI assistant: “${question}”` : 'Ask the AI assistant about Ayush',
+    title: question ? `Ask ${ASSISTANT}, the AI assistant: “${question}”` : `Ask ${ASSISTANT}, the AI assistant, about Ayush`,
     category: 'Assistant',
-    icon: <Sparkles className="w-4 h-4" />,
+    icon: <AiFace className="w-5 h-5" />,
     kind: 'ask',
     action: () => {
       onClose();

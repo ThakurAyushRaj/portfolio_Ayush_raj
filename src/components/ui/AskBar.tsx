@@ -1,7 +1,10 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
-import { ArrowUp, ArrowUpRight, Sparkles } from 'lucide-react';
+import { ArrowUp, ArrowUpRight } from 'lucide-react';
 import { GlassButton } from '@/components/ui/GlassButton';
+import { AiTag } from '@/components/ui/AiTag';
+import { AiFace } from '@/components/ui/AiFace';
+import { ASSISTANT } from '@/data/site';
 import { askAssistant } from '@/lib/assistant';
 import { EASE_OUT } from '@/lib/motionVariants';
 import { useSeenAtRest } from '@/lib/useFlow';
@@ -49,11 +52,11 @@ export const AskBar: React.FC<{ questions: string[]; className?: string }> = ({ 
     >
       <span className="ask__edge" aria-hidden="true"><span className="ask__beam" /></span>
       <label htmlFor={id} className="ask__tag">
-        <Sparkles aria-hidden="true" />
-        <span>Ask my AI</span>
+        <AiFace />
+        <span>Ask {ASSISTANT}<AiTag /></span>
       </label>
       <span className="ask__field">
-        <input id={id} type="text" value={value} maxLength={400} autoComplete="off" enterKeyHint="send" aria-label="Ask my AI assistant about my work" onChange={(e) => setValue(e.target.value)} />
+        <input id={id} type="text" value={value} maxLength={400} autoComplete="off" enterKeyHint="send" aria-label={`Ask ${ASSISTANT}, my AI assistant, about my work`} onChange={(e) => setValue(e.target.value)} />
         {idle && (
           <span className="ask__hint" aria-hidden="true">
             <AnimatePresence mode="popLayout" initial={false}>
@@ -78,8 +81,8 @@ export const AskBar: React.FC<{ questions: string[]; className?: string }> = ({ 
 };
 
 export const AskChip: React.FC<{ question: string }> = ({ question }) => (
-  <GlassButton icon={<Sparkles />} className="ask-chip" onClick={() => askAssistant({ question })}>
-    <span><b>Ask AI</b>{question}</span>
+  <GlassButton icon={<AiFace />} className="ask-chip" onClick={() => askAssistant({ question })}>
+    <span><b>Ask {ASSISTANT}</b>{question}</span>
     <ArrowUpRight aria-hidden="true" />
   </GlassButton>
 );

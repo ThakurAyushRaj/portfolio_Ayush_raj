@@ -1,7 +1,7 @@
 import React, { memo, useCallback, useRef, useState } from 'react';
 import { useInView } from 'framer-motion';
 import {
-  ArrowUpRight, AudioLines, Cloud, Database, LayoutGrid, Server, Smartphone, Sparkles, Terminal, Wrench,
+  ArrowUpRight, AudioLines, Cloud, Database, LayoutGrid, Server, Smartphone, Terminal, Wrench,
   type LucideIcon,
 } from 'lucide-react';
 import { GlassButton } from '@/components/ui/GlassButton';
@@ -9,6 +9,8 @@ import { GlassIcons, type GlassIconsItem } from '@/components/ui/glass-icons';
 import { SectionHeader } from '@/components/ui/SectionHeader';
 import { StepBar } from '@/components/ui/ProjectScene';
 import { ToolMark } from '@/components/ui/ToolMark';
+import { AiFace } from '@/components/ui/AiFace';
+import { ASSISTANT } from '@/data/site';
 import { askAssistant } from '@/lib/assistant';
 import { showProject } from '@/lib/projectLink';
 import { tint, toolTone } from '@/lib/toolTone';
@@ -220,8 +222,8 @@ export const Skills: React.FC = () => {
               );
             })}
             <div className="kb-cell kb-cell--ask" style={vars({ ...span(ASK_WIDTH), ...turn(TOOLS.length + SKILL_GROUPS.length) })}>
-              <GlassButton size="lg" icon={<Sparkles />} className="kb-ask" onClick={() => askAssistant({ question: 'What is his tech stack?' })}>
-                Ask AI about my stack
+              <GlassButton size="lg" icon={<AiFace />} className="kb-ask" onClick={() => askAssistant({ question: 'What is his tech stack?' })}>
+                Ask {ASSISTANT} about my stack
               </GlassButton>
             </div>
           </div>

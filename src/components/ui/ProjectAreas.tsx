@@ -91,7 +91,7 @@ interface Props {
 }
 
 export const AreaBadges: React.FC<Props> = ({ project, areas }) => (
-  <ul className="area-badges" aria-label="What is in this project">
+  <ul className="area-badges" data-n={areas.length} aria-label="What is in this project">
     {areas.map(({ name, icon }, i) => (
       <li key={name}>
         <button type="button" onClick={() => goTo(idOf(project, i))}><Mark icon={icon} />{name}</button>
@@ -101,7 +101,7 @@ export const AreaBadges: React.FC<Props> = ({ project, areas }) => (
 );
 
 export const ProjectAreas: React.FC<Props> = ({ project, areas }) => (
-  <div className="areas" data-n={areas.length}>
+  <div className="areas">
     {areas.map(({ name, icon, what, points }, i) => (
       <div key={name} className="areas__part" id={idOf(project, i)} tabIndex={-1}>
         <h5><Mark icon={icon} />{name}</h5>

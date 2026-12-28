@@ -86,7 +86,7 @@ export const SKILL_GROUPS: SkillGroup[] = [
     description: 'AI voice calling, telephony and WhatsApp messaging.',
     tone: ['#7560b8', '#ae9bee'],
     tools: [
-      { name: 'OpenAI API', short: 'OpenAI', core: true, tags: ['OpenAI'] },
+      { name: 'OpenAI API', short: 'OpenAI', core: true, tags: ['OpenAI API'] },
       { name: 'Sarvam AI (STT / TTS)', short: 'Sarvam AI', core: true, tags: ['Sarvam AI STT', 'Sarvam AI TTS'] },
       { name: 'LiveKit', core: true, tags: ['LiveKit'] },
       { name: 'Vobiz Voice API', short: 'Vobiz Voice', level: 'Advanced', core: true, tags: ['Vobiz Voice API'] },

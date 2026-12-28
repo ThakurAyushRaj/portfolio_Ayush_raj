@@ -70,7 +70,7 @@ const LOG: LogEntry[] = [
   {
     topic: 'Live AI calling',
     figure: 'voice',
-    text: 'Added live AI calling to the CRM with OpenAI, Sarvam AI, LiveKit and Plivo. Wrote the prompts, brought hallucination and delay down, and built the tools and permissions with which the agent calls every new lead, writes its description, changes the status and follows up.',
+    text: 'Added live AI calling to the CRM. Integrated and compared OpenAI, Claude, Sarvam AI, LiveKit and Plivo, wrote the prompts, tuned temperature and response delay to reduce hallucinations, and built the tools and permissions with which the agent calls new leads, saves notes, updates the status and follows up.',
     projects: ['ai-voice-calling'],
   },
   {

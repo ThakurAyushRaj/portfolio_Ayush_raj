@@ -28,6 +28,7 @@ import { SendButton } from '@/components/ui/SendButton';
 import { EASE_OUT, calm } from '@/lib/motionVariants';
 import { sendContactEmail } from '@/lib/sendEmail';
 import { ARMark, BrandTile } from '@/components/ui/BrandMark';
+import { ASSISTANT } from '@/data/site';
 import { whenAtRest } from '@/lib/viewport';
 import { useLit } from '@/lib/lit';
 
@@ -891,7 +892,7 @@ export const Contact: React.FC = () => {
         <div className="ct-ask" data-stop>
           <div>
             <p className="ct-ask__title">Need an answer <em>right now?</em></p>
-            <p className="ct-ask__text">My AI assistant knows this portfolio and replies in seconds.</p>
+            <p className="ct-ask__text">{ASSISTANT}, my AI assistant, knows this portfolio and replies in seconds.</p>
           </div>
           <AskBar questions={ASK_FIRST} />
         </div>

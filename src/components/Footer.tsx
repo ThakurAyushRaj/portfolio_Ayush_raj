@@ -1,9 +1,11 @@
 import React from 'react';
 import { motion, useReducedMotion, type Variants } from 'framer-motion';
-import { ArrowUp, ArrowUpRight, Send, Sparkles } from 'lucide-react';
+import { ArrowUp, ArrowUpRight, Send } from 'lucide-react';
 import { CreepyButton } from '@/components/ui/CreepyButton';
 import { GlassButton } from '@/components/ui/GlassButton';
 import { VisitingCard } from '@/components/ui/VisitingCard';
+import { AiFace } from '@/components/ui/AiFace';
+import { ASSISTANT } from '@/data/site';
 import { SECTION_LINKS, goToSection } from '@/lib/sections';
 import { EASE_OUT, calm, riseItemGpu } from '@/lib/motionVariants';
 import { askAssistant } from '@/lib/assistant';
@@ -74,7 +76,7 @@ export const Footer: React.FC = () => {
                 <Send aria-hidden="true" />
                 Send me a message
               </CreepyButton>
-              <GlassButton size="lg" icon={<Sparkles />} onClick={() => askAssistant()}>Ask my AI assistant</GlassButton>
+              <GlassButton size="lg" icon={<AiFace />} onClick={() => askAssistant()}>Ask {ASSISTANT}, my AI assistant</GlassButton>
             </div>
           </motion.div>
           <motion.div variants={moves.dealt} initial="hidden" whileInView="show" viewport={{ once: true, amount: 0.25 }}>
