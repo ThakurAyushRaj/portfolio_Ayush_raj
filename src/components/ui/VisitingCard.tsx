@@ -7,7 +7,7 @@ import { useLean } from '@/lib/useLean';
 
 /**
  * A visiting card to pick up, made like a banknote: one thick board, white by
- * day and black by night, its corners cut inwards and its edge painted red,
+ * day and plum by night, its corners cut inwards and its edge painted red,
  * engraved with a chain round the rim and fine lines that wind into a rosette
  * round the logo. Where the light falls on them they shine like red foil, and
  * it falls where the pointer is.

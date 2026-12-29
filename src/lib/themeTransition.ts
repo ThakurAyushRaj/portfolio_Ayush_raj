@@ -1,12 +1,15 @@
 // The theme change: the sky of the header's switch, over the whole page.
 //
 //   1. The sky of the present theme comes over the page. Its sun (or moon)
-//      flies out of the switch to its place in it, and land rises below.
+//      flies out of the switch to its place in it, and land rises below. The
+//      sun is Chiku in dark glasses, and in the moon Chiku lies asleep.
 //   2. Out of sight the theme changes, while the wheel turns: the sun goes
 //      down behind the land, the sky burns out, and the moon comes up on the
 //      other side with the stars; a lighthouse lights its lamp. Or the other
 //      way round, from night to day.
-//   3. The new sky clears to the new page, and the moon flies back into the
+//   3. There Chiku has a word: "Good night!" from the rocking moon, "Good
+//      morning!" as the sun.
+//   4. The new sky clears to the new page, and the moon flies back into the
 //      switch.
 //
 // Everything that moves is a layer of its own that only moves, turns or fades,
@@ -18,14 +21,15 @@
 // page's WebGL canvases. With reduced motion the theme simply changes.
 // Shapes: lib/sky.ts. Styles: index.css, "Theme change".
 
-import { CLOUD, DAY, MOON, NIGHT, RAYS, restIn, STAR, SUN_RADIUS, TO_DAY, TO_NIGHT, VIEW } from '@/lib/sky';
+import { CLOUD, DAY, NIGHT, RAYS, restIn, STAR, TO_DAY, TO_NIGHT, VIEW } from '@/lib/sky';
 
 // All times in ms from the press.
 const COVERED = 340;
 const TURN_FROM = 280;
 const TURNED = 1130;
-// The new sky clears as the wheel comes to rest; by night the beam goes round first.
-const CLEAR_FROM = { day: 1000, night: 1140 };
+// Chiku speaks as the wheel comes to rest, and the new sky clears once that is read.
+const SPEAKS = 960;
+const CLEAR_FROM = { day: 1560, night: 1660 };
 const CLEARING = 480;
 
 const SOFT = 'cubic-bezier(0.22, 1, 0.36, 1)';
@@ -38,8 +42,11 @@ const land = (time: 'day' | 'night') => `<svg viewBox="0 0 ${LAND.w} ${LAND.h}" 
   <path class="sky__near" d="M0 236C180 176 360 192 540 228S800 262 890 206 1180 156 1440 220V320H0Z"/>
   <path class="sky__tower" d="M864 216L869 100H891L896 216Z"/><path class="sky__band" d="M867.200 142H892.800L894 170H866Z"/>
   <path class="sky__lamp" d="M870 74h20v22h-20z"/><path class="sky__cap" d="M864 102v-7h32v7zM866 75l14-17 14 17z"/></svg>`;
-const SUN = `<svg viewBox="-12 -12 24 24"><path d="${RAYS}" stroke="#c4301c" stroke-width="1.6" stroke-linecap="round"/><circle r="${SUN_RADIUS}" fill="#c4301c"/></svg>`;
-const MOON_SVG = `<svg viewBox="-12 -12 24 24"><path transform="scale(0.86)" d="${MOON}" fill="#e2452f"/></svg>`;
+const SAYS = { day: 'Good morning!', night: 'Good night!' };
+const ZZ = '<svg viewBox="0 0 10 12"><path d="M1.500 2H8.500L1.500 10H8.500"/></svg>'.repeat(3);
+
+/** Chiku as the sun or in the moon, as the switch has it (ui/ThemeToggle.tsx). */
+const chiku = (as: 'sun' | 'moon') => `<svg viewBox="-12 -12 24 24">${document.querySelector(`.tt [data-chiku="${as}"]`)?.outerHTML ?? ''}</svg>`;
 
 const stars = () =>
   `<svg width="100%" height="100%">${Array.from({ length: 34 }, (_, i) => {
@@ -101,14 +108,16 @@ export const runThemeTransition = (apply: () => void, dark: boolean) => {
   const airWill = layer(`air sky__air--${will}`);
   const starry = layer('stars', stars());
   const cloudy = layer('clouds', clouds());
-  const wheel = layer('wheel', `<div class="sky__orb"><div>${SUN}</div></div><div class="sky__orb"><div>${MOON_SVG}</div></div>`);
+  const wheel = layer('wheel', `<div class="sky__orb"><div><svg viewBox="-12 -12 24 24"><path d="${RAYS}"/></svg><i>${chiku('sun')}</i></div></div><div class="sky__orb"><div><i>${chiku('moon')}</i></div></div>`);
   const landWas = layer('land', land(was));
   const beam = layer('beam');
   const landWill = layer('land', land(will));
+  const zz = layer('zz', dark ? ZZ : '');
+  const says = layer(`says is-${will}`, SAYS[will]);
 
   // The wheel stands on the horizon; its size follows the smaller side.
   const radius = Math.min(W * 0.4, H * 0.5);
-  const orb = Math.max(84, Math.min(148, Math.min(W, H) * 0.17));
+  const orb = Math.max(136, Math.min(230, Math.min(W, H) * 0.34));
   sky.style.setProperty('--r', `${radius}px`);
   sky.style.setProperty('--orb', `${orb}px`);
   const landScale = Math.max(W / LAND.w, (H * 0.36) / LAND.h);
@@ -120,19 +129,32 @@ export const runThemeTransition = (apply: () => void, dark: boolean) => {
   const show = [{ opacity: 0 }, { opacity: 1 }];
   const hide = [{ opacity: 1 }, { opacity: 0 }];
 
-  // From its place in the sky to its place in the switch, for the sun or the moon.
+  // Where the sun or the moon rests in the sky, and from there to its place in the switch.
+  const restOf = (night: boolean) => {
+    const angle = ((night ? NIGHT - 180 : DAY) * Math.PI) / 180;
+    return { x: W / 2 + radius * Math.sin(angle), y: H * 0.74 - radius * Math.cos(angle) };
+  };
   const box = pressedWindow();
   const toSwitch = (night: boolean) => {
     if (!box) return 'scale(0)';
-    const angle = ((night ? NIGHT - 180 : DAY) * Math.PI) / 180;
     const inWindow = restIn(night);
+    const inSky = restOf(night);
     const unit = Math.max(box.width / VIEW.w, box.height / VIEW.h);
-    const x = box.left + box.width / 2 + (inWindow.x - VIEW.w / 2) * unit - (W / 2 + radius * Math.sin(angle));
-    const y = box.top + box.height / 2 + (inWindow.y - VIEW.h / 2) * unit - (H * 0.74 - radius * Math.cos(angle));
+    const x = box.left + box.width / 2 + (inWindow.x - VIEW.w / 2) * unit - inSky.x;
+    const y = box.top + box.height / 2 + (inWindow.y - VIEW.h / 2) * unit - inSky.y;
     return `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) scale(${((unit * 24) / orb).toFixed(3)})`;
   };
   const [sun, moon] = [...wheel.querySelectorAll('.sky__orb > div')];
   const [leaving, coming] = dark ? [sun, moon] : [moon, sun];
+
+  // What it says stands beside it, on a narrow screen below it.
+  const rest = restOf(dark);
+  const beside = W >= 640;
+  says.classList.toggle('is-below', !beside);
+  says.style.left = `${beside ? rest.x + orb * (dark ? 0.5 : 0.58) : rest.x}px`;
+  says.style.top = `${beside ? rest.y - orb * 0.06 : rest.y + orb * 0.5}px`;
+  zz.style.left = `${rest.x + orb * 0.42}px`;
+  zz.style.top = `${rest.y - orb * 0.6}px`;
 
   document.body.append(sky);
   root.classList.add('sky-over');
@@ -165,6 +187,19 @@ export const runThemeTransition = (apply: () => void, dark: boolean) => {
     run(cloudy, [{ opacity: 0, transform: 'translateX(5vw)' }, { opacity: 0.9, transform: 'none' }], 760, 1130, SOFT);
   }
 
+  // 3. Chiku is there: as the sun it nods and its rays turn, in the moon it is rocked.
+  const spin = sun.querySelector('svg');
+  if (spin) run(spin, [{ transform: 'none' }, { transform: `rotate(${dark ? 90 : 180}deg)` }], 0, CLEAR_FROM.day + CLEARING, 'linear');
+  const face = coming.querySelector('i');
+  if (face) {
+    run(face, dark
+      ? [{ transform: 'rotate(-16deg)' }, { transform: 'rotate(9deg)' }, { transform: 'rotate(-6deg)' }, { transform: 'none' }]
+      : [{ transform: 'none' }, { transform: 'rotate(-13deg) scale(1.12)' }, { transform: 'rotate(11deg) scale(1.12)' }, { transform: 'none' }],
+    dark ? 760 : SPEAKS, CLEAR_FROM[will]);
+  }
+  run(says, [{ opacity: 0, transform: 'scale(0.3) rotate(-10deg)' }, { opacity: 1, transform: 'none' }], SPEAKS, SPEAKS + 320, 'cubic-bezier(0.34, 1.6, 0.6, 1)');
+  [...zz.children].forEach((z, i) => run(z, [{ opacity: 0, transform: 'translate(-60%, 90%) scale(0.5)' }, { opacity: 1, offset: 0.35 }, { opacity: 0, transform: 'translate(60%, -90%) scale(1.1)' }], SPEAKS + i * 230, SPEAKS + i * 230 + 900, 'ease-out'));
+
   const finish = () => {
     root.classList.remove('sky-over');
     sky.remove();
@@ -187,13 +222,15 @@ export const runThemeTransition = (apply: () => void, dark: boolean) => {
     })));
   });
 
-  // 3. The new sky clears, never before the page under it is ready.
+  // 4. The new sky clears, never before the page under it is ready.
   const rested = run(sky, [], 0, CLEAR_FROM[will]);
   Promise.all([changed, rested.finished.catch(() => undefined)]).then(() => {
     airWas.remove();
     glow.remove();
     landWas.remove();
     leaving.remove();
+    zz.remove();
+    run(says, [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(0.7)' }], 0, 170, 'ease-in');
     run(airWill, hide, 40, CLEARING);
     run(landWill, [{ transform: 'none' }, { transform: 'translateY(101%)' }], 0, CLEARING, 'cubic-bezier(0.5, 0, 0.75, 0.4)');
     run(dark ? starry : cloudy, hide, 0, CLEARING * 0.8);

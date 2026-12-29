@@ -41,7 +41,7 @@ const SCATTER_SPREAD = 0.9;
 // `behind`: how strong the figures are where they lie behind the text, as on
 // phones and tablets. The dark grains of the day have to be the fainter ones.
 const THEMES = {
-  dark: { a: 0x7a7a7a, b: 0xc4210d, opacity: 1, behind: 0.45, hard: 0, size: 1 },
+  dark: { a: 0x8c868a, b: 0xcc2412, opacity: 1, behind: 0.45, hard: 0, size: 1 },
   light: { a: 0x0b1d26, b: 0xbf2e1b, opacity: 0.8, behind: 0.28, hard: 1, size: 1.1 },
 };
 // The loose grains on the loading screen, until each is in its place.
@@ -52,7 +52,7 @@ const PHOTO = { unit: (1.06 * 1.18) / 292, x: 205, y: 300 };
 const LENS_UP = 0.25;
 const FACE = { x: 0.1, y: 0.8 };
 /** The page's paper: on the loading screen he is cut out of it, or the disc of the lens would shine through him. */
-const PAPER = { dark: 0x101010, light: 0xf5f3ef };
+const PAPER = { dark: 0x130a1b, light: 0xf5f3ef };
 
 /** A colour as light, the way the shader mixes it. */
 const asLight = (hex: number) =>

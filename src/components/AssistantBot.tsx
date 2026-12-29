@@ -705,7 +705,7 @@ export const AssistantBot: React.FC<{ hidden?: boolean }> = ({ hidden = false })
               <span className="BG" aria-hidden="true" />
               <span className="ai-launch__edge" aria-hidden="true"><span className="ai-launch__beam" /></span>
               <motion.span className="svgContainer" {...fadeIn}>
-                <span className="gb__icon" aria-hidden="true"><AiFace lively /></span>
+                <span className="gb__icon" aria-hidden="true"><AiFace lively nightcap /></span>
                 <span className="ai-launch__text">
                   <span className="ai-launch__label">
                     <AnimatePresence mode="popLayout" initial={false}>

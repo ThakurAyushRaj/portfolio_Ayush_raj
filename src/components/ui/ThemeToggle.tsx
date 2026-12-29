@@ -1,8 +1,9 @@
 /*
  * Theme switch: a small window on to a hill by the sea, set in the same glass
- * tile as the header's other buttons. By day a red sun stands over it; pressed,
- * the sun goes down on the right, the sky burns out, and the moon comes up from
- * the left while the stars come out and the lighthouse lights its lamp.
+ * tile as the header's other buttons. Chiku, the assistant, lives in its sky:
+ * by day it is the sun, in dark glasses; pressed, it goes down on the right, the
+ * sky burns out, and the moon comes up from the left with Chiku asleep in it,
+ * while the stars come out and the lighthouse lights its lamp.
  *
  * The theme change plays the same sky over the whole page
  * (lib/themeTransition.ts): the sun leaves this window for it and the moon
@@ -10,7 +11,8 @@
  * (html.sky-over). Shapes: lib/sky.ts. Styles: index.css, "Theme switch".
  */
 import React, { useEffect, useId, useRef, useState } from 'react';
-import { CLOUD, DAY, MOON, NIGHT, RAYS, STAR, SUN_RADIUS, TO_DAY, TO_NIGHT, VIEW } from '@/lib/sky';
+import { MoonChiku, SunChiku } from '@/components/ui/AiFace';
+import { CLOUD, DAY, NIGHT, RAYS, STAR, TO_DAY, TO_NIGHT, VIEW } from '@/lib/sky';
 
 interface ThemeToggleProps {
   isDark: boolean;
@@ -47,9 +49,8 @@ export const ThemeToggle: React.FC<ThemeToggleProps> = ({ isDark, onToggle, clas
           <defs>
             <linearGradient id={`${id}d`} x2="0" y2="1"><stop stopColor="#fdf6f1" /><stop offset="0.8" stopColor="#f3c6b5" /></linearGradient>
             <linearGradient id={`${id}g`} x2="0" y2="1"><stop stopColor="#5a1c14" /><stop offset="0.5" stopColor="#cf452c" /><stop offset="0.85" stopColor="#f6b596" /></linearGradient>
-            <linearGradient id={`${id}n`} x2="0" y2="1"><stop stopColor="#000904" /><stop offset="0.55" stopColor="#051910" /><stop offset="0.9" stopColor="#21533d" /></linearGradient>
+            <linearGradient id={`${id}n`} x2="0" y2="1"><stop stopColor="#0f0617" /><stop offset="0.55" stopColor="#22162d" /><stop offset="0.9" stopColor="#60427b" /></linearGradient>
             <linearGradient id={`${id}b`} x1="1" x2="0"><stop stopColor="#ffd9bd" stopOpacity="0.9" /><stop offset="1" stopColor="#ffd9bd" stopOpacity="0" /></linearGradient>
-            <radialGradient id={`${id}s`} cx="36%" cy="32%" r="72%"><stop stopColor="#e4573f" /><stop offset="0.58" stopColor="#bf2e1b" /><stop offset="1" stopColor="#8c1f11" /></radialGradient>
           </defs>
           <rect width="76" height="43" fill={`url(#${id}d)`} />
           <rect className="tt__glow" width="76" height="43" fill={`url(#${id}g)`} />
@@ -63,9 +64,9 @@ export const ThemeToggle: React.FC<ThemeToggleProps> = ({ isDark, onToggle, clas
             <g className="tt__wheel" style={{ transform: `rotate(${turn}deg)` }}>
               <g transform={`translate(${VIEW.x} ${VIEW.y - VIEW.r}) rotate(${-DAY})`}>
                 <path className="tt__rays" d={RAYS} />
-                <circle r={SUN_RADIUS} fill={`url(#${id}s)`} />
+                <SunChiku />
               </g>
-              <path transform={`translate(${VIEW.x} ${VIEW.y + VIEW.r}) rotate(${-NIGHT}) scale(0.86)`} d={MOON} fill="#e2452f" />
+              <g transform={`translate(${VIEW.x} ${VIEW.y + VIEW.r}) rotate(${-NIGHT})`}><MoonChiku /></g>
             </g>
           </g>
           <svg x="35" y="16" width="17" height="10.6" viewBox="0 0 64 40" overflow="visible"><path className="tt__cloud" d={CLOUD} /></svg>

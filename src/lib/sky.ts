@@ -3,11 +3,13 @@
 // is a small window on to it, and pressing it plays the same sky over the
 // whole page (lib/themeTransition.ts), so both are drawn from these shapes.
 
-/** Sun and moon stand round (0, 0) in a box of 24. */
-export const SUN_RADIUS = 5.5;
+/** Sun and moon stand round (0, 0) in a box of 24. Chiku is the sun (ui/AiFace.tsx); this is the radius of its head. */
+export const SUN_RADIUS = 6.300;
+/** Its antenna points up between two of them. */
 export const RAYS = Array.from({ length: 8 }, (_, i) => {
-  const at = (radius: number) => [Math.cos((i * Math.PI) / 4), Math.sin((i * Math.PI) / 4)].map((v) => (v * radius).toFixed(2)).join(' ');
-  return `M${at(7.6)}L${at(10.4)}`;
+  const angle = ((i + 0.5) * Math.PI) / 4;
+  const at = (radius: number) => [Math.cos(angle), Math.sin(angle)].map((v) => (v * radius).toFixed(2)).join(' ');
+  return `M${at(8.900)}L${at(11.300)}`;
 }).join('');
 export const MOON = 'M-1.04-8.34A8.4 8.4 0 1 0 8.24 1.65A6.9 6.9 0 1 1-1.04-8.34Z';
 /** In boxes of 24 x 24 and 64 x 40. */

@@ -31,7 +31,7 @@
         } catch (e) {}
         document.documentElement.classList.add(theme, 'is-loading');
         if (theme === 'dark') {
-          document.querySelector('meta[name="theme-color"]').setAttribute('content', '#010d07');
+          document.querySelector('meta[name="theme-color"]').setAttribute('content', '#130a1b');
         }
       })();
     </script>
@@ -43,7 +43,7 @@
          place in the page. -->
     <style>
       html { background: #f5f4f0; }
-      html.dark { background: #010d07; }
+      html.dark { background: #130a1b; }
       /* Until it opens the scrollbar's room is kept free: nothing moves aside for it. */
       ::-webkit-scrollbar { width: 8px; height: 8px; }
       html.is-loading { scrollbar-gutter: stable; }
@@ -51,7 +51,7 @@
         --paper: #f5f4f0; --ink: #0b1d26; --red: #bf2e1b; --dots: rgb(144 157 164 / 0.22); --faint: 0.34;
         position: fixed; inset: 0; z-index: 9998; overflow: hidden; color: var(--ink); font-size: min(13.2vw, 34vh); line-height: 0.9; user-select: none;
       }
-      .dark #boot { --paper: #010d07; --ink: #f3ede8; --dots: rgb(161 183 172 / 0.24); --faint: 0.3; }
+      .dark #boot { --paper: #130a1b; --ink: #f3ede8; --red: #d82a20; --dots: rgb(184 171 192 / 0.24); --faint: 0.3; }
       .boot__paper { position: absolute; z-index: -2; inset: 0; background: var(--paper); }
       .boot__paper::after {
         content: ''; position: absolute; inset: 0; background: radial-gradient(circle, var(--dots) 1px, transparent 1.4px) center / 28px 28px;
@@ -80,14 +80,14 @@
          it, and the ring that hunts for focus. 1em is its radius. The ball is
          what its light becomes on the way to the theme switch: a sun, or a moon. */
       .boot__lens { --hi: #f4b9a4; --lo: #f9e0d5; position: absolute; left: 50%; top: 41%; font-size: calc(var(--tall) * 0.3192); }
-      .dark .boot__lens { --hi: #7d2a1a; --lo: #2c130d; }
+      .dark .boot__lens { --hi: #a32f38; --lo: #3b1d3c; }
       .boot__lens > * { position: absolute; left: -1em; top: -1em; width: 2em; height: 2em; }
       .boot__iris { overflow: hidden; border-radius: 50%; }
       .boot__blades { position: absolute; inset: 0; }
       .boot__sun { position: absolute; inset: 0; border-radius: 50%; background: linear-gradient(180deg, var(--hi), var(--lo) 62%, transparent 97%); transform: scale(0.1); }
       .boot__iris i { position: absolute; left: 50%; top: 50%; width: 2.2em; height: 1.5px; background: var(--ink); opacity: 0.42; transform-origin: 0 0; transform: rotate(calc(var(--k) * 45deg + 10deg)) translate(-0.0414em, 0.1em); }
       .boot__ball { border-radius: 50%; opacity: 0; background: radial-gradient(circle at 36% 32%, #e4573f, #bf2e1b 58%, #8c1f11); }
-      .dark .boot__ball { background: none; box-shadow: inset 0.6em -0.44em #e2452f; }
+      .dark .boot__ball { background: none; box-shadow: inset 0.6em -0.44em #ffe2bd; }
       .boot__ring { overflow: visible; fill: none; stroke: var(--red); opacity: 0.5; }
       /* The barrel of that lens, behind everything: a ring with its openings
          engraved on it, which turn past the red mark, and round that the grip.

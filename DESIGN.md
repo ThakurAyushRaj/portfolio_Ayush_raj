@@ -30,39 +30,40 @@ The palette and fonts were picked after looking at these sources:
 ## Colour
 
 Each theme is defined on its own. The light theme is not an inverted dark theme.
-Values are worked out in OKLCH. The night is a deep pine green, almost black on the
-page (hue 163, chroma from 0.03 on the page to 0.06 on the largest panels), so the
-vermilion stands on its opposite and is the only red there is. No large panel and no
-wash is red by night: washes take `--fam-wash-rgb` (the signal by day, a pine light by
-night), and the three grounds in Experience are pine. The cards are polished: lit from
-above along a slant (`--fam-sheen`), with a brighter top edge, and gone into the dark
-further down. Text is a warm paper. Not blue, not grey, not red on black: a graphite,
-a wine black and a black with a breath of red were each sent back. After the idea of
-21st [Forest Copper](https://21st.dev/community/themes/forest-copper): a dark green
-with one warm accent. Day text keeps a sea-ink hue (232). The signal uses hue 31 (vermilion).
-The signal and its hover are the same in both themes, and text on red is paper in
-both; small red text and the form colours have more light in them by night.
+Values are worked out in OKLCH. The night is plum: the sky just after sunset (hue
+307), almost black on the page and clearly lighter on what lies on it (lightness 0.165
+on the page, 0.235 on a panel, 0.29 on inputs, up to 0.37 on the largest grounds), so
+that a card is seen as a card. It is lit from above along a slant (`--fam-sheen`), with a
+brighter top edge. Large washes take `--fam-wash-rgb` (the signal by day, a violet light
+by night), never red. Text is a warm paper. Not blue, not grey, not red on black, not
+green: a graphite, a wine black, a black with a breath of red and a pine green were each
+sent back. On green, its opposite, the red looked dull and the page too dark to like; on
+plum it glows. Day text keeps a sea-ink hue (232).
+
+The signal is vermilion (hue 31) by day. By night it has more light in it, or it would
+sink into the dark, and stands a little further from orange (hue 29), as plum pushes it
+there. Text on red is paper in both.
 
 | Token | Night (dark) | Day (light) | Use |
 |---|---|---|---|
-| `bg` | `#010d07` | `#f5f4f0` | page |
-| `surface` | `#061a11` | `#fcfcf9` | raised panels |
-| `surface-2` | `#0e271c` | `#e3e9ec` | inputs, tags, footer |
-| `text` | `#f3ede8` | `#0b1d26` | primary text, 17:1 / 15.7:1 |
-| `muted` | `#abb8b1` | `#4c5a62` | secondary text, 9.6:1 / 6.5:1 |
-| `line` | `#e7f8ef` @ 13% | `#ccd4d8` | hairlines, dividers |
-| `accent` | `#bf2e1b` | `#bf2e1b` | the signal: one word per headline, CTAs, active state, 3.4:1 / 5.3:1 (paper on it: 5.6:1) |
-| `accent-hi` | `#902011` | `#902011` | hover and pressed accent |
-| `accent-text` | `#e44a35` | `#bf2e1b` | small accent text and icons (labels, numbers, links), 5:1 / 5.3:1; the same red with more light by night |
-| `tile` | `#153124` | `#152933` | project tiles (dark in both themes) |
-| `danger` / `success` | `#e8543e` / `#35a272` | `#a82514` / `#176e4a` | form states |
+| `bg` | `#130a1b` | `#f5f4f0` | page |
+| `surface` | `#23172e` | `#fcfcf9` | raised panels |
+| `surface-2` | `#322440` | `#e3e9ec` | inputs, tags, footer |
+| `text` | `#f3ede8` | `#0b1d26` | primary text, 16.6:1 / 15.7:1 |
+| `muted` | `#b9b1be` | `#4c5a62` | secondary text, 9.3:1 / 6.5:1 |
+| `line` | `#f8effe` @ 13% | `#ccd4d8` | hairlines, dividers |
+| `accent` | `#d82a20` | `#bf2e1b` | the signal: one word per headline, CTAs, active state, 3.9:1 / 5.3:1 (paper on it: 4.7:1 / 5.6:1) |
+| `accent-hi` | `#a21b16` | `#902011` | hover and pressed accent |
+| `accent-text` | `#f35a50` | `#bf2e1b` | small accent text and icons (labels, numbers, links), 5.9:1 / 5.3:1; the same red with more light again by night |
+| `tile` | `#3d2c4d` | `#152933` | project tiles (dark in both themes) |
+| `danger` / `success` | `#f46959` / `#35a272` | `#a82514` / `#176e4a` | form states |
 
 Rules:
 
 - Red marks one thing at a time. Faint lines and glows are always the theme's own
   neutral, never red.
-- By night a new dark colour is a token, or a pine between `#000602` and `#153124`
-  (hue 163), never a red or a neutral black. Large cards take the sheen (`html.dark :where(…)`
+- By night a new dark colour is a token, or a plum between `#090410` and `#4b3361`
+  (hue 307), never a red or a neutral black. Large cards take the sheen (`html.dark :where(…)`
   after the tokens in index.css), small tiles stay flat.
 - No gradient text and no colour glows.
 - Other colours only where they mean something: a tool's own colour
@@ -94,13 +95,13 @@ not as cards.
 Two kinds, and no third:
 
 - **Creepy button** (`ui/CreepyButton.tsx`): the face tips up and a pair of eyes looks at the pointer. Only for the five large calls to action: See my projects and Download CV in the hero, Download CV on the folder in Experience, View All GitHub Repos, Send me a message. Never for Ask or Send, and never small.
-- **Glass button** (`ui/GlassButton.tsx`): everything else, from the header's Ask Chiku and Search to the last filter chip. Solid at rest (`#e2e7ea` by day, `#092016` by night); under the pointer, or when it is on, the glass clears to 62% with a 12px blur and a red tile tips out from behind it: 35 degrees for an icon alone, 3 with a word, 7 for the theme switch, 22 for the assistant's launcher. `does` says how its icon moves (out, down ...).
+- **Glass button** (`ui/GlassButton.tsx`): everything else, from the header's Ask Chiku and Search to the last filter chip. Solid at rest (`#e2e7ea` by day, `#291c36` by night); under the pointer, or when it is on, the glass clears to 62% with a 12px blur and a red tile tips out from behind it: 35 degrees for an icon alone, 3 with a word, 7 for the theme switch, 22 for the assistant's launcher. `does` says how its icon moves (out, down ...).
   - `ui/SendButton.tsx` is the one Send of both chats; while an answer comes it is a stop button. `ui/GlassIcon.tsx` is the same tile as decoration inside a larger target.
 - **Window controls** are the exception (`ui/LockButton.tsx`, `ui/CloseButton.tsx`): close, new chat, larger and smaller, start over. See "Close button".
 
 ## Tooltips
 
-One tooltip for the whole site (`ui/Tooltip.tsx`, styled by `.tip` in index.css) replaces the browser's title box. Any control with `data-tip="…"` gets it, and every such control keeps its own `aria-label`, so the tooltip is visual only. It is a small glass label in the theme's own surface: pine rgba(14,39,28,.95) with #e8e8e8 text by night, paper rgba(252,252,249,.94) with ink #0b1d26 by day, both with a 12px blur. The text is JetBrains Mono capitals at 0.64rem with 0.11em tracking, like the site's labels. A red hairline sits on the side away from the arrow, and the arrow points at the control's centre. It shows above the control, or below when there is no room (the navbar). It appears after 320ms on hover, at once when moving from one tipped control to the next, and on keyboard focus. It never appears on touch or in a field being typed in, and a click, a key press or scrolling hides it. Do not add a tooltip that repeats text already on screen.
+One tooltip for the whole site (`ui/Tooltip.tsx`, styled by `.tip` in index.css) replaces the browser's title box. Any control with `data-tip="…"` gets it, and every such control keeps its own `aria-label`, so the tooltip is visual only. It is a small glass label in the theme's own surface: plum rgba(50,36,64,.95) with #e8e8e8 text by night, paper rgba(252,252,249,.94) with ink #0b1d26 by day, both with a 12px blur. The text is JetBrains Mono capitals at 0.64rem with 0.11em tracking, like the site's labels. A red hairline sits on the side away from the arrow, and the arrow points at the control's centre. It shows above the control, or below when there is no room (the navbar). It appears after 320ms on hover, at once when moving from one tipped control to the next, and on keyboard focus. It never appears on touch or in a field being typed in, and a click, a key press or scrolling hides it. Do not add a tooltip that repeats text already on screen.
 
 ## Motion
 
@@ -109,8 +110,9 @@ One tooltip for the whole site (`ui/Tooltip.tsx`, styled by `.tip` in index.css)
 - What comes up the page arrives with the scroll as its clock ("Arrivals" in
   index.css, below): the words of a heading, its hairline, a few small parts.
 - One easing curve is used everywhere: `cubic-bezier(0.22, 1, 0.36, 1)`.
-- Theme change (`src/lib/themeTransition.ts`, `src/lib/sky.ts`): for about 1.5 s the sky of the switch spreads over the page; the theme flips behind it with colour transitions frozen (`html.theme-switching`), then it uncovers the page. While the sky is out the switch has no sun or moon of its own (`html.sky-over`). Never use the View Transitions API here: together with WebGL it crashed the tab.
+- Theme change (`src/lib/themeTransition.ts`, `src/lib/sky.ts`): for about 2.3 s the sky of the switch spreads over the page; the theme flips behind it with colour transitions frozen (`html.theme-switching`), then it uncovers the page. While the sky is out the switch has no sun or moon of its own (`html.sky-over`). Never use the View Transitions API here: together with WebGL it crashed the tab.
   - The theme is CSS only. App's page parts are memoized (`Backdrop`, `PageContent`), so a switch re-renders the navbar alone; never read the theme while rendering a section, or framer-motion's layout components measure the page mid-switch.
+  - Chiku lives in that sky. By day it is the sun, in dark glasses, and says "Good morning!"; by night it lies asleep in the rocking moon in a nightcap, and it says "Good night!". Both are drawn once (`SunChiku` and `MoonChiku` in `ui/AiFace.tsx`), stand in the switch, and are copied out of it for the page's change. By night the assistant's button and the face in its panel wear the nightcap too (`nightcap`); the small icons never do. All of it moves on the compositor, one layer for each part.
 - The switch (`ui/ThemeToggle.tsx`) is a window on a hill by the sea: sun by day, moon by night. Pointed at, the sun starts to go down. Light is the default, and a visitor's choice is remembered.
 - `MotionConfig reducedMotion="user"` and the `prefers-reduced-motion` rules
   switch all of this off for visitors who ask for less motion.
@@ -208,7 +210,7 @@ The spotlight card:
 
 ### The visiting card
 
-`ui/VisitingCard.tsx`, "The visiting card" in index.css. Made like a banknote: one thick board, white by day and black by night, engraved with fine lines that shine like foil under the light.
+`ui/VisitingCard.tsx`, "The visiting card" in index.css. Made like a banknote: one thick board, white by day and plum by night, engraved with fine lines that shine like foil under the light.
 
 - Its corners are cut inwards (`BITE` in the component, `--bite` in the CSS: keep them the same), and a frame with a chain in it follows them.
 - Its edge is painted red. A strip of it shows below, and more on the side that leans up (`lib/useLean.ts`). There are no loose sheets under it.

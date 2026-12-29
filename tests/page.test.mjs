@@ -92,7 +92,11 @@ describe('the page', () => {
     const dark = `document.documentElement.classList.contains('dark')`;
     assert.equal(await page.run(dark), false);
     await page.run(`document.querySelector('header [role="switch"], header [aria-label*="theme" i], header [aria-label*="dark" i]').click()`);
+    // Chiku is in the sky of the change, copied out of the switch: the sun by day, asleep in the moon by night.
+    await page.until(`document.querySelector('.sky__says')?.textContent === 'Good night!'`);
+    assert.deepEqual(await page.run(`[...document.querySelectorAll('.sky [data-chiku]')].map((el) => el.dataset.chiku)`), ['sun', 'moon']);
     await page.until(dark);
+    await page.until(`!document.querySelector('.sky') && getComputedStyle(document.querySelector('.ai-launch .ai-face__cap')).display !== 'none'`);
     await page.tab('Page.reload');
     await page.until(`!!document.querySelector('.ai-dock') && !document.querySelector('.splash, #boot') && ${dark}`);
     await page.close();

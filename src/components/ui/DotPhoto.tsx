@@ -30,7 +30,7 @@ const LEFT = 14;
 const TOP = 16.8;
 const FACE = { x: 226, y: 100 };
 /** What they lie on, and their colour while they are loose. */
-const PAPER = { day: 0xfffaf3, night: 0x131315 };
+const PAPER = { day: 0xfffaf3, night: 0x150d1b };
 const LOOSE = { day: 0xbf2e1b, night: 0xee5b44 };
 
 const GATHER_MS = 1700;
