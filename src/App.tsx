@@ -7,7 +7,7 @@ import { SplashScreen } from '@/components/SplashScreen';
 import { PageGrid } from '@/components/ui/PageGrid';
 import { PortraitFrame } from '@/components/ui/PortraitFrame';
 import { appSignals } from '@/lib/appSignals';
-import { nextFrame } from '@/lib/offscreenSections';
+import { nextFrame, standBack } from '@/lib/offscreenSections';
 import { runThemeTransition } from '@/lib/themeTransition';
 
 // The loading screen comes first and alone. The page behind it is fetched at
@@ -86,6 +86,7 @@ function App() {
     // Only an explicit choice is remembered.
     try { localStorage.setItem(THEME_KEY, dark ? 'dark' : 'light'); } catch { /* private mode */ }
     runThemeTransition(() => {
+      standBack();
       applyThemeClass(dark);
       flushSync(() => setIsDark(dark));
     }, dark);

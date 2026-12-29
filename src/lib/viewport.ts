@@ -6,12 +6,11 @@
 // browser recalculate style and layout on the spot. With a few loops doing
 // that, scrolling cost three style passes and two layouts a frame. Here the
 // values are read once, in the scroll and resize events, where layout is
-// already clean; while Lenis is moving the page it reports the position it
-// set itself (see smoothScroll.ts).
+// already clean.
 //
-// Listeners run inside those events or inside Lenis's frame step, so they
-// must not write to the DOM directly: compute there, and schedule the write
-// with framer-motion's frame.render.
+// Listeners run inside those events, so they must not write to the DOM
+// directly: compute there, and schedule the write with framer-motion's
+// frame.render.
 
 type Listener = () => void;
 
@@ -19,8 +18,6 @@ export const viewport = { scrollY: 0, width: 0, height: 0 };
 
 const scrollListeners = new Set<Listener>();
 const resizeListeners = new Set<Listener>();
-// While Lenis runs it owns the position: it reads native scrolls itself.
-let external = false;
 
 // Whether the page is moving: from the first step of a scroll until this long
 // after the last one, so the notches of one turn of the wheel count as one.
@@ -77,17 +74,11 @@ export function onPageHeld(fn: Listener): () => void {
   return () => heldListeners.delete(fn);
 }
 
-export function setScrollY(y: number) {
+function setScrollY(y: number) {
   if (y === viewport.scrollY) return;
   viewport.scrollY = y;
   noteMotion();
   scrollListeners.forEach((fn) => fn());
-}
-
-/** Lenis takes over (true) or hands back (false) the scroll position. */
-export function setExternalScroll(on: boolean) {
-  external = on;
-  if (!on) setScrollY(window.scrollY);
 }
 
 export function onViewportScroll(fn: Listener): () => void {
@@ -104,13 +95,7 @@ if (typeof window !== 'undefined') {
   viewport.scrollY = window.scrollY;
   viewport.width = window.innerWidth;
   viewport.height = window.innerHeight;
-  window.addEventListener(
-    'scroll',
-    () => {
-      if (!external) setScrollY(window.scrollY);
-    },
-    { passive: true },
-  );
+  window.addEventListener('scroll', () => setScrollY(window.scrollY), { passive: true });
   window.addEventListener('resize', () => {
     viewport.width = window.innerWidth;
     viewport.height = window.innerHeight;

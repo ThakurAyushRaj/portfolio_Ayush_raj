@@ -104,12 +104,10 @@ One tooltip for the whole site (`ui/Tooltip.tsx`, styled by `.tip` in index.css)
 
 ## Motion
 
-- Framer Motion handles the hero stagger, the scroll-in stagger and filter
-  reflow of the project grid, and the role rotator. The shared
-  variants are in `src/lib/motionVariants.ts`.
-- CSS keyframes, triggered by IntersectionObserver in `src/lib/motion.ts`,
-  handle word-by-word headline reveals, the section hairlines and the card
-  spotlight.
+- Framer Motion handles the hero's entrance, the filter of the project grid and
+  the role rotator.
+- What comes up the page arrives with the scroll as its clock ("Arrivals" in
+  index.css, below): the words of a heading, its hairline, a few small parts.
 - One easing curve is used everywhere: `cubic-bezier(0.22, 1, 0.36, 1)`.
 - Theme change (`src/lib/themeTransition.ts`, `src/lib/sky.ts`): for about 1.5 s the sky of the switch spreads over the page; the theme flips behind it with colour transitions frozen (`html.theme-switching`), then it uncovers the page. While the sky is out the switch has no sun or moon of its own (`html.sky-over`). Never use the View Transitions API here: together with WebGL it crashed the tab.
   - The theme is CSS only. App's page parts are memoized (`Backdrop`, `PageContent`), so a switch re-renders the navbar alone; never read the theme while rendering a section, or framer-motion's layout components measure the page mid-switch.
@@ -121,21 +119,22 @@ One tooltip for the whole site (`ui/Tooltip.tsx`, styled by `.tip` in index.css)
 
 These rules keep scrolling, and everything that moves with it, smooth on any laptop, phone and refresh rate.
 
-- **Scrolling.** Lenis (`src/lib/smoothScroll.ts`) eases every wheel and trackpad scroll, the keyboard and scripted scrolls. The page and everything tied to it (the dial, the beam, the sculpture, the marquee) then move in the same frame.
-  - It ticks only while there is something to move.
-  - Do not hand trackpads back to native scrolling, except on a computer that cannot keep up (see Pace). The page would move on the compositor while those follow from the main thread a frame later, and they would shake against it. A Windows touchpad's uneven deltas would also reach the screen unsmoothed.
-  - Touch-only devices and reduced motion get no Lenis at all: phones keep native momentum scrolling.
-  - Every scroll lands. Once it has slowed to one device pixel a frame it keeps that speed and stops (`glide()`). A plain lerp never arrives: its last dozen pixels came one at a time over half a second, which read as a slow, shaky end.
-- **One frame loop.** Everything per-frame runs on framer-motion's loop (`frame` / `cancelFrame`), not its own `requestAnimationFrame`.
-  - Lenis works out the position in `frame.read`, first thing in the frame. The page itself is moved in `frame.postRender`, last: `scrollTo` makes the browser bring style and layout up to date, so it must run once, after every write.
-  - Style writes go in `frame.render`. While the page scrolls, read no boxes at all: one read before the page moves makes the browser do style and layout twice in that frame.
-- **Pace** (`src/lib/pace.ts`). While the page scrolls, its frames are timed, and a computer that cannot keep up gets less behind the page, in two steps. The first drops the cursor's trail, some grains and the blurred glass. The second also lets the browser scroll by itself, draws the figure every second frame and ends the small loops. A computer without a graphics card starts at the second. It never goes up again during a visit.
-- **Moving by hand** (`src/lib/scrub.ts`). Any style set per frame, `transform` included, makes Chrome build all of the page's layers again (4 to 8 ms here). What follows the scroll is therefore a paused browser animation that only translates, moved by its `currentTime`: the beam, the dial's head, the sculpture's rail. Rotation, scale and skew do not get this for free.
-- **Drawn in a worker.** The sculpture (`ui/sculpture`) and the cursor's fluid (`ui/fluid`) each draw their canvas in a worker of their own, or on the page where a browser cannot.
-- **Frame time.** Anything eased or moved by elapsed time takes it from `frameTime()` (`src/lib/frameTime.ts`): the frame's own start time, the one `requestAnimationFrame` passes. This covers Lenis, the dial needle, the marquee and the sculpture.
-  - Never use framer-motion's `timestamp` / `delta` or `performance.now()` for this. They land 0 to 6 ms after the frame starts, so each step comes out a different size, which reads as jitter on a steady screen.
-  - A speed measured from the scroll position (the marquee's skew and boost) is smoothed over about 70 ms. On phones the page's per-frame steps are uneven, and a raw speed would make it shake.
-- **Scroll and size.** Read them from `src/lib/viewport.ts` (`viewport.scrollY / width / height`, `onViewportScroll`, `onViewportResize`), never from `window.scrollY`, `innerHeight` or `getBoundingClientRect` inside a per-frame loop. Lenis feeds the cache while it runs.
+- **Scrolling is the browser's own** (`src/lib/smoothScroll.ts`): wheel, trackpad, keys and finger. It moves the page on a thread of its own, so the page glides at the screen's full rate however busy the site is or however slow the processor.
+  - Never move the page from JavaScript. A library (Lenis) did that for a while, for a longer glide. Every bit of work on the page's thread then held the scroll up: 0.1 s on a good laptop, over half a second on a slow one. That was the jitter people saw.
+  - Never listen for `wheel` or `touchmove` without `{ passive: true }`: the browser then waits for the page before it scrolls.
+  - A dialog and the chat's thread scroll in the same way.
+- **What follows the scroll is tied to it by the browser.** A `ScrollTimeline` (`pageScroll` in `src/lib/scrub.ts`) or a CSS scroll timeline moves it on the same thread as the page, so the two cannot shake against each other: the connector's ink and nib, the sculpture's rail, the scroll dial, the grid behind the hero.
+  - Firefox and older Safari cannot do that yet. There the same things follow by hand (`scrub`): a paused browser animation that only translates, moved by its `currentTime`. Setting a style per frame makes Chrome build all of the page's layers again (4 to 8 ms here).
+  - Give `el.animate()` two keyframes or more. With one, the movement starts from no transform at all, the corner of the screen.
+- **Arrivals** (`data-arrives`, `data-arrive` in index.css). Nothing waits out of sight until a script has seen it: on a busy computer that was an empty gap. The block's own way into the window is the clock, and a browser that cannot do this shows everything in its place.
+  - Each part that arrives is a layer that has to be painted first. So: few at a time, no fading for anything larger than a line, and nothing for the large sheets (Experience, Education, Contact). Those cost four or five pictures each.
+- **One frame loop.** Everything per-frame runs on framer-motion's loop (`frame` / `cancelFrame`), not its own `requestAnimationFrame`. Style writes go in `frame.render`. While the page scrolls, read no boxes at all.
+- **Pace** (`src/lib/pace.ts`). A computer that cannot keep up gets less behind the page, in two steps. The first drops the cursor's trail, some grains and the blurred glass. The second also draws the figure every second frame and ends the small loops. A computer without a graphics card starts at the second. It never goes up again during a visit.
+  - It is measured in two places (`src/lib/rhythm.ts`): the figure's worker hears when the screen gets its pictures late, and the page's own thread is watched while the page scrolls. The second may be a little late, as nothing in sight waits for it.
+  - On battery, Chrome and Edge show 30 pictures a second (Energy Saver). No site can change that.
+- **Drawn in a worker.** The sculpture (`ui/sculpture`) and the cursor's fluid (`ui/fluid`) each draw their canvas in a worker of their own, or on the page where a browser cannot. The page only sends the sculpture's worker notes (where the page is, how large the window is), and the worker eases between them by itself. Its places on the screen are worked out in `ui/sculpture/stand.ts`.
+- **Frame time.** Anything moved by hand by elapsed time takes it from `frameTime()` (`src/lib/frameTime.ts`): the frame's own start time, the one `requestAnimationFrame` passes. Never use framer-motion's `timestamp` / `delta` or `performance.now()` for this. They land 0 to 6 ms after the frame starts, so each step comes out a different size, which reads as jitter on a steady screen.
+- **Scroll and size.** Read them from `src/lib/viewport.ts` (`viewport.scrollY / width / height`, `onViewportScroll`, `onViewportResize`), never from `window.scrollY`, `innerHeight` or `getBoundingClientRect` inside a per-frame loop.
 - **Animate on the GPU.** A looping animation moves `transform` or `opacity` only.
   - In framer-motion, use a transform string (`transform: 'scale(1.6)'`), not `scale` / `x` / `rotate` / `left`. A transform string runs as a browser animation off the main thread; independent transform values run in JavaScript every frame.
   - Never animate `height`, `width`, `left`, `top` or an SVG `pathLength` in a loop. Examples: the creepy-eye blink is `scaleY`; the hero pulse line is a CSS `stroke-dashoffset` animation on a `pathLength="1"` path; the Experience pipeline dot rides a full-width rail moved with `translateX`.
@@ -149,7 +148,7 @@ These rules keep scrolling, and everything that moves with it, smooth on any lap
   - A loop that must keep real time goes inside `[data-realtime]`, like the clock's second hand.
   - Never pause by opacity or visibility: things fading in would look frozen.
 - **Tucking.** The AI launcher and the scroll dial tuck with an IntersectionObserver whose root margin is the control's own box (`src/lib/covering.ts`), not with rect reads on scroll.
-- **Off-screen sections.** `src/lib/offscreenSections.ts` gives each skipped section a placeholder the height of its content box. Padding and border are added on top by the browser; counted twice, they make the page change length mid-scroll. Behind the loader all sections are laid out once, in slices (`holdSections`, `buildSections`, `releaseSections`), so the first scroll has nothing left to lay out.
+- **Off-screen sections** (`src/lib/offscreenSections.ts`). Every section stands laid out and ready before anyone gets to it: the first two before the loading screen opens, the rest right after it, one at a time, and they stay ready. A new theme or another width lets those away from the screen stand back (`content-visibility: auto`) and makes them ready again, the nearest first. Their placeholder has the height of the content box: the browser adds padding and border on top, and counted twice they make the page change length mid-scroll.
 - **Never `:has()` with `<html>` as its subject**, and no style that hangs on every element: each change then restyles the whole page.
 - **Blur.** A `backdrop-filter` or `filter: blur()` is redone in every frame, as the canvases behind the page move. Laptop graphics have little to spare at the end of the page.
   - Never put one behind a solid or nearly solid surface. The glass buttons turn theirs on only while the glass is clear.
@@ -161,9 +160,8 @@ These rules keep scrolling, and everything that moves with it, smooth on any lap
   - While the page flies (over 700 px a second) a clear sheet takes the pointer, so nothing lights up in passing (`src/lib/scrollShield.ts`). It is gone below 260 px a second: clicks and links must work while the page still glides to its stop.
   - Work that a section starts on arrival and that renders again (the chat's first lines, the light of a question bar) waits with `whenAtRest` or `useSeenAtRest`.
 - **Loops cost something in every frame of a scroll.** The launcher has one (its light); the header's button has a glint that plays once per section instead of a loop. A loop on an element that starts out of sight belongs on a pseudo-element: `offscreenAnimations.ts` stops loops on elements it cannot see.
-- **Entrances near the end** (Contact, the footer) move with transform strings, so they play on the GPU while the scroll goes on. framer-motion does not drop those under reduced motion: give it the `calm()` variants (`src/lib/motionVariants.ts`).
 - **Masks.** A `mask` on a box with something moving inside, or the size of a card, is drawn in passes of its own in every frame. The chat thread has its fade only while it is long enough to scroll (`[data-scrolls]`), and the chat card's edge is painted as a background under a clear border.
-- **The scroll dial** is four stacked drawings. While its needle moves, the bezel and the head only turn, each on a layer of its own (`.is-turning`), and the 60 ticks are left alone.
+- **The scroll dial** (`ui/ScrollDial.tsx`): its ring is two halves, each turning in a window of its own, with the head and the orbit on layers beside them. All of them are turned by the scroll itself. Only the number and the ticks are written by the page, ten times a second.
 - **Per-frame style.** A custom property set on a container restyles everything inside it. Set it on the elements that use it (the card light, `data-lean`), or use a transform on the whole (the marquee's lean). `--lean-x` and `--lean-y` are registered with `inherits: false` for this.
 - **One animation per property and element.** The browser takes an element with two animations on the same property off the compositor, even if one of them has finished and only holds its end (`fill`). Cancel the first; or split the move over `translate`, `scale`, `rotate` and `transform`, or over two boxes in one another.
   - A part that keeps turning inside an SVG lays out the page around it in every frame. Give it an `<svg>` of its own (the clock's second hand).
@@ -229,7 +227,7 @@ The chat knows the same steps word for word and the same parts with longer wordi
 
 The dialog itself is opaque, and the scrim behind it is a dense plain colour without a blur: a blur is worked out again for the whole screen in every frame the dialog scrolls.
 
-**How it scrolls.** With the page's own glide (`glideBox` in `lib/smoothScroll.ts`), but a turn of the wheel goes half as far again and arrives sooner; touch, reduced motion and the slowest computers (pace level 2) scroll natively. While it is open the dust figure and the trail behind the pointer are not drawn (`onPageHeld` in `lib/viewport.ts`), and the scene inside changes step only once the scroll is over (`noteMotion`). `.pm-body` has one plain background colour. Never give it a picture that scrolls along (`background-attachment: local`): the whole dialog was then painted again in every frame, 22 ms instead of 6.
+**How it scrolls.** The browser's own way, like the page. While it is open the dust figure and the trail behind the pointer are not drawn (`onPageHeld` in `lib/viewport.ts`), and the scene inside changes step only once the scroll is over (`noteMotion`). `.pm-body` has one plain background colour. Never give it a picture that scrolls along (`background-attachment: local`): the whole dialog was then painted again in every frame, 22 ms instead of 6.
 
 - **On a card** the scene sits at the top, without a grid behind it, with "2/6 They talk in real time" and a small bar per step under it. **In the dialog** it is larger, and its steps stand beside it in one list as high as the scene, each a button; picking one holds the scene there, and the button in the chapter's line plays or pauses it. Up to six steps say what they do in the list; more are only named, and what the current one does stands under the scene. After 21st [Video Synced Steps](https://21st.dev/@goosen-x/components/gooseui-video-synced-steps). It has the same speed in both places, a step every 2 s: slower in the dialog was tried and sent back. Two variables set the pace, `--sc-ms` for a step and `--sc-rate` for what moves inside it, so every delay inside a scene is multiplied by `--sc-rate` (`lag()` in `ui/scenes/place.ts` does). The scenes show sample data, and the dialog says so.
 - **One red thing.** A part belongs to a step: `data-s="now"` is vermilion, `"past"` goes back to ink, and a part whose step has not come is muted or absent.
@@ -241,7 +239,7 @@ The dialog itself is opaque, and the scrim behind it is a dense plain colour wit
 - **Grid.** Two cards to a row. A `featured` project that starts a row takes all of it, and so does a last card that would be alone, so no filter leaves half a row empty. Wide cards put the scene beside the text from 1024px, in turn on the left and on the right.
 - **Filters** always show their label and count here. The cards that stay glide to their new places (one `element.animate` each).
   - Never use framer-motion's `layout` inside `AnimatePresence` in this grid. It still reports on cards that have left, which puts the old list back.
-  - Never use `whileInView` on something a filter can remove. framer-motion 11 goes on watching it, and animating it once it is gone stops every animation on the page. Use `useInView`.
+  - Never use framer-motion's `whileInView`: it hides things until the page's thread gets round to them. On something a filter can remove it did worse, and stopped every animation on the page.
 
 ## Close button
 
@@ -274,7 +272,7 @@ Search opens the command palette (also Ctrl K / ⌘K). It is a glass button like
 
 ## Scroll connector
 
-- `ui/ScrollConnector.tsx` wraps Experience to Contact (after Aceternity's "Timeline" / "Tracing Beam" on 21st) and is graduated like a ruler. It bends off to every card marked `data-stop` as the nib at its end passes it, and closes round the last marker. A faint track runs down the left gutter; scrolling fills it with an accent gradient ending in a glowing, pinging tip at 55% of the viewport.
+- `ui/ScrollConnector.tsx` wraps Experience to Contact (after Aceternity's "Timeline" / "Tracing Beam" on 21st) and is graduated like a ruler. It bends off to every card marked `data-stop` as the nib at its end passes it, and closes round the last marker. A faint track runs down the left gutter; scrolling fills it with an accent gradient ending in a glowing, pinging tip at 55% of the viewport. The scroll moves it by itself (see "Scrolling and frame budget").
 - Each section has a ring marker level with its heading number (numbered on wide gutters, a dot on narrow ones). It lights and pulses once when the beam reaches it; the current one is filled. Wide gutters write the section name down beside it. Reached heading numbers glow (`.sec-head__index.is-powered`). A diamond ends the track.
 
 ## Brand
@@ -299,7 +297,7 @@ Set as a messenger (`src/components/Contact.tsx`):
   - Quick replies live in the footer above the compose bar (after 21st's chef chat) and replace it when the next step is a choice; on phones they are one swipeable line.
   - The send button's paper plane flies out and a new one flies in on each reply; "Message sent" throws a ring of sparks.
   - The thread fades out under the header and compose bar; its scrollbar shows only on hover. On phones the thread is at least min(26rem, 64svh) tall.
-  - The thread is an absolutely placed scroller, so new bubbles never resize the card. It has no `data-lenis-prevent` or overscroll lock: Lenis (`allowNestedScroll`) scrolls the thread while it can move, then the page.
+  - The thread is an absolutely placed scroller, so new bubbles never resize the card. It has no overscroll lock: the thread scrolls while it can move, then the page.
   - Enter sends; Shift+Enter makes a new line.
 - Sending goes through EmailJS (`src/lib/sendEmail.ts`, REST endpoint, no SDK). Keys come from `.env` (`VITE_EMAILJS_SERVICE_ID`, `VITE_EMAILJS_TEMPLATE_ID`, `VITE_EMAILJS_PUBLIC_KEY`; on Vercel, set them under Environment Variables). If sending fails or the keys are missing, the bot says so and offers Try again / Open email app (prefilled mailto) / Start over.
 - **Chat card:** a still accent edge fades from the top-left corner, and the logo's viewfinder brackets sit on its four corners, opening a little on hover. The thread scrolls first under the wheel, then hands over to the page.
@@ -330,7 +328,8 @@ Set as a messenger (`src/components/Contact.tsx`):
 
 - **What is alive on it** is in `src/lib/loaderMotion.ts`, all with framer-motion's small `animate` (`animateMini`): it hands a whole movement, springs too, to the compositor at once. Never use the large `animate`, `useSpring` or a motion component there for what must not stop: they need the page's thread, which is busy building the page.
   - Each letter rises and leans as the nib passes under it. That is worked out from the ink itself (`lettersOn`), so the two never part, however slow the load is.
-  - Behind everything stands the barrel of the lens (`.boot__barrel`, in `index.html`, so that it is there from the first picture): a ring with the openings 22 to 1.4 engraved on it, which the load turns past a red diamond, and further out a grip that turns slowly the other way. The openings stand on it twice, so that it only has half a turn to go, and the edges of both stand still: a large ring that hurries, or thin lines that turn, look like a flicker. It says how far the page is, so there is no f-number under the photo. It is faint, and the letters in outline are filled with the paper, so that it never shows through the name. It opens over the edges of the screen together with the paper.
+  - Behind everything stands the barrel of the lens (`.boot__barrel`, in `index.html`, so that it is there from the first picture): one ring with the openings 22 to 1.4 engraved on it, which turn past a red diamond, and round it a milled grip that turns more slowly. The edges stand still: thin lines that turn look like a flicker. It is faint, and the letters in outline are filled with the paper, so that it never shows through the name. It opens over the edges of the screen together with the paper.
+  - **The ring is always whole.** Its size comes from the room round the lens (`--room`), at every shape of screen; it comes in from the lens outwards, and the ripples end at its edge. A larger grip that ran off the top and the bottom made the whole screen look cut off.
   - The nib loses drops of ink, and the ink splashes under Chiku's feet when it lands. Few of them: each is a layer of its own.
   - Below the name runs the connector's ruler, from the gauge to the corner. Its ink is what has loaded; its three diamonds turn as fonts, page and portrait really come in.
   - Chiku hops along it and says what is going on (`LINES` in `SplashScreen.tsx`): a greeting by the hour with its name, or "Welcome back!" to whoever has been here before, what is still loading, and "Say cheese!" before the shutter clicks. There is no other status text. Above the ruler the bubble would cover the tiles on a phone, so there it hangs below. It looks at the pointer, turns a somersault at the end, and once the page is open jumps into the assistant's button in that corner (`jumpHome`). On phones that button has stepped aside for the hero's own, so the bear hops down over the edge of the screen.
@@ -341,6 +340,8 @@ Set as a messenger (`src/components/Contact.tsx`):
 - **Nothing on it is thrown away** (`lib/opening.ts`). Once everything is in, the shutter clicks and the lens opens over the page. The name goes to the headline, the brackets to the portrait's frame, each tile to its place in the first section's list, the light becomes the sun or moon of the theme switch, the nib writes the line about his role, and the ruler's three pieces of ink become the upper edges of the three facts.
 - **It must never jerk.** The ink has two runs, one while it waits and one home. The second starts at the very moment, place and speed that the first has reached (`flow` in `SplashScreen.tsx`, with `startTime`), and gathers speed from there. Never read the place from an animation: on a busy thread that answer is old, and everything steps back.
 - **It must never stand still.** `App.tsx` holds only the loader and the figure; the page (`Page.tsx`) is loaded at once but built after the figure's first drawing. Building it blocks the page's thread, so nothing on the loader may depend on that thread: ink, number and lens are animations of the compositor, the dots run in the worker by its own clock. The number is a strip of 00 to 100 that is moved, not text that is written.
+- **The lens turns evenly and by itself**: the dial once in 24 s, the blades and the red ticks the other way in 30 s. Never tie a turn to the load. The dial once followed it, and as a load races off, waits and then runs home, the dial did 64 degrees a second, then 17, then 140, which looked stuck; the ticks swung to and fro. Only the opening of the blades follows the load.
+- **Judge it on a first visit too.** With an empty cache the browser first builds a graphics program for each new kind of drawing, and the whole screen waits for it, up to 0.8 s at a time. No single part of the loader is to blame, so keep the kinds of drawing few (gradients, blurs, rounded clips) rather than taking a part away.
 - To have a new part of the first screen come out of the lens, give it `data-part`, or its parent `data-parts`; `data-part="late"` only fades in at the end.
 - It is all measured during the shutter's click and then set off at once, on the compositor. The page cannot be scrolled before it opens. A reload further down fades straight to that place, and reduced motion only fades.
 
@@ -353,7 +354,11 @@ Set as a messenger (`src/components/Contact.tsx`):
 
 ## Small screens
 
-- Checked from 320px up. Under 640px the scroll dial shrinks and fades out about 1.4 s after scrolling stops, so it never covers a card while you read. Under 360px the navbar brand tightens so the theme switch and menu fit. Skill names wrap on phones instead of pushing the level off the card, and the Contact facts stack as rows when the profile card is narrow. The footer's "Back to top" button never wraps onto two lines, and the Education cards reveal as soon as a sliver is on screen, so a tall card on a phone never sits empty.
+- Checked from 320px up. Under 640px the scroll dial shrinks and fades out about 1.4 s after scrolling stops, so it never covers a card while you read. Under 360px the navbar brand tightens so the theme switch and menu fit. Skill names wrap on phones instead of pushing the level off the card, and the Contact facts stack as rows when the profile card is narrow. The footer's "Back to top" button never wraps onto two lines.
+- **The header fits at every width.** It is fullest at 640 to 720px and at 1024 to 1340px, a laptop at 150% among them. There Ask Chiku is a square or the links stand closer together. After a change to it, look at 640, 1024, 1180, 1280 and 1366px.
+- **The figure behind text** is fainter where it has no column of its own: on phones and tablets, and half as much up to 1180px (`behind`).
+- **A phone on its side** gets the chat over the whole screen, like an upright one (`NARROW` in `AssistantBot.tsx`), and the menu and the search end above the lower edge.
+- Under 360px the stack keys in the hero stand without the name beside them. On touch, a hint says "Tap", not "Point at".
 
 ## Chiku, the portfolio assistant
 

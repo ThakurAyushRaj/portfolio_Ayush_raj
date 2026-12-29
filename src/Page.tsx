@@ -14,11 +14,11 @@ import { SplashCursor } from '@/components/ui/SplashCursor';
 import { TechMarquee } from '@/components/ui/TechMarquee';
 import { TooltipLayer } from '@/components/ui/Tooltip';
 import { appSignals } from '@/lib/appSignals';
-import { startMotion } from '@/lib/motion';
 import { startOffscreenAnimations } from '@/lib/offscreenAnimations';
-import { startOffscreenSections, startWarmingSections } from '@/lib/offscreenSections';
+import { makeSectionsReady, watchWidth } from '@/lib/offscreenSections';
 import { startPaceWatch } from '@/lib/pace';
-import { startSmoothScroll } from '@/lib/smoothScroll';
+import { startScrollShield } from '@/lib/scrollShield';
+import { startPageLinks } from '@/lib/smoothScroll';
 
 // Loaded the first time it is opened (Ctrl/Cmd+K or the search button).
 const CommandPalette = lazy(() =>
@@ -86,23 +86,26 @@ const Page: React.FC<PageProps> = ({ opened, isDark, onToggleTheme }) => {
     if (commandPaletteOpen) setPaletteMounted(true);
   }, [commandPaletteOpen]);
 
-  // Eased wheel scrolling for the whole page (see src/lib/smoothScroll.ts),
-  // from the moment the loading screen opens: nothing scrolls behind it.
-  useEffect(() => appSignals.start('splash-reveal', startSmoothScroll), []);
+  // Nothing scrolls before the loading screen opens.
+  useEffect(() => startPageLinks(), []);
+  useEffect(() => appSignals.start('splash-reveal', startScrollShield), []);
   // Where the page cannot keep up with a scroll, less of it moves.
   useEffect(() => appSignals.start('splash-reveal', startPaceWatch), []);
 
-  // Sections further down are made ready while nothing else goes on, after the
-  // opening and after every change of theme.
-  useEffect(() => (opened ? startWarmingSections() : undefined), [opened, isDark]);
+  // Once the loading screen is gone, the sections further down are made ready
+  // one after another. After a change of theme they take their new colours in the
+  // same way (App.tsx has them stand back for it).
+  useEffect(() => {
+    if (!opened) return;
+    let stopped = false;
+    void makeSectionsReady(() => stopped);
+    return () => { stopped = true; };
+  }, [opened, isDark]);
 
   // Set up behind the loading screen, as soon as every section stands, so that
-  // none of it falls into the opening. Sections far off screen stop rendering
-  // until they come near, and loops in them pause, so each scroll frame stays
-  // cheap; headings further down wait to be reached.
-  useEffect(() => appSignals.start('page-built', startOffscreenSections), []);
+  // none of it falls into the opening. Loops far off the screen pause.
+  useEffect(() => appSignals.start('page-built', watchWidth), []);
   useEffect(() => appSignals.start('page-built', startOffscreenAnimations), []);
-  useEffect(() => appSignals.start('page-built', startMotion), []);
   useEffect(() => appSignals.emit('page-mounted'), []);
 
   // Keyboard shortcut listener for Cmd+K / Ctrl+K

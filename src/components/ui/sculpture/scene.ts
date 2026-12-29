@@ -6,8 +6,10 @@
 
 import { clamp, damp, lerp, onCurve, type Curve } from '@/lib/ease';
 import { createFrameDivider } from '@/lib/frameDivider';
+import { createRhythm } from '@/lib/rhythm';
 import { PORTRAIT_POINTS } from '@/components/ui/portraitPoints';
 import { PRINT_OUTLINE } from '@/components/ui/portraitPrint';
+import { GLIDE, GLIDE_MS, standAt, startOf, type Room } from './stand';
 
 /** The figures, one per section and in the page's order; the first is the portrait. */
 type ShapeName = 'experience' | 'projects' | 'skills' | 'education' | 'contact';
@@ -23,8 +25,6 @@ const VIEW_TILT = [0, 0, 0, 0.36, 0, 0];
 
 const CAMERA_FOV = 35;
 const CAMERA_DISTANCE = 4.3;
-// On phones the figures lie behind the text, so they are drawn faintly there.
-const COMPACT_OPACITY = 0.45;
 // Without the loading screen the dust gathers on its own.
 const REVEAL_DELAY = 0.25;
 const REVEAL_TIME = 2.2;
@@ -38,9 +38,11 @@ const SCATTER_SPREAD = 0.9;
 // little green or blue in it, so where grains pile up the glow stays red
 // instead of running to orange. Light: firmer ink dots laid over the paper,
 // since light added to paper vanishes.
+// `behind`: how strong the figures are where they lie behind the text, as on
+// phones and tablets. The dark grains of the day have to be the fainter ones.
 const THEMES = {
-  dark: { a: 0x7a7a7a, b: 0xc4210d, opacity: 1, hard: 0, size: 1 },
-  light: { a: 0x0b1d26, b: 0xbf2e1b, opacity: 0.8, hard: 1, size: 1.1 },
+  dark: { a: 0x7a7a7a, b: 0xc4210d, opacity: 1, behind: 0.45, hard: 0, size: 1 },
+  light: { a: 0x0b1d26, b: 0xbf2e1b, opacity: 0.8, behind: 0.28, hard: 1, size: 1.1 },
 };
 // The loose grains on the loading screen, until each is in its place.
 const LOOSE = { dark: 0xee5b44, light: 0xbf2e1b };
@@ -568,11 +570,10 @@ const fragmentShader = /* glsl */ `
 // ------------------------------------------------------------------- notes
 
 export type Note =
-  /** The canvas's size on screen, and the screen's. */
-  | { is: 'layout'; size: number; ratio: number; compact: boolean; vw: number; vh: number }
-  /** Where the figure is: `stage` 2.5 is halfway from the third to the fourth,
-      `intro` 1 is on the loading screen. */
-  | { is: 'pose'; stage: number; intro: number; left: number; top: number; scale: number; scroll: number }
+  /** All that its place depends on, and the canvas's pixels for one of the screen's. */
+  | ({ is: 'layout'; ratio: number } & Room)
+  /** How far the page has scrolled, and the stage there (stand.ts). */
+  | { is: 'scroll'; y: number; stage: number }
   | { is: 'pointer'; x: number; y: number; inside: boolean; blocked: boolean }
   | { is: 'theme'; light: boolean }
   /** How far the page will have loaded in `ms` from now, and along which curve;
@@ -585,7 +586,8 @@ export type Note =
   | { is: 'open' }
   /** A click on the figure. */
   | { is: 'poke' }
-  /** Draw every frame (1), every second one (2)... and with what share of the grains. */
+  /** Draw every frame (1), every second one (2)... and with what share of the grains.
+      Where frames are few anyway every one is drawn, unless it is none (Infinity). */
   | { is: 'pace'; every: number; grains: number };
 
 export interface SculptureOptions {
@@ -623,7 +625,7 @@ const LENS = (() => {
 export function createSculpture(
   canvas: HTMLCanvasElement | OffscreenCanvas,
   { count, light, reduceMotion, loading }: SculptureOptions,
-  tell: (event: 'formed' | 'software') => void,
+  tell: (event: 'formed' | 'software' | 'late') => void,
 ): Sculpture | null {
   const asked: WebGLContextAttributes = { alpha: true, antialias: false, depth: false, stencil: false, powerPreference: 'high-performance' };
   const gl = (canvas.getContext('webgl2', asked) ?? canvas.getContext('webgl', asked)) as WebGLRenderingContext | null;
@@ -742,8 +744,8 @@ export function createSculpture(
   };
 
   // --------------------------------------------------------- what it hears
-  let box = { size: 0, ratio: 1, compact: false, vw: 1, vh: 1 };
-  let pose = { stage: 0, intro: loading ? 1 : 0, left: 0, top: 0, scale: 1, scroll: 0 };
+  let box: Room & { ratio: number } | null = null;
+  let page: { y: number; stage: number } | null = null;
   let pointer = { x: -1e4, y: -1e4, inside: false, blocked: false };
   // The run of the load that is on: from where, to where, since when, for how long.
   let load = { from: 0, to: 0, since: 0, ms: 1, curve: [0, 0, 1, 1] as Curve };
@@ -751,9 +753,9 @@ export function createSculpture(
   let grains = 1;
   // Done just before the next drawing: a new size empties the canvas.
   let resized = true;
-  const resize = () => {
+  const resize = (size: number) => {
     resized = false;
-    const pixels = Math.max(1, Math.floor(box.size * box.ratio));
+    const pixels = Math.max(1, Math.floor(size));
     if (canvas.width !== pixels) canvas.width = pixels;
     if (canvas.height !== pixels) canvas.height = pixels;
     gl.viewport(0, 0, pixels, pixels);
@@ -764,9 +766,11 @@ export function createSculpture(
   // turns in even steps.
   let time = 0;
   let last = 0;
-  let placed = false;
-  let lastScroll = 0;
-  let lastLeft = 0;
+  // The page is heard of now and then, and less often the busier it is: from
+  // one of its notes to the next the figure finds its own even way.
+  let stage = NaN;
+  let scroll = NaN;
+  let lastLeft = NaN;
   let velocity = 0;
   let spin = 0;
   let rotY = 0.6;
@@ -781,10 +785,15 @@ export function createSculpture(
   let lastSettled = -1;
   // Without the loading screen, the dust gathers on a timer.
   let opened = !loading;
+  let openedAt = 0;
   // Whether the first figure has formed (and rippled) since the page loaded.
   let formed = false;
   let frames = 0;
   const drawThisFrame = createFrameDivider();
+  /** More than a frame of 60 a second: the screen gets its pictures late. */
+  const LATE_MS = 24;
+  const rhythm = createRhythm(LATE_MS);
+  let usualGap = 0;
   const pulse = (gain = 1) => {
     pulseAge = 0;
     pulseGain = gain;
@@ -806,13 +815,24 @@ export function createSculpture(
   const frame = (now: number) => {
     const gap = last ? Math.max(0, now - last) : 0;
     last = now;
-    const draw = drawThisFrame(gap) && ++frames % every === 0;
+    usualGap += (Math.min(gap, 100) - usualGap) * 0.05;
+    if (formed && rhythm(gap)) tell('late');
+    const draw = drawThisFrame(gap) && (++frames % every === 0 || (every < Infinity && usualGap > LATE_MS));
     const dt = gap ? Math.min(gap / 1000, 0.05) : 1 / 60;
     time += dt;
-    if (lost || !placed || !box.size) return;
-    const { stage, intro } = pose;
-    const scrolled = pose.scroll - lastScroll;
-    lastScroll = pose.scroll;
+    if (lost || !page || !box?.size) return;
+    // 1 on the loading screen, 0 in its place on the page.
+    const intro = !loading ? 0 : opened ? 1 - onCurve(GLIDE, clamp((now - openedAt) / GLIDE_MS, 0, 1)) : 1;
+    // On the loading screen, and at the start, it need not catch up.
+    if (intro === 1 || Number.isNaN(stage)) [stage, scroll] = [page.stage, page.y];
+    stage = damp(stage, page.stage, 9, dt);
+    if (Math.abs(page.stage - stage) < 0.0004) stage = page.stage;
+    const scrolled = damp(scroll, page.y, 14, dt) - scroll;
+    scroll += scrolled;
+    const [there, here] = [startOf(box), standAt(box, stage)];
+    const left = lerp(here.left, there.left, intro);
+    const top = lerp(here.top, there.top, intro);
+    const scale = lerp(here.scale, there.scale, intro);
 
     // The morph, scrubbed by the scroll. On the loading screen the figure is
     // the portrait, which turns into the hero's as it glides into place.
@@ -833,13 +853,13 @@ export function createSculpture(
 
     // Scroll speed streaks the particles; sliding sideways banks the figure.
     velocity = damp(velocity, clamp(scrolled / Math.max(dt, 1e-3) / 2600, -1, 1), 6, dt);
-    const slide = (pose.left - lastLeft) / Math.max(dt, 1e-3) / Math.max(box.vw, 1);
-    lastLeft = pose.left;
+    const slide = Number.isNaN(lastLeft) ? 0 : (left - lastLeft) / Math.max(dt, 1e-3) / Math.max(box.vw, 1);
+    lastLeft = left;
     bank = damp(bank, clamp(-slide * 0.5, -0.5, 0.5), 5, dt);
 
     // Pointer: tilt toward it from anywhere, push particles when close.
-    const localX = ((pointer.x - pose.left) / box.size) * 2 - 1;
-    const localY = -(((pointer.y - pose.top) / box.size) * 2 - 1);
+    const localX = ((pointer.x - left) / box.size) * 2 - 1;
+    const localY = -(((pointer.y - top) / box.size) * 2 - 1);
     const near = pointer.inside && !pointer.blocked && Math.abs(localX) < 1.2 && Math.abs(localY) < 1.2;
     mouse = damp(mouse, near ? 1 : 0, 6, dt);
     const tilt = pointer.inside ? clamp((pointer.y / Math.max(box.vh, 1)) * 2 - 1, -1, 1) * 0.22 : 0;
@@ -878,38 +898,38 @@ export function createSculpture(
       if (missing >= 0) shapeOf(missing + 1);
     }
     if (!draw && !resized) return;
-    if (resized) resize();
+    if (resized) resize(box.size * box.ratio);
 
     if (intro > 0) {
       // A page that opens further down (a reload keeps its place) has the
       // portrait turn into the figure there on its way.
-      const there = Math.round(stage);
-      showPair(0, there);
-      gl.uniform1f(at.uMorph ?? null, there === 0 ? 0 : 1 - intro);
+      const next = Math.round(stage);
+      showPair(0, next);
+      gl.uniform1f(at.uMorph ?? null, next === 0 ? 0 : 1 - intro);
     } else {
       showPair(from, to);
       gl.uniform1f(at.uMorph ?? null, morph);
     }
     const theme = light ? THEMES.light : THEMES.dark;
-    setView(rotX * (1 - intro * 0.6) + intro * 0.04 + tiltOf * (1 - intro), yaw, bank, pose.scale * (1 + Math.sin(time * 1.1) * 0.015));
+    setView(rotX * (1 - intro * 0.6) + intro * 0.04 + tiltOf * (1 - intro), yaw, bank, scale * (1 + Math.sin(time * 1.1) * 0.015));
     gl.uniform1f(at.uFocus ?? null, Math.max(intro, heroWeight));
     // The portrait's grains grow with it to keep the face as solid.
-    gl.uniform1f(at.uFocusSize ?? null, (box.compact ? 1.4 : 0.87) * pose.scale);
+    gl.uniform1f(at.uFocusSize ?? null, (box.compact ? 1.4 : 0.87) * scale);
     // Fewer grains are drawn larger, so the figure stays as full.
     gl.uniform1f(at.uSize ?? null, 16 * (box.size / 700) * theme.size * Math.pow(grains, -0.35));
     gl.uniform1f(at.uPixel ?? null, box.ratio);
     gl.uniform1f(at.uPrint ?? null, loading ? intro : 0);
-    gl.uniform1f(at.uDot ?? null, (PHOTO.unit * pose.scale * box.size * box.ratio) / TAN_HALF);
+    gl.uniform1f(at.uDot ?? null, (PHOTO.unit * scale * box.size * box.ratio) / TAN_HALF);
     // Round the lens, and inside the canvas.
-    const free = (VISIBLE_HALF * 0.97) / pose.scale - LENS_UP;
+    const free = (VISIBLE_HALF * 0.97) / scale - LENS_UP;
     const ring = Math.min(0.92, free * 0.86);
     gl.uniform2f(at.uRing ?? null, ring, Math.min(0.95, free - ring));
     gl.uniform1f(at.uWait ?? null, reduceMotion ? 0 : 1);
-    gl.uniform1f(at.uOpacity ?? null, theme.opacity * (box.compact ? lerp(COMPACT_OPACITY, 1, portraitWeight) : 1));
+    gl.uniform1f(at.uOpacity ?? null, theme.opacity * lerp(1, theme.behind, box.behind * (1 - portraitWeight)));
     gl.uniform1f(at.uVel ?? null, reduceMotion ? 0 : velocity);
     gl.uniform3f(at.uMouse ?? null, localX, localY, mouse);
     // Keep the outermost dust inside the canvas at the current scale.
-    gl.uniform1f(at.uScatter ?? null, Math.min(1, (VISIBLE_HALF * 0.94) / ((SCATTER_MIN + SCATTER_SPREAD) * pose.scale)));
+    gl.uniform1f(at.uScatter ?? null, Math.min(1, (VISIBLE_HALF * 0.94) / ((SCATTER_MIN + SCATTER_SPREAD) * scale)));
     gl.uniform1f(at.uReveal ?? null, reveal);
     gl.uniform1f(at.uPulse ?? null, pulseGain * Math.exp(-pulseAge * 1.4) * (pulseAge < 4 ? 1 : 0));
     gl.uniform1f(at.uPulseRadius ?? null, pulseAge * 2.2);
@@ -926,20 +946,14 @@ export function createSculpture(
   return {
     frame,
     note: (note) => {
-      if (note.is === 'pose') {
-        pose = note;
-        if (!placed) {
-          placed = true;
-          lastScroll = note.scroll;
-          lastLeft = note.left;
-        }
-      } else if (note.is === 'pointer') pointer = note;
+      if (note.is === 'scroll') page = note;
+      else if (note.is === 'pointer') pointer = note;
       else if (note.is === 'layout') {
         box = note;
         resized = true;
       } else if (note.is === 'load') load = { from: reveal, to: note.value, since: last || performance.now(), ms: note.ms, curve: note.curve };
       else if (note.is === 'click') pulse(0.9);
-      else if (note.is === 'open') opened = true;
+      else if (note.is === 'open') [opened, openedAt] = [true, last || performance.now()];
       else if (note.is === 'pace') ({ every, grains } = note);
       else if (note.is === 'poke') {
         pulse();

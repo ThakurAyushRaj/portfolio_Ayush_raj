@@ -20,7 +20,7 @@ import { onViewportScroll, viewport } from '@/lib/viewport';
  * nib fills the name with ink and lifts each letter it passes under, the blades
  * of the lens open and let the light in, and in front of it dots fly in from all
  * round and become his photo (BrassSculpture). Behind it all the ring on the
- * lens's barrel turns from one opening to the next. Out of the lens come the
+ * lens's barrel turns, evenly and by itself. Out of the lens come the
  * tools and products he works with, one after another, and float round the name.
  * Below runs the ruler of the page's connector: its ink is what has loaded, its
  * three diamonds turn as fonts, page and portrait come in, and the site's
@@ -141,13 +141,11 @@ const INK: [part: string, at: (n: number) => Keyframe][] = [
   ['.boot__well > span', (n) => ({ transform: `translateX(${(1 - n) * 100}%)` })],
   ['.boot__front', (n) => ({ transform: `translateX(${n * 120 - 10}%)`, opacity: Math.min(1, n * 30, (1 - n) * 30) })],
 ];
-/** How far the lens is open (of 1) with a share of the page loaded; index.html has it at the start. */
-const openAt = (load: number) => 0.1 + 0.9 * load;
+/** How far the lens is open (of 1) with a share of the page loaded; index.html has it at the start. Little at first, as the load races ahead there. */
+const openAt = (load: number) => 0.1 + 0.9 * load ** 1.6;
 /** All the numbers it counts, one below the other, and how tall a line of them is (.splash__pct). */
 const NUMBERS = Array.from({ length: 101 }, (_, n) => String(n).padStart(2, '0')).join('\n');
 const NUMBER_EM = 1.2;
-/** How far the ring on the barrel turns, in degrees: from the first of its nine openings to the last (index.html). */
-const BARREL_TURN = -160;
 /** Steps of one run of the ink: enough for the second word to start where the first ends. The letters need more, as each is up for a moment only. */
 const STEPS = 24;
 const LETTER_STEPS = 72;
@@ -220,7 +218,7 @@ export const SplashScreen: React.FC<{ onFinish: () => void }> = ({ onFinish }) =
       strike(marks.current?.children[LOADS.findIndex((load) => load.key === key)]?.querySelector('b') ?? null);
       const wave = boot.querySelector('.boot__wave');
       wave?.getAnimations().forEach((animation) => animation.cancel());
-      wave?.animate([{ opacity: 0.55, transform: 'none' }, { opacity: 0, transform: 'scale(2.3)' }], { duration: 1200, easing: 'cubic-bezier(0.2, 0.6, 0.35, 1)' });
+      wave?.animate([{ opacity: 0.55, transform: 'none' }, { opacity: 0, transform: 'scale(2.23)' }], { duration: 1200, easing: 'cubic-bezier(0.2, 0.6, 0.35, 1)' });
     };
     setLoads({ ...state });
     // The sections are laid out with their own fonts, so only once.
@@ -251,7 +249,6 @@ export const SplashScreen: React.FC<{ onFinish: () => void }> = ({ onFinish }) =
     const parts: { el: Element | null; at: (load: number) => Keyframe; steps?: number }[] = [
       ...words,
       ...lens,
-      ...(reduce ? [] : [{ el: boot.querySelector('.boot__scale'), at: (load: number): Keyframe => ({ transform: `rotate(${load * BARREL_TURN}deg)` }) }]),
       ...ruler,
       ...(reduce ? [] : letters.map(({ el, word, at }) => ({ el, at: (load: number) => at(inWord(load, word)), steps: LETTER_STEPS }))),
     ];
@@ -369,7 +366,7 @@ export const SplashScreen: React.FC<{ onFinish: () => void }> = ({ onFinish }) =
       });
     };
 
-    /** In focus: ring and brackets stop hunting, the brackets close in, and the shutter clicks. */
+    /** In focus: the brackets stop hunting and close in, and the shutter clicks. */
     const lock = () => {
       // Usually long done. What is measured below has to be in its place.
       releaseSections();
@@ -382,15 +379,12 @@ export const SplashScreen: React.FC<{ onFinish: () => void }> = ({ onFinish }) =
       appSignals.emit('shutter');
       click(boot, letters);
       if (bear.current && shadow.current) rejoice(bear.current, shadow.current);
-      const settle = (part: string, rest: string) => {
-        const el = boot.querySelector<HTMLElement | SVGElement>(part);
-        if (!el) return;
-        const now = getComputedStyle(el).transform;
-        el.style.animation = 'none';
-        el.animate([{ transform: now }, { transform: rest }], { duration: 360, easing: 'cubic-bezier(0.34, 1.7, 0.5, 1)', fill: 'forwards' });
-      };
-      settle('.boot__frame', `scale(${LOCKED})`);
-      settle('.boot__ring', 'none');
+      const brackets = boot.querySelector<HTMLElement>('.boot__frame');
+      if (brackets) {
+        const now = getComputedStyle(brackets).transform;
+        brackets.style.animation = 'none';
+        brackets.animate([{ transform: now }, { transform: `scale(${LOCKED})` }], { duration: 360, easing: 'cubic-bezier(0.34, 1.7, 0.5, 1)', fill: 'forwards' });
+      }
       lens.forEach(({ el, at }) => el?.animate(
         [{ ...at(1), easing: 'cubic-bezier(0.5, 0, 0.9, 0.5)' }, { ...at(0.08), offset: 0.36, easing: 'cubic-bezier(0.15, 0.7, 0.3, 1)' }, at(1)],
         { duration: BEAT_MS, fill: 'forwards' },

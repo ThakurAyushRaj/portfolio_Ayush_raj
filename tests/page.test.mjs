@@ -35,11 +35,31 @@ describe('the page', () => {
     await page.until(`document.querySelector('.splash__says')?.textContent === 'Welcome back!'`);
     await page.until(`document.querySelectorAll('.splash__loads li[data-in]').length === 3`);
     await page.until(`document.querySelector('.splash__says')?.textContent === 'Say cheese!'`);
-    assert.ok(await page.run(`document.querySelector('.boot__scale').getAnimations().length > 0`), 'the ring on the barrel stands still');
+    const turns = await page.run(`['.boot__scale', '.boot__blades', '.boot__ring'].map((part) => document.querySelector(part).getAnimations()
+      .filter((run) => run.effect.getKeyframes().some((step) => step.transform)).map((run) => { const { iterations, easing } = run.effect.getTiming(); return (iterations === Infinity) + ' ' + easing + ' ' + run.effect.getKeyframes()[0].easing; }).join())`);
+    assert.deepEqual(turns, Array(3).fill('true linear linear'), 'a part of the lens does not turn evenly by itself');
     assert.equal(await page.run(`document.querySelectorAll('.splash__runner .ai-face').length`), 1);
     assert.ok(await page.run(`document.querySelector('.splash__runner > span').getAnimations().length > 0`), 'the bear stands still');
     await page.until(`!!document.querySelector('.ai-dock') && !document.querySelector('.splash, #boot, .splash__jumper')`);
     assert.deepEqual(page.errors, []);
+    await page.close();
+  });
+
+  it('shows the whole ring of the lens while it loads, on every shape of screen', async () => {
+    const page = await open();
+    await page.tab('Page.reload');
+    await page.until(`!!document.querySelector('.boot__barrel circle')`);
+    for (const [width, height] of [[390, 844], [844, 390], [1280, 600], [1920, 1080]]) {
+      await page.tab('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
+      // From the middle of the lens to the outermost circle: a box round something that turns would be too large.
+      const room = await page.run(`(() => {
+        const slot = document.querySelector('.boot__slot').getBoundingClientRect();
+        const [x, y] = [slot.left + slot.width / 2, slot.top + slot.height * 0.41];
+        const edges = [...document.querySelectorAll('.boot__barrel circle')].map((c) => (c.r.baseVal.value + parseFloat(getComputedStyle(c).strokeWidth) / 2) * parseFloat(getComputedStyle(c.ownerSVGElement).width) / c.ownerSVGElement.viewBox.baseVal.width);
+        return Math.min(x, innerWidth - x, y, innerHeight - y) - Math.max(...edges);
+      })()`);
+      assert.ok(room > 5, `cut off at ${width} x ${height}: ${room.toFixed(1)}px to the edge of the screen`);
+    }
     await page.close();
   });
 

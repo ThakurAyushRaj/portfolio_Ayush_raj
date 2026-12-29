@@ -1,5 +1,4 @@
 import React, { memo, useCallback, useRef, useState } from 'react';
-import { useInView } from 'framer-motion';
 import {
   ArrowUpRight, AudioLines, Cloud, Database, LayoutGrid, Server, Smartphone, Terminal, Wrench,
   type LucideIcon,
@@ -56,7 +55,7 @@ const ASK_WIDTH = [8, 16, 18];
 
 const vars = (values: Record<string, string | number>) => values as React.CSSProperties;
 // A key's place on the board, and in its entrance: five of them come up at a time.
-const turn = (at: number) => ({ '--at': at, '--in': at - (at % 5) });
+const turn = (at: number) => ({ '--at': at, '--in': at % 6 });
 const span = ([phone, tablet, desk]: number[]) => ({ '--phone': phone, '--tablet': tablet, '--desk': desk });
 
 const twoDigits = (n: number) => String(n).padStart(2, '0');
@@ -158,8 +157,6 @@ export const Skills: React.FC = () => {
   const [pointed, setPointed] = useState<PlacedTool | null>(null);
   const [pressed, setPressed] = useState<PlacedTool | null>(null);
   const box = useRef<HTMLDivElement>(null);
-  const keys = useRef<HTMLDivElement>(null);
-  const risen = useInView(keys, { once: true, amount: 0.12 });
   const seen = useSeenAtRest(box, 0.25);
   const { step, next, reduce } = useFlow(TOUR.length, seen, 0);
 
@@ -188,14 +185,14 @@ export const Skills: React.FC = () => {
     <section id="skills" className="py-12 md:py-16 border-t border-fam-line relative">
       <div className="space-y-8 md:space-y-10">
         <SectionHeader index="03" label={`${TOOLS.length} tools · ${SKILL_GROUPS.length} groups`} icon={<Wrench />} lead="What I" accent="Build With">
-          Point at a key to see how well I know the tool and which projects it went into.
+          <span className="hidden [@media(hover:hover)]:inline">Point at</span><span className="[@media(hover:hover)]:hidden">Tap</span> a key to see how well I know the tool and which projects it went into.
         </SectionHeader>
 
         <GlassIcons items={filters} />
 
         <div ref={box} className="kb" data-stop data-playing={(seen && touring) || undefined}>
           <Screen tool={shown} touring={touring} onEnd={next} />
-          <div ref={keys} className="kb-keys" data-in={risen || undefined} data-seen={seen || undefined} onMouseLeave={letGo} onBlur={letGo}>
+          <div className="kb-keys" data-seen={seen || undefined} onMouseLeave={letGo} onBlur={letGo}>
             {SKILL_GROUPS.map((g, i) => {
               const off = group !== 'all' && group !== g.id;
               const { tool: width, last } = WIDTHS[g.id];

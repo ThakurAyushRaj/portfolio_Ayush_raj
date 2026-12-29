@@ -25,12 +25,13 @@ import { GlassButton } from '@/components/ui/GlassButton';
 import { LockButton } from '@/components/ui/LockButton';
 import { GlassIcon } from '@/components/ui/GlassIcon';
 import { SendButton } from '@/components/ui/SendButton';
-import { EASE_OUT, calm } from '@/lib/motionVariants';
+import { EASE_OUT } from '@/lib/ease';
 import { sendContactEmail } from '@/lib/sendEmail';
 import { ARMark, BrandTile } from '@/components/ui/BrandMark';
 import { ASSISTANT } from '@/data/site';
 import { whenAtRest } from '@/lib/viewport';
 import { useLit } from '@/lib/lit';
+import { useSeenAtRest } from '@/lib/useFlow';
 
 // Contact, set as a messenger: a profile card (animated cover, avatar with a
 // turning ring and online dot, quick facts, channels) beside a chat. The chat
@@ -75,21 +76,6 @@ const CHANNELS: Channel[] = [
 ];
 
 // ── Variants ──────────────────────────────────────────────────────────
-// Entrances move with transform strings, so they run on the GPU:
-// they play while the page is still scrolling, and as separate x / y values
-// they restyled a dozen elements in every frame of it. Reduced motion gets the
-// calm() ones.
-const cardStagger: Variants = { hidden: {}, show: { transition: { staggerChildren: 0.09, delayChildren: 0.1 } } };
-const rise: Variants = {
-  hidden: { opacity: 0, transform: 'translateY(18px)' },
-  show: { opacity: 1, transform: 'translateY(0px)', transition: { duration: 0.6, ease: EASE_OUT } },
-};
-// The three quick facts rise one after another, inside the card's own stagger.
-const factStagger: Variants = { hidden: {}, show: { transition: { staggerChildren: 0.08 } } };
-const fact: Variants = {
-  hidden: { opacity: 0, transform: 'translateY(12px)' },
-  show: { opacity: 1, transform: 'translateY(0px)', transition: { duration: 0.55, ease: EASE_OUT } },
-};
 const replyStagger: Variants = { hidden: {}, show: { transition: { staggerChildren: 0.06 } } };
 const reply: Variants = {
   hidden: { opacity: 0, y: 10, scale: 0.9 },
@@ -131,7 +117,7 @@ const DRIFT_B = [
 ];
 const ProfileCover: React.FC = () => {
   const ref = useRef<HTMLDivElement>(null);
-  const inView = useInView(ref);
+  const inView = useSeenAtRest(ref, 0);
   const reduce = useReducedMotion();
   const run = inView && !reduce;
   // One ease per leg of the drift.
@@ -267,7 +253,6 @@ const SentBurst: React.FC = () => (
 
 const STEP_LABELS = ['Name', 'Email', 'Topic', 'Message'];
 
-const CALM = { rise: calm(rise), fact: calm(fact) };
 
 // The postmark: a dial with the place and the time, and waves that run off to
 // its side, away from the stamp. Measured from the middle of the dial.
@@ -413,22 +398,6 @@ const ChatCard: React.FC = () => {
     observer.observe(el);
     observer.observe(content);
     return () => observer.disconnect();
-  }, []);
-
-  // The thread scrolls first; once it can't move further that way, the
-  // wheel goes on to the page. Lenis listens on window, so a wheel the
-  // thread can still use stops here and scrolls the thread natively.
-  useEffect(() => {
-    const el = threadRef.current;
-    if (!el) return;
-    const onWheel = (e: WheelEvent) => {
-      const max = el.scrollHeight - el.clientHeight;
-      if (max <= 1 || e.deltaY === 0) return;
-      const canMove = e.deltaY > 0 ? el.scrollTop < max - 1 : el.scrollTop > 0;
-      if (canMove) e.stopPropagation();
-    };
-    el.addEventListener('wheel', onWheel, { passive: true });
-    return () => el.removeEventListener('wheel', onWheel);
   }, []);
 
   const shake = (text: string) => {
@@ -868,10 +837,11 @@ const ChatCard: React.FC = () => {
   );
 };
 
+/** At which percent of the card's way in a part of it starts ("Arrivals" in index.css). */
+const from = (percent: number) => ({ '--from': percent }) as React.CSSProperties;
+
 // ── Section ───────────────────────────────────────────────────────────
 export const Contact: React.FC = () => {
-  const reduce = useReducedMotion();
-  const moves = reduce ? CALM : { rise, fact };
   const tileHover = useLit();
   const [copied, setCopied] = useState<string | null>(null);
 
@@ -900,14 +870,8 @@ export const Contact: React.FC = () => {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-stretch">
           {/* ── Profile ───────────────────────────────────────────────── */}
           <SpotlightCard className="lg:col-span-5 h-full" tilt={1.2}>
-            <motion.div
-              className="ct-profile flex flex-col h-full p-4 sm:p-5 gap-5"
-              variants={cardStagger}
-              initial="hidden"
-              whileInView="show"
-              viewport={{ once: true, amount: 0.25 }}
-            >
-              <motion.div variants={moves.rise} className="relative">
+            <div data-arrives className="ct-profile flex flex-col h-full p-4 sm:p-5 gap-5">
+              <div className="relative">
                 <ProfileCover />
                 <div className="absolute inset-x-0 top-0 flex items-center justify-between gap-3 p-3">
                   <p className="font-mono text-[10.5px] uppercase tracking-[0.16em] text-fam-text/80">Reach me directly</p>
@@ -919,31 +883,31 @@ export const Contact: React.FC = () => {
                     Open to SDE roles
                   </span>
                 </div>
-              </motion.div>
+              </div>
 
-              <motion.div variants={moves.rise} data-dial-avoid="dial" className="-mt-14 px-2 space-y-3">
+              <div data-arrive="up" style={from(14)} data-dial-avoid="dial" className="-mt-14 px-2 space-y-3">
                 <Avatar />
                 <div>
                   <h3 className="font-display text-[1.9rem] leading-none tracking-[-0.02em] text-fam-text">Ayush Raj</h3>
                   <p className="mt-1.5 text-sm text-fam-muted">Software Development Engineer · aNquest Media</p>
                 </div>
-              </motion.div>
+              </div>
 
               {/* Quick facts: one strip of three readouts, the time with a live clock face. */}
-              <motion.dl variants={factStagger} data-dial-avoid="dial" className="ct-stats">
-                <motion.div variants={moves.fact} className="ct-stat">
+              <dl data-arrive="up" style={from(20)} data-dial-avoid="dial" className="ct-stats">
+                <div className="ct-stat">
                   <dt><ClockGlyph className="ct-stat__icon" />Local time</dt>
                   <dd><LocalTime /></dd>
-                </motion.div>
-                <motion.div variants={moves.fact} className="ct-stat">
+                </div>
+                <div className="ct-stat">
                   <dt><MessageSquareReply className="ct-stat__icon" aria-hidden="true" />Replies</dt>
                   <dd>&lt; 24 <span className="ct-stat__unit">hours</span></dd>
-                </motion.div>
-                <motion.div variants={moves.fact} className="ct-stat">
+                </div>
+                <div className="ct-stat">
                   <dt><MapPin className="ct-stat__icon" aria-hidden="true" />Based in</dt>
                   <dd>Greater Noida</dd>
-                </motion.div>
-              </motion.dl>
+                </div>
+              </dl>
 
               <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-2">
                 {CHANNELS.map(({ label, value, href, icon: Icon, external, download, copy: copyValue }) => (
@@ -979,7 +943,7 @@ export const Contact: React.FC = () => {
                   </li>
                 ))}
               </ul>
-            </motion.div>
+            </div>
           </SpotlightCard>
 
           {/* ── Chat ──────────────────────────────────────────────────── */}

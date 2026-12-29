@@ -21,7 +21,7 @@ The website of Ayush Raj, Software Development Engineer at aNquest Media: EMR, H
 | Part | With |
 | --- | --- |
 | Page | React 18, TypeScript, Vite, Tailwind CSS |
-| Movement | Framer Motion, Lenis for scrolling, CSS animations; the dust figure is WebGL in a web worker, without a 3D library |
+| Movement | Framer Motion, and CSS animations that the browser ties to its own scroll; the dust figure is WebGL in a web worker, without a 3D library |
 | AI | Google Gemini behind a Vercel Edge Function, streamed to the page |
 | Limits | Requests counted per visitor and per day in Upstash Redis |
 | Messages | EmailJS |

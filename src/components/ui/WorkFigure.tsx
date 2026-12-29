@@ -2,8 +2,8 @@ import React from 'react';
 
 /**
  * Small line drawings beside each piece of work in Experience: what it was, in
- * a glance. They draw themselves once when their row comes on screen ([data-in]
- * on the list) and act once more under the pointer ([data-lit] on the item).
+ * a glance. They act once when the list is first seen ([data-show] on the item)
+ * and once more under the pointer ([data-lit]).
  * All of them share one box of 104 x 64 and four classes ("Work figures" in
  * index.css): is-line and is-tone are strokes, is-soft and is-full are fills.
  */

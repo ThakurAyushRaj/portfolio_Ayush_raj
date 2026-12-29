@@ -1,5 +1,5 @@
-import React, { useLayoutEffect, useRef } from 'react';
-import { motion, useInView, useMotionValue, useSpring, useTransform, useReducedMotion, type Variants } from 'framer-motion';
+import React, { useRef } from 'react';
+import { motion, useMotionValue, useSpring, useTransform, useReducedMotion } from 'framer-motion';
 import { useLit } from '@/lib/lit';
 import { isPageMoving } from '@/lib/viewport';
 
@@ -12,8 +12,8 @@ import { isPageMoving } from '@/lib/viewport';
  * Changed: the light is tracked per card (local coordinates, so it works
  * inside transformed parents), coloured from the Ink & Signal accent rather
  * than a rainbow hue, drawn with real elements (older CSS hides ::before and
- * ::after on some cards), and the card gets a framer-motion entrance, a
- * hover lift (CSS) and an optional small 3D tilt. A card that slides under a
+ * ::after on some cards), and the card gets a hover lift (CSS) and an optional
+ * small 3D tilt. A card that slides under a
  * still pointer in the middle of a scroll lights up too, so the light is a
  * layer that is moved, never repainted.
  */
@@ -23,15 +23,11 @@ type Props = {
   className?: string;
   /** Max tilt in degrees; 0 turns tilt off. */
   tilt?: number;
-  /** Variants for staggered entrance from a parent; when left out the card reveals itself in view. */
-  variants?: Variants;
   as?: 'div' | 'article' | 'li';
-  /** false: no entrance of its own (a parent motion element animates it). */
-  reveal?: boolean;
   style?: React.CSSProperties;
 };
 
-export const SpotlightCard: React.FC<Props> = ({ children, className = '', tilt = 4, variants, as = 'div', style, reveal = true }) => {
+export const SpotlightCard: React.FC<Props> = ({ children, className = '', tilt = 4, as = 'div', style }) => {
   const ref = useRef<HTMLElement>(null);
   const lightRef = useRef<HTMLElement>(null);
   const ringRef = useRef<HTMLSpanElement>(null);
@@ -78,20 +74,6 @@ export const SpotlightCard: React.FC<Props> = ({ children, className = '', tilt 
   const Tag = motion[as] as typeof motion.div;
   const tilting = tilt > 0 && !reduce;
 
-  // Its own entrance is played by the browser, on `translate`, which leaves
-  // the transform to the tilt.
-  const rises = reveal && !variants && !reduce;
-  const seen = useInView(ref, { once: true, amount: 0.15 });
-  useLayoutEffect(() => {
-    if (!rises || !seen) return;
-    const rise = ref.current?.animate([{ opacity: 0, translate: '0 28px' }, { opacity: 1, translate: '0 0' }], {
-      duration: 750,
-      easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
-      fill: 'backwards',
-    });
-    return () => rise?.cancel();
-  }, [rises, seen]);
-
   return (
     <Tag
       ref={ref as React.Ref<HTMLDivElement>}
@@ -102,9 +84,7 @@ export const SpotlightCard: React.FC<Props> = ({ children, className = '', tilt 
       style={{
         ...style,
         ...(tilting ? { rotateX: rx, rotateY: ry, transformPerspective: 1100 } : null),
-        ...(rises && !seen ? { opacity: 0 } : null),
       }}
-      variants={reveal ? variants : undefined}
     >
       <span className="spot-card__light" aria-hidden="true"><i ref={lightRef} /></span>
       <span ref={ringRef} className="spot-card__ring" aria-hidden="true" />

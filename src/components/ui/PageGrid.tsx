@@ -11,7 +11,8 @@ export const PageGrid: React.FC = () => {
 
   useEffect(() => {
     const el = ref.current;
-    if (!el) return;
+    // The browser fades it by itself (index.css).
+    if (!el || CSS.supports('animation-timeline: scroll()')) return;
     let shown = -1;
 
     // Written in framer-motion's render step, from the shared scroll position.

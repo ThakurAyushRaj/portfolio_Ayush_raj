@@ -1,5 +1,4 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { animate, motion, useInView, useReducedMotion } from 'framer-motion';
 import { ArrowUpRight, AudioLines, Brain, Briefcase, Code2, Layers, Mic, Volume2 } from 'lucide-react';
 import { SectionHeader } from '@/components/ui/SectionHeader';
 import { ResumeCard } from '@/components/ui/ResumeCard';
@@ -7,8 +6,7 @@ import { GlassButton } from '@/components/ui/GlassButton';
 import { StepBar } from '@/components/ui/ProjectScene';
 import { ToolMark } from '@/components/ui/ToolMark';
 import { WorkFigure, type WorkFigureKind } from '@/components/ui/WorkFigure';
-import { calm, riseItemGpu } from '@/lib/motionVariants';
-import { useFlow } from '@/lib/useFlow';
+import { useFlow, useSeenAtRest } from '@/lib/useFlow';
 import { useLit } from '@/lib/lit';
 import { showProject } from '@/lib/projectLink';
 import { toolTone } from '@/lib/toolTone';
@@ -190,16 +188,14 @@ const Grounds: React.FC = () => <>{times(3).map((i) => <i key={i} className="xf_
 
 const FocusSheet: React.FC = () => {
   const ref = useRef<HTMLDivElement>(null);
-  // It starts as soon as a part of it shows, in the middle of a scroll too:
-  // whoever stops here finds it at work.
-  const seen = useInView(ref, { amount: 0.12 });
+  const seen = useSeenAtRest(ref, 0.12);
   const { step, setStep, next } = useFlow(FOCUS.length, seen, 0);
   const shown = Math.max(step, 0);
   return (
-    <div ref={ref} className="x-sheet xf" data-stop data-step={shown} data-playing={seen || undefined}>
+    <div ref={ref} className="x-sheet xf" data-stop data-arrives data-step={shown} data-playing={seen || undefined}>
       <div className="xf__stage">
         <Grounds />
-        <Plates step={step} />
+        <Plates step={shown} />
       </div>
       <div className="xf__areas">
         <span className="xf__tab" style={{ '--at': shown } as React.CSSProperties} aria-hidden="true"><Grounds /></span>
@@ -237,42 +233,23 @@ const inWords = (months: number) => {
   return [years && `${years} yr`, rest && `${rest} mo`].filter(Boolean).join(' ');
 };
 
-// Counts up to n once `run` turns true, straight into the text.
-const CountUp: React.FC<{ to: number; run: boolean; say: (n: number) => string }> = ({ to, run, say }) => {
-  const ref = useRef<HTMLSpanElement>(null);
-  const reduce = useReducedMotion();
-  useEffect(() => {
-    if (!run || reduce) return;
-    const count = animate(1, to, {
-      duration: RULER_S,
-      ease: 'linear',
-      onUpdate: (n) => {
-        if (ref.current) ref.current.textContent = say(Math.round(n));
-      },
-    });
-    return () => count.stop();
-  }, [run, reduce, to, say]);
-  return (
-    <span>
-      <span ref={ref} aria-hidden="true">{say(reduce ? to : 1)}</span>
-      <span className="sr-only">{say(to)}</span>
-    </span>
-  );
-};
-const count = (months: number) => String(months);
+/** The months counted up to today, one under the other: the scroll rolls them past ("The months" in index.css). */
+const Roll: React.FC<{ to: number }> = ({ to }) => (
+  <p className="xt__big">
+    <span className="sr-only">{to}</span>
+    <span className="xt__roll" aria-hidden="true"><span>{times(to).map((i) => <span key={i}>{i + 1}</span>)}</span></span>
+  </p>
+);
 
-// The path is drawn from the left while the count runs, and all that stands
-// along it comes up as it passes (--at: how far along that is). Then "Now"
+// The scroll draws the path from the left while the months roll past. Then "Now"
 // beats, and a light goes on running where it is level.
-const RULER_S = 2.2;
 /** Where it begins and where it is level, in hundredths of the plot's height, and how many months it climbs. */
 const LOW = 74;
 const HIGH = 34;
 const CLIMB = 2.4;
 const TenureRuler: React.FC = () => {
   const ref = useRef<HTMLDivElement>(null);
-  const seen = useInView(ref, { once: true, amount: 0.5 });
-  const onScreen = useInView(ref);
+  const seen = useSeenAtRest(ref, 0.5);
   const [pointed, setPointed] = useState<number | null>(null);
   const months = monthsSoFar();
   // Every month is named while there is room; later, only every third.
@@ -285,12 +262,12 @@ const TenureRuler: React.FC = () => {
       ref={ref}
       className="x-sheet xt"
       data-stop
-      data-in={seen || undefined}
-      data-playing={(seen && onScreen) || undefined}
-      style={{ '--months': months, '--trip': `${RULER_S}s`, '--low': `${LOW}%`, '--high': `${HIGH}%`, '--level': climb / 100 / months } as React.CSSProperties}
+      data-arrives
+      data-playing={seen || undefined}
+      style={{ '--months': months, '--low': `${LOW}%`, '--high': `${HIGH}%`, '--level': climb / 100 / months } as React.CSSProperties}
     >
       <div className="xt__count">
-        <p className="xt__big"><CountUp to={months} run={seen} say={count} /></p>
+        <Roll to={months} />
         <p>
           <b>{months === 1 ? 'month' : 'months'}</b> at {JOB.company},
           <br />
@@ -311,25 +288,26 @@ const TenureRuler: React.FC = () => {
       >
         <div className="xt__wipe">
           <div>
-            <svg viewBox={`0 0 ${months * 100} 100`} preserveAspectRatio="none">
-              <defs>
-                <linearGradient id="xt-area" x1="0" y1="0" x2="0" y2="1"><stop offset="0.2" className="xt__shade" /><stop offset="1" className="xt__shade is-clear" /></linearGradient>
-                <linearGradient id="xt-line" x1="0" y1="0" x2="1" y2="0"><stop offset="0" className="xt__ink" /><stop offset={climb / 100 / months} className="xt__red" /></linearGradient>
-              </defs>
-              <path fill="url(#xt-area)" d={`${line}V100H0Z`} />
-              <path className="xt__line" stroke="url(#xt-line)" d={line} />
-            </svg>
+            <div className="xt__art">
+              <svg viewBox={`0 0 ${months * 100} 100`} preserveAspectRatio="none">
+                <defs>
+                  <linearGradient id="xt-area" x1="0" y1="0" x2="0" y2="1"><stop offset="0.2" className="xt__shade" /><stop offset="1" className="xt__shade is-clear" /></linearGradient>
+                  <linearGradient id="xt-line" x1="0" y1="0" x2="1" y2="0"><stop offset="0" className="xt__ink" /><stop offset={climb / 100 / months} className="xt__red" /></linearGradient>
+                </defs>
+                <path fill="url(#xt-area)" d={`${line}V100H0Z`} />
+                <path className="xt__line" stroke="url(#xt-line)" d={line} />
+              </svg>
+              <p className="xt__joined"><i />Joined</p>
+              <p className="xt__role">
+                <span>Current role</span>
+                <b><span className="xt__long">{JOB.role}</span><span className="xt__short">SDE</span></b>
+                <small>{inWords(months)}</small>
+              </p>
+              <span className="xt__light" />
+              <span className="xt__now"><i /><b>Now</b></span>
+            </div>
           </div>
         </div>
-
-        <p className="xt__joined"><i />Joined</p>
-        <p className="xt__role">
-          <span>Current role</span>
-          <b><span className="xt__long">{JOB.role}</span><span className="xt__short">SDE</span></b>
-          <small>{inWords(months)}</small>
-        </p>
-        <span className="xt__light" />
-        <span className="xt__now"><i /><b>Now</b></span>
         {pointed !== null && (
           <span className="xt__cursor" style={{ left: `${((pointed + 0.5) / months) * 100}%` }} data-edge={pointed < 2 ? 'left' : pointed > months - 3 ? 'right' : undefined}>
             <span><b>{nameOf(FIRST + pointed)}</b>Month {pointed + 1}</span>
@@ -338,7 +316,7 @@ const TenureRuler: React.FC = () => {
       </div>
       <ol className="xt__months" aria-hidden="true">
         {times(months).map((i) => (
-          <li key={i} data-on={pointed === i || undefined} data-now={i === months - 1 || undefined} style={{ '--at': i / months } as React.CSSProperties}>{i % every === 0 && <span>{MONTHS[(FIRST + i) % 12]}</span>}</li>
+          <li key={i} data-on={pointed === i || undefined} data-now={i === months - 1 || undefined}>{i % every === 0 && <span>{MONTHS[(FIRST + i) % 12]}</span>}</li>
         ))}
       </ol>
     </div>
@@ -349,9 +327,16 @@ const TenureRuler: React.FC = () => {
 
 const JobSheet: React.FC = () => {
   const did = useRef<HTMLOListElement>(null);
-  const seen = useInView(did, { once: true, amount: 0.2 });
+  const seen = useSeenAtRest(did, 0.2);
+  // The first time it is seen each drawing plays once, one after another.
+  const [show, setShow] = useState<'soon' | 'now' | 'over'>('soon');
+  useEffect(() => { if (seen) setShow((was) => (was === 'soon' ? 'now' : was)); }, [seen]);
+  useEffect(() => {
+    if (show !== 'now') return;
+    const over = window.setTimeout(() => setShow('over'), 1900);
+    return () => window.clearTimeout(over);
+  }, [show]);
   const lit = useLit();
-  const reduce = useReducedMotion();
   const months = monthsSoFar();
   const facts = [
     ['Period', `${nameOf(FIRST)} – Present`],
@@ -360,14 +345,7 @@ const JobSheet: React.FC = () => {
     ['Location', JOB.location],
   ];
   return (
-    <motion.article
-      className="x-sheet xr"
-      data-stop
-      variants={reduce ? calm(riseItemGpu) : riseItemGpu}
-      initial="hidden"
-      whileInView="show"
-      viewport={{ once: true, amount: 0.1 }}
-    >
+    <article className="x-sheet xr" data-stop>
       <div className="xr__cover">
         <span className="spot-numeral" aria-hidden="true">01</span>
         <p className="xr__state"><span className="pc-live" aria-hidden="true" />Current role</p>
@@ -380,9 +358,9 @@ const JobSheet: React.FC = () => {
       </div>
 
       <div className="xr__work">
-        <ol ref={did} data-in={seen || undefined}>
+        <ol ref={did}>
           {LOG.map((entry, i) => (
-            <li key={entry.topic} style={nth(i)} {...lit}>
+            <li key={entry.topic} style={nth(i)} data-show={show === 'now' || undefined} {...lit}>
               <WorkFigure kind={entry.figure} />
               <span className="xr__n" aria-hidden="true">{twoDigits(i + 1)}</span>
               <h5>{entry.topic}</h5>
@@ -417,7 +395,7 @@ const JobSheet: React.FC = () => {
           ))}
         </ul>
       </div>
-    </motion.article>
+    </article>
   );
 };
 

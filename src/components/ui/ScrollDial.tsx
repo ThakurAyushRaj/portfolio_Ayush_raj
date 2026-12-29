@@ -1,13 +1,13 @@
 import React, { useEffect, useRef } from 'react';
 import { cancelFrame, frame } from 'framer-motion';
 import { appSignals } from '@/lib/appSignals';
-import { frameTime } from '@/lib/frameTime';
 import { FOR_DIAL, watchCovering } from '@/lib/covering';
 import { onViewportResize, onViewportScroll, viewport } from '@/lib/viewport';
 import { activeSection, onActiveSection, type SectionId } from '@/lib/activeSection';
+import { clamp } from '@/lib/ease';
 import { smoothScrollTo } from '@/lib/smoothScroll';
-import { scrub } from '@/lib/scrub';
-import { BezelTicks, DIAL_CENTER, DIAL_ORBIT, DIAL_ORBIT_R, DIAL_RING_C, DIAL_RING_R } from '@/components/ui/DialBezel';
+import { pageScroll, scrub, type Scrub } from '@/lib/scrub';
+import { BezelTicks, DIAL_CENTER, DIAL_ORBIT, DIAL_ORBIT_R, DIAL_RING_R } from '@/components/ui/DialBezel';
 
 // The loading screen's gauge does not disappear: it already sits in the
 // bottom-left corner, drawn like this one, and when the page opens this gauge
@@ -15,13 +15,12 @@ import { BezelTicks, DIAL_CENTER, DIAL_ORBIT, DIAL_ORBIT_R, DIAL_RING_C, DIAL_RI
 // with it, the label names the section being read, and a click goes back to
 // the top.
 //
-// It is drawn in three stacked parts: the still one (face, ticks, track, number)
-// and the two that move with the scroll. In one drawing, all 60 ticks were
-// redrawn in every frame. The ring and the broken line outside the bezel are
-// redrawn on a layer of their own while the needle moves (.is-turning); they go
-// round by where their dashes begin. The head slides round on its circle
-// (lib/scrub.ts). Turned by a transform instead, both made the browser put all
-// the layers of the page together again in every frame of a scroll.
+// Its needle belongs to the scroll, not to the page's own thread, which would
+// have it a few pictures late: everything that goes round is a turn tied to the
+// scroll (pageScroll in lib/scrub.ts), so the browser moves it together with the
+// page. The ring is two half rings behind two half windows for that: a turn is
+// all it takes to fill it. The number and the ticks are written a few times a
+// second. In browsers that cannot tie it the turns are set by hand.
 
 const SECTION_NAMES: Record<SectionId, string> = {
   hero: 'Intro',
@@ -32,43 +31,35 @@ const SECTION_NAMES: Record<SectionId, string> = {
   contact: 'Contact',
 };
 const GLYPHS = 'ABCDEFGHJKLMNPQRSTUVWXYZ0123456789#%&<>/';
-/** The head's way round, from the top: its shift in shares of the drawing, on a circle of 96 straight bits. */
-const HEAD_PATH = Array.from({ length: 97 }, (_, i) => {
-  const turn = (i / 96) * Math.PI * 2;
-  const share = (n: number) => `${((n * DIAL_RING_R * 100) / 240).toFixed(3)}%`;
-  return `translate(${share(Math.sin(turn))}, ${share(1 - Math.cos(turn))})`;
-});
+/** How often the number and the ticks are written while the page moves. */
+const READ_MS = 100;
+/** From full, on the loading screen, to where the page stands. */
+const DRAIN_MS = 950;
 /** How long it stays above the loading screen, while that clears. */
 const RAISED_MS = 1200;
 
 export const ScrollDial: React.FC = () => {
   const rootRef = useRef<HTMLButtonElement | null>(null);
-  const ringRef = useRef<SVGCircleElement | null>(null);
+  const rightRef = useRef<SVGSVGElement | null>(null);
+  const leftRef = useRef<SVGSVGElement | null>(null);
   const headRef = useRef<SVGSVGElement | null>(null);
-  const orbitRef = useRef<SVGCircleElement | null>(null);
+  const orbitRef = useRef<SVGSVGElement | null>(null);
   const ticksRef = useRef<SVGGElement | null>(null);
   const pctRef = useRef<SVGTextElement | null>(null);
   const labelRef = useRef<HTMLSpanElement | null>(null);
 
   useEffect(() => {
     const root = rootRef.current;
-    const ring = ringRef.current;
-    const head = headRef.current;
-    const orbit = orbitRef.current;
+    const [right, left, head, orbit] = [rightRef.current, leftRef.current, headRef.current, orbitRef.current];
     const ticks = ticksRef.current;
     const pct = pctRef.current;
     const label = labelRef.current;
-    if (!root || !ring || !head || !orbit || !ticks || !pct || !label) return;
+    if (!root || !right || !left || !head || !orbit || !ticks || !pct || !label) return;
 
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     let maxScroll = 1;
-    let target = 0;
-    let shown = 0;
     let litTicks = 0;
     let shownPercent = -1;
-    let lambda = 14;
-    let running = false;
-    let last = 0;
     let visible = false;
     let currentSection = activeSection();
     let announceTimer = 0;
@@ -77,15 +68,33 @@ export const ScrollDial: React.FC = () => {
 
     const measure = () => {
       maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
-      target = Math.min(1, Math.max(0, viewport.scrollY / maxScroll));
     };
+    const whereNow = () => clamp(viewport.scrollY / maxScroll, 0, 1);
 
-    const headWay = scrub(head, HEAD_PATH);
-    const render = (p: number) => {
-      ring.style.strokeDashoffset = String(DIAL_RING_C * (1 - p));
-      headWay.to(p * 1000);
-      // One and a half turns back over the page.
-      orbit.style.strokeDashoffset = String(p * 1.5 * DIAL_ORBIT);
+    // How far each part is turned at the top, in the middle and at the end of
+    // the page. The line outside the bezel makes one and a half turns back.
+    const turns: [Element, number[]][] = [
+      [right, [0, 180, 180]],
+      [left, [0, 0, 180]],
+      [head, [0, 180, 360]],
+      [orbit, [0, -270, -540]],
+    ];
+    const path = (way: number[]) => way.map((degrees) => `rotate(${degrees}deg)`);
+    const parts = turns.map(([el, way]): Scrub => {
+      if (!pageScroll) return scrub(el, path(way));
+      const tied = el.animate({ transform: path(way) }, { timeline: pageScroll, fill: 'both' });
+      return { to: () => {}, stop: () => tied.cancel() };
+    });
+    const turn = () => parts.forEach((part) => part.to(whereNow() * 1000));
+
+    // The number and the ticks.
+    let readTimer = 0;
+    let drainedAt = 0;
+    /** With this share of the time still to go. */
+    const draining = (rest: number, to: number) => to + (1 - to) * clamp(rest, 0, 1) ** 3;
+    const read = () => {
+      const rest = (drainedAt - performance.now()) / DRAIN_MS;
+      const p = draining(rest, whereNow());
       const lit = Math.round(p * ticks.children.length);
       while (litTicks < lit) ticks.children[litTicks++]?.classList.add('is-lit');
       while (litTicks > lit) ticks.children[--litTicks]?.classList.remove('is-lit');
@@ -94,32 +103,14 @@ export const ScrollDial: React.FC = () => {
         shownPercent = percent;
         pct.textContent = String(percent).padStart(2, '0');
       }
+      if (rest > 0) readSoon();
     };
-
-    const startTurning = () => root.classList.toggle('is-turning', running);
-
-    // Ease the needle toward the scroll position; runs only while it moves,
-    // in framer-motion's render step (after the frame's reads), by the
-    // frame's own time so each step is even.
-    const step = ({ timestamp }: { timestamp: number }) => {
-      const now = frameTime(timestamp);
-      const dt = last ? Math.min(Math.max(0, now - last) / 1000, 0.1) : 1 / 60;
-      last = now;
-      shown += (target - shown) * (1 - Math.exp(-lambda * dt));
-      if (Math.abs(target - shown) < 0.0005) shown = target;
-      render(shown);
-      if (shown === target) {
-        running = false;
-        last = 0;
-        cancelFrame(step);
-        root.classList.remove('is-turning');
-      }
-    };
-    const kick = () => {
-      if (running) return;
-      running = true;
-      frame.render(startTurning);
-      frame.render(step, true);
+    const readSoon = () => {
+      if (readTimer) return;
+      readTimer = window.setTimeout(() => {
+        readTimer = 0;
+        frame.render(read);
+      }, READ_MS);
     };
 
     // On short screens the dial can sit on top of a main control (the hero
@@ -145,8 +136,9 @@ export const ScrollDial: React.FC = () => {
     };
     const onScroll = () => {
       frame.render(wake);
-      target = Math.min(1, Math.max(0, viewport.scrollY / maxScroll));
-      if (visible) kick();
+      if (!visible) return;
+      if (!pageScroll) frame.render(turn);
+      readSoon();
     };
 
     // The section's name swaps in letter by letter.
@@ -188,7 +180,7 @@ export const ScrollDial: React.FC = () => {
     label.textContent = SECTION_NAMES[currentSection];
     const resizeObserver = new ResizeObserver(() => {
       measure();
-      if (visible) kick();
+      if (visible) onScroll();
     });
     resizeObserver.observe(document.body);
     const offScroll = onViewportScroll(onScroll);
@@ -198,22 +190,24 @@ export const ScrollDial: React.FC = () => {
       visible = true;
       root.classList.add('is-visible');
       measure();
+      turn();
       if (reducedMotion || !document.querySelector('.splash__dial')) {
-        shown = target;
-        render(shown);
+        read();
         checkTuck();
         return;
       }
       // Take over the full ring of the loading screen and drain it to the
       // scroll position.
       root.classList.add('is-raised');
-      shown = 1;
-      render(1);
-      lambda = 3.2;
-      kick();
+      const to = whereNow();
+      turns.forEach(([el, [top, middle, end]]) => {
+        const at = (p: number) => (p < 0.5 ? top + (middle - top) * p * 2 : middle + (end - middle) * (p * 2 - 1));
+        el.animate({ transform: path(Array.from({ length: 33 }, (_, i) => at(draining(1 - i / 32, to)))) }, DRAIN_MS);
+      });
+      drainedAt = performance.now() + DRAIN_MS;
+      read();
       timers.push(
         window.setTimeout(() => {
-          lambda = 14;
           announce();
           checkTuck();
         }, 700),
@@ -224,9 +218,10 @@ export const ScrollDial: React.FC = () => {
 
     return () => {
       offReveal();
-      headWay.stop();
-      cancelFrame(step);
-      cancelFrame(startTurning);
+      parts.forEach((part) => part.stop());
+      cancelFrame(turn);
+      cancelFrame(read);
+      window.clearTimeout(readTimer);
       covering.stop();
       cancelFrame(wake);
       cancelAnimationFrame(decodeFrame);
@@ -266,29 +261,24 @@ export const ScrollDial: React.FC = () => {
             00
           </text>
         </svg>
-        <svg className="scroll-dial__svg scroll-dial__part scroll-dial__ring dial-svg" viewBox="0 0 240 240" aria-hidden="true">
-          <defs>
-            <linearGradient id="scroll-dial-brass" x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0%" style={{ stopColor: 'var(--dial-brass-deep)' }} />
-              <stop offset="55%" style={{ stopColor: 'var(--dial-brass)' }} />
-              <stop offset="100%" style={{ stopColor: 'var(--dial-brass-light)' }} />
-            </linearGradient>
-          </defs>
-          <g className="dial-orbit dial-orbit--outer">
-            <circle ref={orbitRef} cx={DIAL_CENTER} cy={DIAL_CENTER} r={DIAL_ORBIT_R} pathLength={DIAL_ORBIT} />
-          </g>
-          <circle
-            ref={ringRef}
-            className="dial-ring"
-            style={{ stroke: 'url(#scroll-dial-brass)' }}
-            cx={DIAL_CENTER}
-            cy={DIAL_CENTER}
-            r={DIAL_RING_R}
-            strokeDasharray={DIAL_RING_C}
-            strokeDashoffset={DIAL_RING_C}
-            transform={`rotate(-90 ${DIAL_CENTER} ${DIAL_CENTER})`}
-          />
+        <svg ref={orbitRef} className="scroll-dial__svg scroll-dial__part dial-svg dial-orbit dial-orbit--outer" viewBox="0 0 240 240" aria-hidden="true">
+          <circle cx={DIAL_CENTER} cy={DIAL_CENTER} r={DIAL_ORBIT_R} pathLength={DIAL_ORBIT} />
         </svg>
+        {/* Each half ring starts out of sight, on the other side of its window. */}
+        <span className="scroll-dial__half scroll-dial__half--right">
+          <svg ref={rightRef} className="dial-svg" viewBox="0 0 240 240" aria-hidden="true">
+            <linearGradient id="scroll-dial-brass" gradientUnits="userSpaceOnUse" x1="0" y1={DIAL_CENTER + DIAL_RING_R} x2="0" y2={DIAL_CENTER - DIAL_RING_R}>
+              <stop offset="0" style={{ stopColor: 'var(--dial-brass-light)' }} />
+              <stop offset="0.9" style={{ stopColor: 'var(--dial-brass)' }} />
+            </linearGradient>
+            <path className="dial-ring" style={{ stroke: 'url(#scroll-dial-brass)' }} d={`M${DIAL_CENTER} ${DIAL_CENTER + DIAL_RING_R}a${DIAL_RING_R} ${DIAL_RING_R} 0 0 1 0 ${-2 * DIAL_RING_R}`} />
+          </svg>
+        </span>
+        <span className="scroll-dial__half scroll-dial__half--left">
+          <svg ref={leftRef} className="dial-svg" viewBox="0 0 240 240" aria-hidden="true">
+            <path className="dial-ring" d={`M${DIAL_CENTER} ${DIAL_CENTER - DIAL_RING_R}a${DIAL_RING_R} ${DIAL_RING_R} 0 0 1 0 ${2 * DIAL_RING_R}`} />
+          </svg>
+        </span>
         <svg
           ref={headRef}
           className="scroll-dial__svg scroll-dial__part dial-svg dial-head"

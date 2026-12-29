@@ -13,7 +13,7 @@ import { watchCovering } from '@/lib/covering';
 import { sendContactEmail } from '@/lib/sendEmail';
 import { useActiveSection, type SectionId } from '@/lib/activeSection';
 import { SECTION_ASK, onAskAssistant } from '@/lib/assistant';
-import { EASE_OUT } from '@/lib/motionVariants';
+import { EASE_OUT } from '@/lib/ease';
 import { showProject } from '@/lib/projectLink';
 import { PROJECTS } from '@/data/projects';
 
@@ -111,11 +111,12 @@ const load = (): Turn[] => {
   }
 };
 
+/** Too small for a window beside the page, a phone on its side too: the chat fills the screen (index.css). */
+const NARROW = '(max-width: 639px), (max-height: 479.98px)';
 const useNarrow = () => {
-  const query = '(max-width: 639px)';
-  const [narrow, setNarrow] = useState(() => typeof window !== 'undefined' && window.matchMedia(query).matches);
+  const [narrow, setNarrow] = useState(() => typeof window !== 'undefined' && window.matchMedia(NARROW).matches);
   useEffect(() => {
-    const mq = window.matchMedia(query);
+    const mq = window.matchMedia(NARROW);
     const on = () => setNarrow(mq.matches);
     mq.addEventListener('change', on);
     return () => mq.removeEventListener('change', on);
@@ -497,7 +498,7 @@ export const AssistantBot: React.FC<{ hidden?: boolean }> = ({ hidden = false })
   // Keep the open panel fitted to the window.
   useEffect(() => {
     if (!open) return;
-    const onResize = () => setGeo((g) => (g ? { ...g, to: panelBox(g.from, window.matchMedia('(max-width: 639px)').matches, wide) } : g));
+    const onResize = () => setGeo((g) => (g ? { ...g, to: panelBox(g.from, window.matchMedia(NARROW).matches, wide) } : g));
     onResize();
     window.addEventListener('resize', onResize);
     return () => window.removeEventListener('resize', onResize);
@@ -783,7 +784,7 @@ export const AssistantBot: React.FC<{ hidden?: boolean }> = ({ hidden = false })
               <GlassButton icon={<Mail />} aria-pressed={writing} onClick={openForm}>Send a message</GlassButton>
             </div>
 
-            <div ref={listRef} hidden={writing} className="ai-list" data-lenis-prevent role="log" aria-live="polite" aria-busy={busy}>
+            <div ref={listRef} hidden={writing} className="ai-list" role="log" aria-live="polite" aria-busy={busy}>
               {turns.length === 0 && (
                 <div className="ai-intro">
                   <Hello />
@@ -886,7 +887,7 @@ export const AssistantBot: React.FC<{ hidden?: boolean }> = ({ hidden = false })
             </div>
 
             {writing && (
-              <motion.div className="ai-write" data-lenis-prevent initial={reduce ? false : { opacity: 0, x: 18 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.3, ease: EASE_OUT }}>
+              <motion.div className="ai-write" initial={reduce ? false : { opacity: 0, x: 18 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.3, ease: EASE_OUT }}>
                 <MessageForm
                   transcript={transcript}
                   onCancel={showChat}

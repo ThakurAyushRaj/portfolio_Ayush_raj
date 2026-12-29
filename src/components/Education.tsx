@@ -1,9 +1,8 @@
 import React, { useId, useRef } from 'react';
 import { SectionHeader } from '@/components/ui/SectionHeader';
 import { SubjectArt, type Subject } from '@/components/ui/SubjectArt';
-import { motion, useInView, useReducedMotion } from 'framer-motion';
-import { gridStagger, riseItemGpu, calm } from '@/lib/motionVariants';
 import { useLit } from '@/lib/lit';
+import { useSeenAtRest } from '@/lib/useFlow';
 import { GraduationCap, MapPin, CheckCircle2, Check } from 'lucide-react';
 
 /**
@@ -59,7 +58,7 @@ const SCHOOL: { grade: string; stage: string; board: string; year: number; place
 const FILL_S = 1.8;
 const YearTrack: React.FC<{ years: number[] }> = ({ years }) => {
   const ref = useRef<HTMLDivElement>(null);
-  const inView = useInView(ref, { once: true, amount: 0.6 });
+  const inView = useSeenAtRest(ref, 0.6);
   const n = years.length;
   const edge = `${50 / n}%`; // centre of the first and last column
   const at = (i: number) => ({ '--at': `${(0.2 + (FILL_S * i) / (n - 1)).toFixed(2)}s` }) as React.CSSProperties;
@@ -129,8 +128,6 @@ const Foot: React.FC<{ place: string }> = ({ place }) => (
 );
 
 export const Education: React.FC = () => {
-  const reduce = useReducedMotion();
-  const rise = reduce ? calm(riseItemGpu) : riseItemGpu;
   const lift = useLit();
   return (
     <section id="education" className="py-12 md:py-16 border-t border-fam-line relative">
@@ -140,9 +137,9 @@ export const Education: React.FC = () => {
           My engineering degree, and the school years before it.
         </SectionHeader>
 
-        <motion.div className="ed" variants={gridStagger} initial="hidden" whileInView="show" viewport={{ once: true, amount: 0.15 }}>
+        <div className="ed">
           {/* The degree */}
-          <motion.article className="ed-degree" data-stop variants={rise} {...lift}>
+          <article className="ed-degree" data-stop data-arrives {...lift}>
             <Corners />
             <span className="spot-numeral" aria-hidden="true">{DEGREE.years[DEGREE.years.length - 1]}</span>
             <div className="ed-head">
@@ -163,12 +160,12 @@ export const Education: React.FC = () => {
 
             <YearTrack years={DEGREE.years} />
             <Foot place={DEGREE.place} />
-          </motion.article>
+          </article>
 
           {/* School */}
           <div className="ed-cards">
             {SCHOOL.map((school) => (
-              <motion.article key={school.grade} className="ed-card" variants={rise} {...lift}>
+              <article key={school.grade} className="ed-card" data-arrives {...lift}>
                 <Corners />
                 <div className="ed-card__head">
                   <h3 className="ed-kicker"><b>Class {school.grade}</b></h3>
@@ -181,10 +178,10 @@ export const Education: React.FC = () => {
                 </ul>
                 <p className="ed-card__place"><MapPin aria-hidden="true" />{school.place}<span className="sr-only">. Completed and verified</span></p>
                 <p className="spot-numeral">{school.year}</p>
-              </motion.article>
+              </article>
             ))}
           </div>
-        </motion.div>
+        </div>
       </div>
     </section>
   );

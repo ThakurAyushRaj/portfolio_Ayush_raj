@@ -1,11 +1,12 @@
 import React, { useEffect, useRef } from 'react';
 import { cancelFrame, frame } from 'framer-motion';
 import { appSignals } from '@/lib/appSignals';
-import { clamp, damp, lerp } from '@/lib/ease';
+import { damp } from '@/lib/ease';
 import { frameTime } from '@/lib/frameTime';
-import { scrub, type Scrub } from '@/lib/scrub';
 import { easeTo, onPace, pace } from '@/lib/pace';
+import { pageScroll } from '@/lib/scrub';
 import { isPageHeld, onPageHeld, onViewportScroll, viewport } from '@/lib/viewport';
+import { changeBefore, GLIDE, GLIDE_MS, stageAt, standAt, startOf, type Room } from './sculpture/stand';
 import type { Note, Sculpture, SculptureOptions } from './sculpture/scene';
 import type { FromWorker, ToWorker } from './sculpture/worker';
 
@@ -29,17 +30,18 @@ import type { FromWorker, ToWorker } from './sculpture/worker';
  * streaks the particles, the cursor pushes them aside, and a click on the
  * sculpture sends a shockwave through it.
  *
- * It is drawn in a worker (sculpture/scene.ts), 60 times a second, whatever the
- * page is doing. The page only works out where it stands: while it scrolls,
- * and while the figure glides out of the loading screen. At rest nothing here
- * runs, so the page's own thread sleeps.
+ * None of it waits for the page's own thread, which on a busy or slow computer
+ * is late for most pictures. It is drawn in a worker (sculpture/scene.ts), 60
+ * times a second, whatever the page is doing. Its way over the screen is an
+ * animation tied to the scroll (ScrollTimeline), and the glide out of the
+ * loading screen another, so the browser moves it together with the page. From
+ * here the worker only hears how far the page has scrolled. Browsers that
+ * cannot tie it (Firefox, older Safari) have it follow by hand.
  */
 
 const SECTIONS = ['hero', 'experience', 'projects', 'skills', 'education', 'contact'];
-// How far toward the middle the sculpture swoops between figures, as a share
-// of the screen width, and how much it lifts on the way.
-const SWOOP_X = 0.2;
-const SWOOP_Y = 0.06;
+/** Each change from one figure to the next is a curve: this many straight bits. */
+const BITS = 16;
 
 const COUNT_DESKTOP = 6500;
 const COUNT_COMPACT = 3200;
@@ -52,7 +54,6 @@ const PORTRAIT_ASPECT = 0.667;
 // brackets there ([data-boot-slot] in index.html), as his photo, whose dots
 // gather in step with the load. When the screen opens it glides into its place
 // in the first section, and the dots turn into the dust of the portrait. If it starts after that (a remount), it gathers on its own instead.
-const GLIDE_TIME = 1.15;
 // How much of the height between the loading screen's brackets it takes.
 const INTRO_FILL = 0.92;
 // And never more than this, or the edge of the canvas cuts his hair: on tablets the brackets are taller than that.
@@ -67,13 +68,9 @@ const BLOCKING_SELECTOR = [
   '.spot-card', '.x-sheet', '.xf', '.vc', '.kb', '.ed-degree', '.ed-card',
 ].join(',');
 
-/** How far off the screen's corner the canvas can be, in pixels. */
-const REACH = 10000;
-
 const isBlocked = (target: EventTarget | null) =>
   target instanceof Element && target.closest(BLOCKING_SELECTOR) !== null;
 
-const easeInOutCubic = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 const isLight = () => document.documentElement.classList.contains('light');
 
 /** Whoever draws the figure: a worker, or the page itself. */
@@ -129,15 +126,11 @@ const startSculpture = (host: HTMLElement) => {
   const compactQuery = window.matchMedia('(max-width: 767px)');
   let canvas: HTMLCanvasElement;
   let drawer: Drawer | null = null;
-  // The canvas slides across by its rail and up and down by itself: each a
-  // paused animation set by hand, so that moving it costs next to nothing
-  // (lib/scrub.ts). Their paths run from REACH before the screen's corner to
-  // REACH after it.
+  // The rail goes where the page's scroll takes it; the canvas on it only
+  // moves on its own when it comes from somewhere else (glideFrom).
   const rail = document.createElement('div');
   rail.className = 'brass-rail';
   host.appendChild(rail);
-  const across = scrub(rail, [`translateX(${-REACH}px)`, `translateX(${REACH}px)`], 2 * REACH);
-  let along: Scrub | null = null;
   // The last note of each kind, for a drawer that takes over.
   const notes = new Map<Note['is'], Note>();
   const tell = (note: Note) => {
@@ -145,31 +138,24 @@ const startSculpture = (host: HTMLElement) => {
     drawer?.tell(note);
   };
 
-  // Canvas placement on screen, set by layout().
-  let vw = 0;
-  let vh = 0;
-  let size = 0;
-  let compact = false;
-  let top = 0;
-  let left = 0;
-  // 1 while on the loading screen, easing to 0 as the sculpture glides into place.
-  let intro = appSignals.has('splash-reveal') ? 0 : 1;
+  // Set by layout().
+  let room: Room = { size: 0, vw: 0, vh: 0, compact: false, behind: 0, rest: { left: 0, top: 0 }, held: { cx: 0, cy: 0, scale: 1 }, boot: { cx: 0, cy: 0, scale: 0.6 } };
+  /** On the loading screen. */
+  let waiting = !appSignals.has('splash-reveal');
   /** Behind the page from now on. */
   const land = () => {
     rail.classList.remove('is-intro');
     appSignals.emit('figure-landed');
   };
-  if (!intro) land();
+  if (!waiting) land();
 
   const begin = (inWorker: boolean) => {
     canvas = document.createElement('canvas');
     canvas.className = 'brass-sculpture';
     canvas.setAttribute('aria-hidden', 'true');
-    rail.classList.toggle('is-intro', intro > 0);
+    rail.classList.toggle('is-intro', waiting);
     rail.appendChild(canvas);
-    along = scrub(canvas, [`translateY(${-REACH}px)`, `translateY(${REACH}px)`], 2 * REACH);
-    canvas.style.width = `${size}px`;
-    canvas.style.height = `${size}px`;
+    canvas.style.width = canvas.style.height = `${room.size}px`;
     const options: SculptureOptions = {
       count: compactQuery.matches ? COUNT_COMPACT : COUNT_DESKTOP,
       light: isLight(),
@@ -186,10 +172,11 @@ const startSculpture = (host: HTMLElement) => {
       else if (message === 'formed') appSignals.emit('portrait-formed');
       // No graphics card: whatever is drawn takes the processor from the scroll.
       else if (message === 'software') easeTo(2);
+      else if (message === 'late') easeTo(1);
       else if (inWorker) {
         giveUp();
         begin(false);
-        place();
+        lay();
       } else {
         giveUp();
         appSignals.emit('scene-settled');
@@ -199,8 +186,7 @@ const startSculpture = (host: HTMLElement) => {
   };
 
   // The portrait is made again for the other theme. Classes on <html> change
-  // all the time (Lenis marks every scroll's start and end, the reveals add
-  // their own), but the scene only answers to a real switch.
+  // all the time (the reveals add their own), but the scene only answers to a real switch.
   let shownLight = isLight();
   const themeObserver = new MutationObserver(() => {
     if (isLight() === shownLight) return;
@@ -210,134 +196,109 @@ const startSculpture = (host: HTMLElement) => {
   themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
 
   // ---------------------------------------------------------- layout
-  let rootRem = 16;
-  // Where the hero holds the portrait: the viewfinder's box, which CSS places
-  // at every screen size. It is fixed on screen, so it can be measured at any
-  // scroll position.
-  const held = { cx: 0, cy: 0, tall: 0, scale: 1 };
   const layout = () => {
-    vw = document.documentElement.clientWidth;
-    rootRem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
-    vh = window.innerHeight;
-    compact = compactQuery.matches;
+    // The page's width without its scrollbar. (While the site loads there is no
+    // scrollbar yet, only the room kept for it, which clientWidth of <html> leaves out.)
+    const vw = document.body.offsetWidth;
+    const vh = window.innerHeight;
+    const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+    const compact = compactQuery.matches;
+    // Where the hero holds the portrait: the viewfinder's box, which CSS places
+    // at every screen size. It is fixed on screen, so it can be measured at any
+    // scroll position. And where the loading screen's brackets are (index.html).
     const box = document.querySelector('[data-portrait-box]')?.getBoundingClientRect();
-    if (box?.width) {
-      held.cx = box.left + box.width / 2;
-      held.cy = box.top + box.height / 2;
-      held.tall = Math.min(box.height, box.width / PORTRAIT_ASPECT);
-    }
-    size = compact ? Math.min(vw * 0.95, vh * 0.55) : Math.min(vh * 0.84, vw * 0.46);
+    const slot = waiting ? document.querySelector('[data-boot-slot]')?.getBoundingClientRect() : undefined;
+    const tall = box?.width ? Math.min(box.height, box.width / PORTRAIT_ASPECT) : 0;
     // Never smaller than the portrait needs, or the canvas would cut it.
-    size = Math.round(Math.max(size, held.tall));
-    canvas.style.width = `${size}px`;
-    canvas.style.height = `${size}px`;
-    held.scale = held.tall ? held.tall / (PORTRAIT_TALL * size) : 1;
-    top = compact ? vh * 0.26 : (vh - size) / 2 + 28;
-    tell({ is: 'layout', size, ratio: Math.min(window.devicePixelRatio || 1, MAX_PIXEL_RATIO), compact, vw, vh });
+    const size = Math.round(Math.max(compact ? Math.min(vw * 0.95, vh * 0.55) : Math.min(vh * 0.84, vw * 0.46), tall));
+    canvas.style.width = canvas.style.height = `${size}px`;
+    // On wide screens the page content is capped (max-w-7xl), so the figure
+    // rests by the content's right edge instead of the far edge of the screen.
+    const contentRight = vw / 2 + Math.min(vw, 80 * rem) / 2;
+    const rest = {
+      left: compact ? (vw - size) / 2 : Math.min(vw - size - vw * 0.015, contentRight - size * 0.82),
+      top: compact ? vh * 0.26 : (vh - size) / 2 + 28,
+    };
+    const held = box && tall
+      ? { cx: box.left + box.width / 2, cy: box.top + box.height / 2, scale: tall / (PORTRAIT_TALL * size) }
+      : { cx: rest.left + size / 2, cy: rest.top + size / 2, scale: 1 };
+    // The scale that fits the portrait between the brackets.
+    const boot = slot?.width
+      ? { cx: slot.left + slot.width / 2, cy: slot.top + slot.height / 2, scale: Math.min(INTRO_MOST, (slot.height * INTRO_FILL) / (PORTRAIT_TALL * size)) }
+      : waiting ? held : room.boot;
+    room = { size, vw, vh, compact, behind: vw < 1024 ? 1 : vw < 1180 ? 0.6 : 0, rest, held, boot };
+    tell({ is: 'layout', ratio: Math.min(window.devicePixelRatio || 1, MAX_PIXEL_RATIO), ...room });
     measureAnchors();
-    if (intro > 0) measureIntro();
-    place();
-    move();
+    lay();
   };
-  // On wide screens the page content is capped (max-w-7xl), so the figure
-  // rests by the content's right edge instead of the far edge of the screen.
-  const restX = () => {
-    if (compact) return (vw - size) / 2;
-    const contentRight = vw / 2 + Math.min(vw, 80 * rootRem) / 2;
-    return Math.min(vw - size - vw * 0.015, contentRight - size * 0.82);
-  };
-
-  // Where the loading screen's brackets are (#boot in index.html), and the
-  // scale that fits the portrait between them.
-  const start = { cx: 0, cy: 0, scale: 0.6 };
-  function measureIntro() {
-    const box = document.querySelector('[data-boot-slot]')?.getBoundingClientRect();
-    if (!box?.width || !size) return false;
-    start.cx = box.left + box.width / 2;
-    start.cy = box.top + box.height / 2;
-    start.scale = Math.min(INTRO_MOST, (box.height * INTRO_FILL) / (PORTRAIT_TALL * size));
-    return true;
-  }
 
   // Scroll positions where each section takes over the screen.
   let anchors: number[] = [];
-  function measureAnchors() {
-    const scrollY = window.scrollY;
+  const measureAnchors = () => {
     anchors = SECTIONS.flatMap((name) => {
       const el = document.getElementById(name);
-      return el ? [el.getBoundingClientRect().top + scrollY - vh * 0.45] : [];
+      return el ? [el.getBoundingClientRect().top + window.scrollY - room.vh * 0.45] : [];
     });
     if (anchors.length) anchors[0] = Math.min(anchors[0], 0);
-  }
-
-  // A continuous stage: 2.0 is the third section's figure, 2.5 is halfway to
-  // the fourth. The morph happens over the screen or so before a section.
-  const stageAt = (y: number) => {
-    if (anchors.length < 2) return 0;
-    let i = 0;
-    while (i < anchors.length - 1 && y >= anchors[i + 1]) i++;
-    if (i === anchors.length - 1) return i;
-    const next = anchors[i + 1];
-    const span = Math.max(1, Math.min(vh * 0.9, (next - anchors[i]) * 0.75));
-    return i + clamp((y - (next - span)) / span, 0, 1);
   };
 
   // ------------------------------------------------------------ where it is
-  let stage = 0;
-  let glide = -1; // seconds since the loading screen opened
-  let lastFrame = 0;
-  let moving = false;
-  let figureScale = 1;
-  let canvasY = 0;
-
-  const place = () => {
-    const from = Math.min(Math.floor(stage), anchors.length - 1);
-    const morph = from >= anchors.length - 1 ? 0 : stage - from;
-    // 1 while the viewfinder holds the portrait, easing out as it changes.
-    const hold = held.tall && from === 0 ? 1 - easeInOutCubic(morph) : 0;
-    // The brackets it stands in give it its size, here and on the loading screen.
-    figureScale = lerp(lerp(1, held.scale, hold), start.scale, intro);
-    // Swoop toward the middle and back while the figure changes.
-    const swoop = Math.sin(Math.PI * easeInOutCubic(morph));
-    left = restX() - (compact ? 0 : swoop * vw * SWOOP_X);
-    canvasY = top - swoop * vh * SWOOP_Y;
-    left = lerp(left, held.cx - size / 2, hold);
-    canvasY = lerp(canvasY, held.cy - size / 2, hold);
-    if (intro > 0) {
-      left = lerp(left, start.cx - size / 2, intro);
-      canvasY = lerp(canvasY, start.cy - size / 2, intro);
-    }
-    across.to(REACH + left);
-    along?.to(REACH + canvasY);
-    tell({ is: 'pose', stage, intro, left, top: canvasY, scale: figureScale, scroll: viewport.scrollY });
+  const goal = () => stageAt(anchors, room.vh, viewport.scrollY);
+  const spot = (stage: number) => {
+    const { left, top } = standAt(room, stage);
+    return { transform: `translate(${left}px, ${top}px)` };
   };
+  /** The rail's way through all its places: along the scroll, or, by hand, along the stages. */
+  let way: Animation | undefined;
+  let stage = 0;
+  const lay = () => {
+    way?.cancel();
+    stage = goal();
+    const last = Math.max(0, anchors.length - 1);
+    const end = anchors[last];
+    if (waiting || !pageScroll || !(end > 0)) {
+      // At least two, though the page may not be there yet: a path of one point starts at the screen's corner.
+      way = rail.animate(Array.from({ length: Math.max(2, last * BITS + 1) }, (_, i) => spot(Math.min(last, i / BITS))), { duration: Math.max(1, last * 1000), fill: 'both' });
+      way.pause();
+      way.currentTime = stage * 1000;
+    } else {
+      const path = anchors.slice(1).flatMap((_, i) => {
+        const { from, to } = changeBefore(anchors, room.vh, i + 1);
+        return Array.from({ length: BITS + 1 }, (_, bit) => ({ offset: (from + ((to - from) * bit) / BITS) / end, ...spot(i + bit / BITS) }));
+      }).filter(({ offset }) => offset > 0 && offset < 1);
+      way = rail.animate([{ offset: 0, ...spot(stageAt(anchors, room.vh, 0)) }, ...path, { offset: 1, ...spot(last) }], { timeline: pageScroll, rangeStart: '0px', rangeEnd: `${end}px`, fill: 'both' });
+    }
+    tell({ is: 'scroll', y: viewport.scrollY, stage });
+    if (!waiting) return;
+    // Between the brackets, wherever its place on the page is.
+    const [from, to] = [startOf(room), standAt(room, stage)];
+    canvas.style.transform = `translate(${from.left - to.left}px, ${from.top - to.top}px)`;
+  };
+  /** From somewhere else to where the rail is. */
+  const glideFrom = (x: number, y: number, duration: number, easing: string) =>
+    canvas.animate([{ transform: `translate(${x}px, ${y}px)` }, { transform: 'translate(0px, 0px)' }], { duration, easing });
 
+  // By hand, for browsers that cannot tie it to the scroll.
+  let following = false;
+  let lastFrame = 0;
   const tick = ({ timestamp }: { timestamp: number }) => {
     const now = frameTime(timestamp);
     const dt = lastFrame ? Math.min(Math.max(0, now - lastFrame) / 1000, 0.05) : 1 / 60;
     lastFrame = now;
-    // From the loading screen into place.
-    if (glide >= 0 && intro > 0) {
-      glide += dt;
-      intro = 1 - easeInOutCubic(clamp(glide / GLIDE_TIME, 0, 1));
-      if (intro === 0) land();
-    }
-    const goal = stageAt(viewport.scrollY);
-    stage = damp(stage, goal, 9, dt);
-    if (Math.abs(goal - stage) < 0.0004) stage = goal;
-    place();
-    checkOver();
-    if (stage === goal && (intro === 0 || glide < 0)) {
-      moving = false;
-      cancelFrame(tick);
-    }
+    const to = goal();
+    stage = damp(stage, to, 9, dt);
+    if (Math.abs(to - stage) < 0.0004) stage = to;
+    if (way) way.currentTime = stage * 1000;
+    if (stage !== to) return;
+    following = false;
+    cancelFrame(tick);
   };
-  /** Follow the page again, until the figure has caught up with it. In
-      framer-motion's render step: after Lenis has moved the page and every read
-      of the frame is done, so its writes never force a layout. */
-  const move = () => {
-    if (moving) return;
-    moving = true;
+  /** Wherever the page is now. In framer-motion's render step: after every read
+      of the frame, so its writes never force a layout. */
+  const follow = () => {
+    tell({ is: 'scroll', y: viewport.scrollY, stage: goal() });
+    if (pageScroll || waiting || following) return;
+    following = true;
     lastFrame = 0;
     frame.render(tick, true);
   };
@@ -365,8 +326,12 @@ const startSculpture = (host: HTMLElement) => {
   const pageObserver = new ResizeObserver(() => {
     window.clearTimeout(measureTimer);
     measureTimer = window.setTimeout(() => {
+      const was = standAt(room, goal());
       measureAnchors();
-      move();
+      lay();
+      const now = standAt(room, goal());
+      if (waiting || canvas.getAnimations().length) return;
+      if (Math.hypot(was.left - now.left, was.top - now.top) > 2) glideFrom(was.left - now.left, was.top - now.top, 500, 'ease-out');
     }, 200);
   });
   pageObserver.observe(document.body);
@@ -376,9 +341,8 @@ const startSculpture = (host: HTMLElement) => {
   let hovering = false;
   const handAt = { x: 0, y: 0 };
   const isOverFigure = (x: number, y: number) => {
-    const cx = left + size / 2;
-    const cy = canvasY + size / 2;
-    return Math.hypot(x - cx, y - cy) < size * 0.36 * Math.max(figureScale, 0.12);
+    const { left, top, scale } = standAt(room, goal());
+    return Math.hypot(x - left - room.size / 2, y - top - room.size / 2) < room.size * 0.36 * scale;
   };
   // Over the figure the pointer is a hand. Set as the cursor of the whole page,
   // it made the browser work out the style of everything on the page again (40 ms
@@ -433,16 +397,9 @@ const startSculpture = (host: HTMLElement) => {
 
   begin(canUseWorker());
   layout();
-  stage = stageAt(window.scrollY);
-  // The loading screen is up and its stage measured: start there.
-  if (intro > 0 && !measureIntro()) {
-    intro = 0;
-    land();
-  }
-  place();
 
   const offScroll = onViewportScroll(() => {
-    move();
+    follow();
     // Something else may slide under the pointer now: the patch must not be in its way.
     if (!hovering) return;
     pointer.inside = false;
@@ -451,9 +408,13 @@ const startSculpture = (host: HTMLElement) => {
   const offLoad = appSignals.onLoad((load) => tell({ is: 'load', ...load }));
   const offShutter = appSignals.on('shutter', () => tell({ is: 'click' }));
   const offReveal = appSignals.on('splash-reveal', () => {
+    if (!waiting) return;
     tell({ is: 'open' });
-    glide = 0;
-    move();
+    waiting = false;
+    lay();
+    const [from, to] = [startOf(room), standAt(room, stage)];
+    canvas.style.transform = '';
+    glideFrom(from.left - to.left, from.top - to.top, GLIDE_MS, `cubic-bezier(${GLIDE.join()})`).onfinish = land;
   });
   // Under an open dialog it is not drawn at all.
   const tellPace = () => {
@@ -482,7 +443,7 @@ const startSculpture = (host: HTMLElement) => {
     window.removeEventListener('click', onClick);
     hand.remove();
     drawer?.stop();
-    across.stop();
+    way?.cancel();
     rail.remove();
   };
 };

@@ -6,7 +6,7 @@ import { AiTag } from '@/components/ui/AiTag';
 import { AiFace } from '@/components/ui/AiFace';
 import { ASSISTANT } from '@/data/site';
 import { askAssistant } from '@/lib/assistant';
-import { EASE_OUT } from '@/lib/motionVariants';
+import { EASE_OUT } from '@/lib/ease';
 import { useSeenAtRest } from '@/lib/useFlow';
 
 /**

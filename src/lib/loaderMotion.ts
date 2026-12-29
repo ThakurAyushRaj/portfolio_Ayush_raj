@@ -138,7 +138,7 @@ export const click = (boot: HTMLElement, letters: Letter[]) => {
   burst(boot);
   // The ring on the barrel gives a little, as at the end of its turn.
   const barrel = boot.querySelector('.boot__barrel');
-  if (barrel) animate(barrel, { transform: ['rotate(0deg) scale(1)', 'rotate(-7deg) scale(1.045)', 'rotate(0deg) scale(1)'] }, { duration: 0.42, times: [0, 0.3, 1], ease: ['easeOut', 'easeInOut'] });
+  if (barrel) animate(barrel, { transform: ['rotate(0deg) scale(1)', 'rotate(-7deg) scale(1.03)', 'rotate(0deg) scale(1)'] }, { duration: 0.42, times: [0, 0.3, 1], ease: ['easeOut', 'easeInOut'] });
 };
 
 // ---- The ruler ----
@@ -257,7 +257,7 @@ export const jumpHome = (bear: HTMLElement | null) => {
 
 /** What gives way to the pointer, and by how many px with the pointer at the edge of the screen: with it in front, against it behind. */
 const LAYERS: [part: string, px: number][] = [
-  ['#boot .boot__barrel', -24],
+  ['#boot .boot__barrel', -12],
   ['#boot .boot__word', -11],
   ['#boot .boot__lens', -9],
   ['.brass-rail.is-intro', 9],

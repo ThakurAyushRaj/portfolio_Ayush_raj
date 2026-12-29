@@ -10,6 +10,7 @@ export const damp = (current: number, target: number, lambda: number, dt: number
 export type Curve = [x1: number, y1: number, x2: number, y2: number];
 /** What cubic-bezier() gives after a share t of the time, for what no animation can move. */
 export const onCurve = ([x1, y1, x2, y2]: Curve, t: number) => {
+  if (t <= 0 || t >= 1) return t <= 0 ? 0 : 1;
   const at = (a: number, b: number, u: number) => 3 * a * u * (1 - u) ** 2 + 3 * b * u * u * (1 - u) + u ** 3;
   let [low, high] = [0, 1];
   for (let i = 0; i < 16; i++) {
@@ -19,3 +20,6 @@ export const onCurve = ([x1, y1, x2, y2]: Curve, t: number) => {
   }
   return at(y1, y2, (low + high) / 2);
 };
+
+/** One easing for every entrance: a quick start that settles softly. */
+export const EASE_OUT = [0.22, 1, 0.36, 1] as const;

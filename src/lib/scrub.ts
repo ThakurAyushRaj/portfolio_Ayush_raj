@@ -7,6 +7,17 @@
 // alone. That holds for sliding only: something that turns or leans this way
 // costs as much as before.
 
+declare global {
+  // Not in TypeScript's own list yet.
+  const ScrollTimeline: (new (options: { source: Element }) => AnimationTimeline) | undefined;
+  interface KeyframeAnimationOptions { rangeStart?: string; rangeEnd?: string }
+}
+
+/** The page's own scroll as a clock: what is tied to it is moved by the browser,
+    together with the page and on the same thread. Not in every browser yet
+    (Firefox, older Safari): there things follow by hand. */
+export const pageScroll = typeof ScrollTimeline === 'function' ? new ScrollTimeline({ source: document.documentElement }) : undefined;
+
 export interface Scrub {
   /** Where on the path it is, in the path's own units (0 to `length`). */
   to: (at: number) => void;

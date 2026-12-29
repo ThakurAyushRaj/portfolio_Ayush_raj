@@ -238,7 +238,6 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ isOpen, onClose 
       aria-label="Command menu"
       className="cp-scrim fixed inset-0 z-50 flex items-start justify-center pt-14 md:pt-24 px-3 sm:px-4"
       onClick={onClose}
-      data-lenis-prevent
     >
       <div className="cp-panel w-full max-w-xl flex flex-col max-h-[78vh] relative" onClick={(e) => e.stopPropagation()}>
         {/* Search field */}

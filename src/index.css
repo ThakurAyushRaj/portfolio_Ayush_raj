@@ -189,8 +189,6 @@ html.dark .Btn {
   -webkit-backdrop-filter: var(--btn-haze, none); backdrop-filter: var(--btn-haze, none);
   transition: background-color 0.3s ease, border-color 0.3s ease, color 0.25s ease, -webkit-backdrop-filter 0s linear var(--btn-wait, 0.3s), backdrop-filter 0s linear var(--btn-wait, 0.3s);
 }
-/* Nor can it be seen while the page moves. */
-html.lenis-scrolling .svgContainer { -webkit-backdrop-filter: none; backdrop-filter: none; }
 .svgContainer svg { flex: none; width: var(--btn-icon); height: var(--btn-icon); color: var(--glass-icon); }
 html.dark .svgContainer svg { filter: drop-shadow(0 1px 1.5px rgba(0, 0, 0, 0.55)); }
 /* Out: by the button itself, or by the bigger target it sits in. */
@@ -866,7 +864,10 @@ html.light .scroll-dial {
   position: absolute;
   inset: 0;
 }
-.scroll-dial.is-turning .scroll-dial__ring { will-change: transform; }
+.scroll-dial__half { position: absolute; inset: 0 0 0 50%; overflow: hidden; }
+.scroll-dial__half--left { inset: 0 50% 0 0; }
+.scroll-dial__half > svg { position: absolute; top: 0; right: 0; display: block; width: 200%; height: 100%; }
+.scroll-dial__half--left > svg { right: -100%; }
 
 .scroll-dial__face {
   fill: var(--scroll-dial-face);
@@ -877,7 +878,7 @@ html.light .scroll-dial {
 .scroll-dial .dial-tick { stroke-width: 3.2; transition: none; }
 .scroll-dial .dial-tick--major { stroke-width: 5; }
 .scroll-dial .dial-track { stroke-width: 4; }
-.scroll-dial .dial-ring { stroke-width: 7; }
+.scroll-dial .dial-ring { stroke: var(--dial-brass); stroke-width: 7; stroke-linecap: butt; }
 .scroll-dial .dial-orbit--outer circle { stroke-width: 3; stroke-dasharray: 120 40; }
 .scroll-dial .dial-head-dot { r: 5; }
 .scroll-dial .dial-head-glow { r: 12; }
@@ -1012,7 +1013,6 @@ html.light .scroll-dial {
    index.html, so the two line up.
    ------------------------------------------------------------------ */
 .page-grid {
-  will-change: opacity;
   position: fixed;
   inset: 0;
   z-index: 0;
@@ -1026,25 +1026,18 @@ html.light .scroll-dial {
   mask-image: radial-gradient(circle at 50% 42%, #000 0, transparent 34vmax);
 }
 
+/* Fades out with the first screen. Tied to the scroll where the browser can do
+   that (ui/PageGrid.tsx does it by hand where not). */
+@supports (animation-timeline: scroll()) {
+  .page-grid { animation: page-grid 1ms linear both; animation-timeline: scroll(root); animation-range: 0 75vh; }
+}
+@keyframes page-grid {
+  99.9% { visibility: visible; }
+  to { opacity: 0; visibility: hidden; }
+}
+
 html.light .page-grid {
   background-image: radial-gradient(circle, rgb(144 157 164 / 0.22) 1px, transparent 1.4px);
-}
-
-/* ------------------------------------------------------------------
-   Smooth wheel scrolling (src/lib/smoothScroll.ts, Lenis)
-   ------------------------------------------------------------------ */
-html.lenis,
-html.lenis body {
-  height: auto;
-}
-
-/* Lenis drives the position itself; CSS smooth scrolling would fight it. */
-html.lenis {
-  scroll-behavior: auto !important;
-}
-
-.lenis [data-lenis-prevent] {
-  overscroll-behavior: contain;
 }
 
 /* ============================================================
@@ -1246,7 +1239,9 @@ html.light #projects .card {
   .nav-search:not(.nav-search--ask) > .svgContainer { padding: 0; }
   .nav-search:not(.nav-search--ask) :is(.gb__label, .gb__keys) { display: none; }
 }
-@media (min-width: 1024px) and (max-width: 1179.98px) {
+/* And the assistant's name neither on the smallest tablets, nor where the names
+   of the sections have just joined it. */
+@media (min-width: 640px) and (max-width: 719.98px), (min-width: 1024px) and (max-width: 1179.98px) {
   .nav-search--ask { --btn-tilt: 35deg; width: var(--btn); }
   .nav-search--ask > .svgContainer { padding: 0; }
   .nav-search--ask .gb__label { display: none; }
@@ -1544,7 +1539,7 @@ html.light .mnav-scrim { background: rgba(32, 51, 61, 0.22); }
   top: calc(100% + 0.5rem);
   left: 0.75rem;
   right: 0.75rem;
-  max-height: calc(100dvh - 6rem);
+  max-height: calc(100dvh - 7rem);
   overflow-y: auto;
   overscroll-behavior: contain;
   border-radius: 20px;
@@ -2018,8 +2013,7 @@ html.light .cp-panel { box-shadow: 0 30px 80px -28px rgba(32, 51, 61, 0.45), ins
 .Btn--filter.is-active .svgContainer { border-color: rgba(var(--fam-accent-rgb), 0.55); box-shadow: 0 0 0 1px rgba(var(--fam-accent-rgb), 0.25), 0 6px 18px rgba(0, 0, 0, 0.35); }
 
 /* ------------------------------------------------------------------
-   Motion: scroll reveals, magnetic buttons, tech band
-   (src/lib/motion.ts, Words.tsx, TechMarquee.tsx)
+   Motion: headings, arrivals, tech band (Words.tsx, TechMarquee.tsx)
    ------------------------------------------------------------------ */
 :root { --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1); }
 
@@ -2033,30 +2027,48 @@ html.light .cp-panel { box-shadow: 0 30px 80px -28px rgba(32, 51, 61, 0.45), ins
   margin: -0.04em -0.06em -0.12em;
 }
 .rv-i { display: inline-block; }
-html.reveal-ready [data-reveal="words"]:not(.is-in) .rv-i,
-html.reveal-ready [data-reveal="up"]:not(.is-in) {
-  opacity: 0;
+/* ── Arrivals ─────────────────────────────────────────────────────────
+   What comes up the page makes its entrance on the way in, and the scroll
+   itself is its clock. The browser moves it together with the page, on the
+   graphics card: no script has to notice it first, so it is as smooth as the
+   scroll and nothing is ever left waiting out of sight, however busy the
+   computer is. A browser that cannot do this shows everything in its place.
+
+   data-arrives  the block whose way into the window is the clock: 0% as its top
+                 edge comes in, 100% once all of it is in.
+   data-arrive   what makes the entrance, in it or the block itself: "up" fades
+                 in too and is for a line of text; "glide", "letter" and "line"
+                 only move. --from and --over: at which percent it starts, and
+                 how many it takes.
+
+   Every one of them is a layer that has to be painted before the picture it is
+   in can be shown. So: few at a time, no fading for anything larger than a
+   line, and nothing at all for the large sheets full of detail (Experience,
+   Education, Contact), which cost four or five pictures each. */
+@supports (animation-timeline: view()) {
+  @media screen and (prefers-reduced-motion: no-preference) {
+    [data-arrives] { view-timeline-name: --arrival; }
+    :is([data-arrive], .rv-i) {
+      animation: arrive-up 1ms linear both;
+      animation-timeline: --arrival;
+      animation-range: entry calc(var(--from, 0) * 1%) entry calc((var(--from, 0) + var(--over, 60)) * 1%);
+    }
+    [data-arrive="glide"] { animation-name: arrive-glide; }
+    [data-arrive="line"] { animation-name: arrive-line; }
+    :is([data-arrive="letter"], .rv-i) { transform-origin: 0 100%; animation-name: arrive-letter; }
+    .rv-i { --from: calc(8 + var(--i, 0) * 8); --over: 46; }
+    /* The hairline under a header is drawn once the header is in. */
+    .sec-head::after {
+      animation: arrive-line 1ms linear both;
+      animation-timeline: --arrival;
+      animation-range: entry 100% cover 62%;
+    }
+  }
 }
-/* Keyframes rather than transitions: sections far off screen are not styled
-   (content-visibility), so a transition could have no starting point. */
-html.reveal-ready [data-reveal="words"].is-in .rv-i {
-  transform-origin: 0 100%;
-  animation: rv-word 0.95s var(--ease-out-expo) both;
-  animation-delay: calc(var(--i, 0) * 70ms + 60ms);
-}
-html.reveal-ready [data-reveal="up"].is-in {
-  animation: rv-up 0.9s var(--ease-out-expo) both;
-  animation-delay: var(--rd, 0s);
-}
-@keyframes rv-word {
-  from { opacity: 0; transform: translate3d(0, 112%, 0) rotate(6deg); }
-  40% { opacity: 1; }
-  to { opacity: 1; transform: none; }
-}
-@keyframes rv-up {
-  from { opacity: 0; transform: translate3d(0, 26px, 0); }
-  to { opacity: 1; transform: none; }
-}
+@keyframes arrive-up { from { opacity: 0; translate: 0 56px; } 50% { opacity: 1; } to { opacity: 1; translate: none; } }
+@keyframes arrive-glide { from { translate: 0 64px; } to { translate: none; } }
+@keyframes arrive-letter { from { transform: translateY(112%) rotate(6deg); } to { transform: none; } }
+@keyframes arrive-line { from { transform: scaleX(0); } to { transform: none; } }
 
 /* Magnetic pull on the eyes buttons (values set in CreepyButton.tsx). */
 .creepy-btn {
@@ -2111,8 +2123,6 @@ html.reveal-ready [data-reveal="up"].is-in {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  html.reveal-ready [data-reveal] .rv-i,
-  html.reveal-ready [data-reveal="up"] { animation: none !important; transform: none; opacity: 1; }
   .creepy-btn { transform: none; }
   .tech-marquee__track { flex-wrap: wrap; justify-content: center; width: auto; row-gap: 0.5rem; }
 }
@@ -2169,16 +2179,12 @@ html.reveal-ready [data-reveal="up"].is-in {
 .sec-head__index { font-size: 0.8rem; letter-spacing: 0.08em; }
 .sec-head__index::before { content: '('; color: var(--fam-muted); }
 .sec-head__index::after { content: ')'; color: var(--fam-muted); }
-/* A hairline grows under each section header as it arrives. */
+/* The hairline under each section header (drawn by "Arrivals"). */
 .sec-head { position: relative; padding-bottom: 2rem; }
 .sec-head::after {
   content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 1px;
-  background: var(--fam-line); transform-origin: left; transform: scaleX(0);
+  background: var(--fam-line); transform-origin: left;
 }
-html.reveal-ready .sec-head.is-in::after,
-html.reveal-ready .sec-head:has(.is-in)::after { animation: sec-rule 1.1s cubic-bezier(0.22, 1, 0.36, 1) 0.2s both; }
-@keyframes sec-rule { from { transform: scaleX(0); } to { transform: scaleX(1); } }
-@media (prefers-reduced-motion: reduce) { .sec-head::after { transform: none; animation: none !important; } }
 /* One rule for all selected text: each of these is worked out for every element of the page. */
 ::selection { background: var(--marked); color: var(--marked-ink); }
 
@@ -2494,6 +2500,8 @@ html.dark .xr:hover .spot-numeral { -webkit-text-stroke-color: #e2452f; text-sha
    column is a size container, so a narrow card stacks the facts as rows
    instead of squeezing three columns. */
 .ct-profile { container: ct-profile / inline-size; }
+/* Taller than the screen, where it is one column: what is in it takes less of its way. */
+@media (max-width: 1023.98px) { .ct-profile { --over: 34; } }
 .ct-stats {
   display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 0 0.25rem; overflow: hidden;
   border: 1px solid var(--fam-line); border-radius: 12px; background: rgba(var(--fam-text-rgb), 0.022);
@@ -3417,14 +3425,14 @@ html.light .ai-panel { box-shadow: 0 40px 90px -40px rgba(11, 29, 38, 0.45); }
 }
 .ai-panel.is-wide { width: min(860px, calc(100vw - 32px)); height: calc(100svh - 52px); }
 .ai-panel:focus-within::after { opacity: 0.9; }
-@media (max-width: 639px) { .ai-panel::before { display: none; } .ai-panel::after { --l: 11px; --b: 1.5px; inset: 4px; opacity: 0.45; } }
+@media (max-width: 639px), (max-height: 479.98px) { .ai-panel::before { display: none; } .ai-panel::after { --l: 11px; --b: 1.5px; inset: 4px; opacity: 0.45; } }
 .ai-panel__inner {
   position: relative; display: flex; flex-direction: column; width: 100%; height: 100%;
   background:
     radial-gradient(120% 55% at 100% 0%, rgba(var(--fam-wash-rgb), 0.1), transparent 60%),
     radial-gradient(90% 40% at 0% 100%, rgba(var(--fam-wash-rgb), 0.05), transparent 70%);
 }
-@media (max-width: 639px) {
+@media (max-width: 639px), (max-height: 479.98px) {
   .ai-panel { inset: 0; width: 100%; height: 100%; height: 100dvh; border: 0; }
 }
 /* While morphing, framer sets width/height/right/bottom inline: free the
@@ -3453,7 +3461,7 @@ html.light .ai-panel { box-shadow: 0 40px 90px -40px rgba(11, 29, 38, 0.45); }
 .ai-tabs .gb { --btn: 2.7rem; --gb-x: 0.6rem; }
 .ai-tabs .svgContainer { font-size: 0.875rem; font-weight: 600; white-space: nowrap; }
 .ai-list[hidden] { display: none; }
-.ai-write { flex: 1; min-height: 0; overflow-y: auto; padding: 1.1rem 1.05rem 1.2rem; display: grid; }
+.ai-write { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 1.1rem 1.05rem 1.2rem; display: grid; }
 
 .ai-shimmer {
   background: linear-gradient(90deg, var(--fam-muted) 20%, var(--fam-text) 50%, var(--fam-muted) 80%);
@@ -4300,6 +4308,9 @@ html.dark .sc-erp[data-themed] { --fam-accent: #dcab3c; --fam-accent-rgb: 220, 1
 @container (max-width: 360px) {
   .pc-arrow { display: none; }
   .pc-actions > .gb:not(.gb--bare) { --gb-x: 0.6rem; flex: 1 1 auto; }
+  .pc-actions .gb__label { white-space: nowrap; }
+  /* With two links beside them there is room for one picture. */
+  .pc-actions:has(.gb--bare + .gb--bare:not(.pc-arrow)) > .gb:not(.gb--bare) + .gb:not(.gb--bare) .gb__icon { display: none; }
 }
 @container (max-width: 300px) { .pc-actions > .gb:not(.gb--bare) + .gb:not(.gb--bare) .gb__icon { display: none; } }
 .pc-feats { display: grid; border-top: 1px solid var(--fam-line); }
@@ -4517,6 +4528,12 @@ html.dark .xf__item[data-on] .xf__tags li { background: rgba(255, 255, 255, 0.1)
    The stage is 52em wide at every size. A plate is placed on the screen first
    (--x, --y) and tilted after that, so it moves straight to its next place. */
 .xp { position: absolute; left: 50%; top: 50%; width: 0; height: 0; font-size: 1.92cqw; line-height: 1.2; color: var(--fam-text); --face: #fffefb; --edge: color-mix(in srgb, var(--tone) 34%, #b9b3ad); }
+@supports (animation-timeline: view()) {
+  @media screen and (prefers-reduced-motion: no-preference) {
+    .xp { animation: xp-in 1ms linear both; animation-timeline: --arrival; animation-range: entry 20% entry 72%; }
+  }
+}
+@keyframes xp-in { from { translate: 0 34em; } to { translate: none; } }
 html.dark .xp { --face: #0d261b; --edge: color-mix(in srgb, var(--tone) 34%, #010a05); }
 .xp__plate {
   --x: -7em; --y: 0em; --k: 0.6;
@@ -4606,9 +4623,16 @@ html.dark .xp__sheet { box-shadow: -0.16em 0.22em 0 var(--edge), -0.32em 0.44em 
 .xt__count p:last-child { padding-bottom: 0.4rem; font-size: 0.875rem; line-height: 1.45; color: var(--fam-muted); }
 .xt__count b { font-weight: 600; color: var(--fam-text); }
 .xt__big { font-family: Newsreader, Georgia, serif; font-size: 5.5rem; font-weight: 300; line-height: 0.8; letter-spacing: -0.06em; font-variant-numeric: lining-nums tabular-nums; color: var(--fam-text); }
+/* Its numbers stand one under the other, the last one in the window. */
+.xt__roll { display: block; height: 1em; margin: -0.1em -0.1em -0.1em 0; padding-right: 0.1em; line-height: 1; overflow: hidden; }
+.xt__roll > span { display: flex; flex-direction: column; justify-content: flex-end; height: 100%; }
+.xt__roll > span > span { flex: none; }
 .xt__plot { position: relative; height: 12.5rem; margin-top: 0.75rem; background: linear-gradient(90deg, var(--fam-line) 1px, transparent 1px) 0 0 / calc(100% / var(--months)) 100%; box-shadow: inset -1px 0 0 var(--fam-line); border-bottom: 1px solid var(--fam-line-strong); }
-.xt__wipe, .xt__wipe > div { position: absolute; inset: 0; }
-.xt__wipe { overflow: hidden; }
+/* A window that opens to the right over what stands still: the path and all that
+   stands along it. It is a little larger than the plot, for the two markers at the ends. */
+.xt__wipe { position: absolute; inset: -1.5rem -1rem 0; overflow: hidden; pointer-events: none; }
+.xt__wipe > div { height: 100%; }
+.xt__art { position: absolute; inset: 1.5rem 1rem 0; }
 .xt svg { display: block; width: 100%; height: 100%; }
 .xt__shade { stop-color: var(--fam-accent); stop-opacity: 0.24; }
 .xt__shade.is-clear { stop-opacity: 0.03; }
@@ -4617,9 +4641,9 @@ html.dark .xp__sheet { box-shadow: -0.16em 0.22em 0 var(--edge), -0.32em 0.44em 
 .xt__line { fill: none; stroke-width: 3; vector-effect: non-scaling-stroke; }
 .xt__joined, .xt__role { position: absolute; width: max-content; font-size: 0.8125rem; line-height: 1.3; color: var(--fam-muted); pointer-events: none; }
 /* Where the path begins, below it; and where it is level, on it. */
-.xt__joined { --at: 0; left: 0; top: var(--low); padding: 0.7rem 0 0 0.6rem; }
+.xt__joined { left: 0; top: var(--low); padding: 0.7rem 0 0 0.6rem; }
 .xt__joined i { position: absolute; left: 0; top: 0; width: 15px; height: 15px; margin: -7.5px; border-radius: 50%; border: 3px solid var(--fam-text); background: var(--fam-surface); }
-.xt__role { --at: var(--level); left: calc(var(--level) * 100%); bottom: calc(100% - var(--high) + 0.6rem); }
+.xt__role { left: calc(var(--level) * 100%); bottom: calc(100% - var(--high) + 0.6rem); }
 .xt__role b { display: inline; font-family: Newsreader, Georgia, serif; font-size: 1.35rem; font-weight: 500; line-height: 1.1; letter-spacing: -0.015em; color: var(--fam-text); }
 .xt__role > span { display: block; font-weight: 600; color: var(--fam-accent-text); }
 .xt__role small { margin-left: 0.55rem; font: 500 0.8125rem 'JetBrains Mono', monospace; }
@@ -4655,20 +4679,20 @@ html.dark .xp__sheet { box-shadow: -0.16em 0.22em 0 var(--edge), -0.32em 0.44em 
   .xt__big { font-size: 9rem; }
   .xt__plot { height: 14.5rem; margin-top: 0; }
 }
-@media (prefers-reduced-motion: no-preference) {
-  .xt:not([data-in]) :is(.xt__wipe, .xt__joined, .xt__role, .xt__months span, .xt__now) { opacity: 0; }
-  .xt[data-in] .xt__wipe { animation: xt-in var(--trip) linear backwards; }
-  .xt[data-in] .xt__wipe > div { animation: xt-back var(--trip) linear backwards; }
-  .xt[data-in] :is(.xt__joined, .xt__role) { animation: xt-pop 0.5s cubic-bezier(0.34, 1.5, 0.6, 1) calc(var(--trip) * var(--at) + 0.12s) backwards; }
-  .xt[data-in] .xt__months span { display: block; animation: xt-pop 0.5s cubic-bezier(0.34, 1.5, 0.6, 1) calc(var(--trip) * var(--at)) backwards; }
-  .xt[data-in] .xt__now { animation: xt-pop 0.5s cubic-bezier(0.34, 1.5, 0.6, 1) var(--trip) backwards; }
-  .xt[data-in] .xt__now i::after { content: ''; position: absolute; inset: -14px; border-radius: 50%; border: 2px solid var(--fam-accent); opacity: 0; animation: xt-beat 2.6s cubic-bezier(0.22, 1, 0.36, 1) var(--trip) infinite; }
-  .xt[data-in] .xt__light::after { animation: xt-light 4.4s ease-in-out calc(var(--trip) + 0.4s) infinite; }
-  .xt:not([data-playing]) :is(.xt__now i, .xt__light)::after { animation-play-state: paused !important; }
+@supports (animation-timeline: view()) {
+  @media screen and (prefers-reduced-motion: no-preference) {
+    .xt :is(.xt__wipe, .xt__wipe > div, .xt__roll > span) { animation: xt-in 1ms linear both; animation-timeline: --arrival; animation-range: cover 16% cover 46%; }
+    .xt .xt__wipe > div { animation-name: xt-back; }
+    .xt .xt__roll > span { animation-name: xt-roll; animation-timing-function: steps(calc(var(--months) - 1)); }
+  }
 }
+@media (prefers-reduced-motion: no-preference) {
+  .xt[data-playing] .xt__now i::after { content: ''; position: absolute; inset: -14px; border-radius: 50%; border: 2px solid var(--fam-accent); opacity: 0; animation: xt-beat 2.6s cubic-bezier(0.22, 1, 0.36, 1) infinite; }
+  .xt[data-playing] .xt__light::after { animation: xt-light 4.4s ease-in-out 0.4s infinite; }
+}
+@keyframes xt-roll { from { transform: translateY(calc((var(--months) - 1) * 1em)); } to { transform: none; } }
 @keyframes xt-in { from { transform: translateX(-100%); } to { transform: none; } }
 @keyframes xt-back { from { transform: translateX(100%); } to { transform: none; } }
-@keyframes xt-pop { from { opacity: 0; transform: translateY(-9px); } to { opacity: 1; transform: none; } }
 @keyframes xt-beat { 0% { transform: scale(0.3); opacity: 0.8; } 45%, 100% { transform: scale(1); opacity: 0; } }
 @keyframes xt-light { 0% { transform: translateX(-110%); } 60%, 100% { transform: translateX(470%); } }
 
@@ -4711,8 +4735,8 @@ html.dark .xr__company { color: #e2452f; }
 .xr__stack li { display: inline-flex; align-items: center; gap: 0.5rem; font-size: 0.8125rem; font-weight: 500; color: var(--fam-text); }
 .xr__stack .kb-mark { width: 1.15rem; height: 1.15rem; }
 
-/* Work figures (ui/WorkFigure.tsx): drawn once when they come on screen, and
-   once more under the pointer. */
+/* Work figures (ui/WorkFigure.tsx): they draw themselves under the pointer, and
+   one after another when the list is first seen. */
 .wf { position: absolute !important; right: calc(var(--in) + 0.4rem); top: 1.3rem; width: 6.5rem; height: 4rem; overflow: visible; fill: none; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 .wf .is-line { stroke: rgba(var(--fam-text-rgb), 0.32); }
 .wf .is-tone { stroke: var(--tone); }
@@ -4721,15 +4745,13 @@ html.dark .xr__company { color: #e2452f; }
 .wf .is-node { fill: var(--fam-surface); stroke: rgba(var(--fam-text-rgb), 0.5); }
 .wf :is(.wf-pop, .wf-beat, .wf-ring) { transform-box: fill-box; transform-origin: center; }
 @media (prefers-reduced-motion: no-preference) {
-  .wf-draw { stroke-dasharray: 1 1; stroke-dashoffset: 1; transition: stroke-dashoffset 0.9s cubic-bezier(0.5, 0, 0.3, 1) calc(var(--i) * 0.11s + 0.35s); }
-  .wf :is(.wf-pop, .wf-beat, .wf-ring) { opacity: 0; transform: scale(0.2); transition: opacity 0.2s ease, transform 0.45s cubic-bezier(0.34, 1.56, 0.64, 1); transition-delay: calc(var(--i) * 0.11s + var(--k) * 0.04s + 0.3s); }
-  [data-in] .wf-draw { stroke-dashoffset: 0; }
-  [data-in] .wf :is(.wf-pop, .wf-beat, .wf-ring) { opacity: 1; transform: none; }
-  [data-in] [data-lit] .wf-draw { animation: wf-draw 0.95s cubic-bezier(0.5, 0, 0.3, 1); }
-  [data-in] [data-lit] .wf-pop { animation: wf-pop 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) calc(var(--k) * 0.045s) backwards; }
-  [data-in] [data-lit] .wf-beat { animation: wf-beat 0.85s ease-in-out calc(var(--k) * -0.19s) infinite alternate; }
-  [data-in] [data-lit] .wf-ring { animation: wf-ring 1.1s ease-out calc(var(--k) * 0.16s) infinite; }
-  [data-in] [data-lit] .wf-slide { animation: wf-slide 0.9s cubic-bezier(0.5, 0, 0.2, 1); }
+  .wf-draw { stroke-dasharray: 1 1; }
+  .xr__work [data-show] { --wait: calc(var(--i) * 0.11s); }
+  .xr__work :is([data-lit], [data-show]) .wf-draw { animation: wf-draw 0.95s cubic-bezier(0.5, 0, 0.3, 1) var(--wait, 0s) backwards; }
+  .xr__work :is([data-lit], [data-show]) .wf-pop { animation: wf-pop 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) calc(var(--k) * 0.045s + var(--wait, 0s)) backwards; }
+  .xr__work :is([data-lit], [data-show]) .wf-beat { animation: wf-beat 0.85s ease-in-out calc(var(--k) * -0.19s) infinite alternate; }
+  .xr__work :is([data-lit], [data-show]) .wf-ring { animation: wf-ring 1.1s ease-out calc(var(--k) * 0.16s) infinite; }
+  .xr__work :is([data-lit], [data-show]) .wf-slide { animation: wf-slide 0.9s cubic-bezier(0.5, 0, 0.2, 1) var(--wait, 0s) backwards; }
 }
 @keyframes wf-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 @keyframes wf-pop { from { opacity: 0; transform: scale(0.2); } }
@@ -4765,7 +4787,7 @@ html.dark .xr__company { color: #e2452f; }
 .nv { --red: var(--fam-accent); position: relative; height: 40px; }
 html.dark .nv { --red: var(--fam-accent-text); }
 .nv ul { position: relative; display: flex; height: 100%; }
-.nv a { position: relative; display: grid; place-items: center; height: 100%; padding: 0 0.85rem; border-radius: 8px; color: var(--fam-text); }
+.nv a { position: relative; display: grid; place-items: center; height: 100%; padding: 0 0.6rem; border-radius: 8px; color: var(--fam-text); }
 .nv a:focus-visible { outline: 2px solid var(--fam-accent); outline-offset: 4px; }
 /* Two of each name, one above the other: the plain one, and the wordmark's
    italic, which rolls up into its place. */
@@ -4793,7 +4815,10 @@ html.dark .nv__tint { background: linear-gradient(180deg, rgba(var(--fam-accent-
   .nv:has(a:hover) .nv__side--end i { translate: 2px -2px; }
   .nv:has(a:hover) .nv__side--end i + i { translate: 2px 2px; }
 }
-@media (min-width: 1180px) { .nv a { padding-inline: 1.05rem; } .nv__name > span { font-size: 0.9375rem; } .nv__name > em { font-size: 1.1875rem; } }
+/* The names take what the brand and the buttons leave them, at every width (the row never gets wider than 80rem). */
+@media (min-width: 1100px) { .nv a { padding-inline: 0.85rem; } }
+@media (min-width: 1180px) and (max-width: 1339.98px) { .nv a { padding-inline: 0.72rem; } }
+@media (min-width: 1180px) { .nv__name > span { font-size: 0.9375rem; } .nv__name > em { font-size: 1.1875rem; } }
 @media (prefers-reduced-motion: reduce) { .nv__side, .nv__side i, .nv__tint, .nv__name > * { transition: none; } }
 
 /* ==================================================================
@@ -4951,6 +4976,11 @@ html.dark .kb-screen__light { opacity: 0.3; }
 .kb-cell { position: relative; min-width: 0; height: 5.35rem; grid-column: span var(--phone); }
 .kb-cell > *, .kb-cell h3 > * { width: 100%; height: 100%; }
 .kb-cell > * { transition: opacity 0.3s ease; }
+@supports (animation-timeline: view()) {
+  @media screen and (prefers-reduced-motion: no-preference) {
+    .kb-cell { view-timeline-name: --arrival; animation: arrive-glide 1ms linear both; animation-timeline: --arrival; animation-range: entry calc(var(--in) * 14%) cover calc(17% + var(--in) * 2%); }
+  }
+}
 .kb-cell[data-off] > * { opacity: 0.3; }
 .kb-key { position: relative; display: block; color: var(--fam-text); outline: none; -webkit-tap-highlight-color: transparent; }
 .kb-key::before { content: ''; position: absolute; inset: 6px 0 0; z-index: 1; border-radius: 11px; background: var(--side); }
@@ -5007,14 +5037,11 @@ html.dark .kb-cell--name .kb-key::before { background: color-mix(in srgb, var(--
   .kb-cell--name:is([style*="--phone: 8"], [style*="--phone:8"]) .spot-numeral { order: 1; margin-left: auto; font-size: 2.6rem; }
   .kb-cell--ask { height: 3.9rem; }
 }
-/* Switched on: the keys come up one after another, and the light runs once
-   across the whole board. */
+/* The keys come up row by row (each is a block of its own, "Arrivals"), and once
+   the board is on screen the light runs once across all of it. */
 @media (prefers-reduced-motion: no-preference) {
-  .kb-keys:not([data-in]) .kb-cell > * { opacity: 0; }
-  .kb-keys[data-in] .kb-cell > * { animation: kb-in 0.5s cubic-bezier(0.22, 1, 0.36, 1) calc(var(--in) * 15ms) backwards; }
   .kb-keys[data-seen] .kb-key__light { animation: kb-run 0.75s ease-in-out calc(var(--at) * 32ms + 200ms); }
 }
-@keyframes kb-in { from { opacity: 0; transform: translateY(14px); } }
 @keyframes kb-run { 45% { opacity: 0.9; } }
 @media (min-width: 640px) {
   .kb { padding: 0.8rem 0.8rem 1rem; border-radius: 24px; }
@@ -5073,10 +5100,15 @@ html.dark .kb-cell--name .kb-key::before { background: color-mix(in srgb, var(--
 .ed-foot span { display: inline-flex; align-items: center; gap: 0.4rem; }
 .ed-foot span:last-child { color: var(--fam-text); }
 .ed-foot svg { width: 0.9rem; height: 0.9rem; flex: none; color: var(--fam-accent-text); }
-/* The seal is stamped on once the sheet has risen. Hovering the sheet turns
+/* The seal is stamped on as the sheet comes in ("Arrivals"). Hovering the sheet turns
    its lettering once round. */
-.ed-seal { float: right; position: relative; width: 6.6rem; height: 6.6rem; margin: -2rem -0.4rem 0.5rem 0.75rem; color: var(--fam-accent); rotate: -11deg; animation: ed-stamp 0.5s cubic-bezier(0.3, 0, 0.2, 1) 0.75s backwards; }
-@keyframes ed-stamp { from { opacity: 0; transform: scale(1.9) rotate(-16deg); } 62% { opacity: 1; transform: scale(0.93); } to { opacity: 1; transform: none; } }
+.ed-seal { float: right; position: relative; width: 6.6rem; height: 6.6rem; margin: -2rem -0.4rem 0.5rem 0.75rem; color: var(--fam-accent); rotate: -11deg; }
+@supports (animation-timeline: view()) {
+  @media screen and (prefers-reduced-motion: no-preference) {
+    .ed-seal { animation: ed-stamp 1ms linear both; animation-timeline: --arrival; animation-range: entry 45% entry 85%; }
+  }
+}
+@keyframes ed-stamp { from { opacity: 0; transform: scale(1.9) rotate(-16deg); } 30% { opacity: 1; } 70% { transform: scale(0.93); } to { opacity: 1; transform: none; } }
 .ed-seal svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 .ed-seal__edge { fill: rgba(var(--fam-accent-rgb), 0.07); stroke: currentColor; stroke-width: 1.6; }
 .ed-seal__ring { fill: none; stroke: currentColor; stroke-width: 1; }
@@ -5099,7 +5131,7 @@ html.dark .kb-cell--name .kb-key::before { background: color-mix(in srgb, var(--
 .ed-card__head { align-self: start; }
 .ed-card__stage { margin-top: 0.75rem; font: 400 1.5rem/1.12 Newsreader, Georgia, serif; letter-spacing: -0.02em; text-wrap: balance; color: var(--fam-text); }
 .ed-card .ed-school { margin-top: 0.35rem; font-size: 1.0625rem; line-height: 1.25; text-wrap: balance; }
-.ed-card .ed-seal { float: none; align-self: start; width: 6.1rem; height: 6.1rem; margin: -0.25rem -0.15rem 0 0; rotate: 9deg; animation-delay: 0.95s; }
+.ed-card .ed-seal { float: none; align-self: start; width: 6.1rem; height: 6.1rem; margin: -0.25rem -0.15rem 0 0; rotate: 9deg; }
 .ed-card .ed-seal__words text { font-size: 10.4px; }
 .ed-seal__mark b { font: 400 1.75rem/1 Newsreader, Georgia, serif; letter-spacing: -0.05em; }
 .ed-card__place { display: flex; align-items: center; gap: 0.4rem; font-size: 0.8125rem; color: var(--fam-muted); }
@@ -5654,14 +5686,16 @@ html.dark .mk { background: var(--fam-surface-2); }
 /* The narrowest phones: nothing is cut short or broken over two lines. */
 @media (max-width: 359.98px) {
   .fact__what { font-size: 1.4rem; }
+  .hero-stack__name { display: none; }
+  .hero-stack { --side: 0px; }
   .kb-screen__name { font-size: 1.4rem; }
+  .cp-scope__count { display: none; }
   .vf__note { max-width: 6.2rem; white-space: normal; }
   .vf__note--open { top: 3.1rem; }
   .ed-foot { padding-right: 5.5rem; }
 }
 @container (max-width: 300px) {
   .pc-actions { gap: 6px; }
-  .pc-actions .gb__label { white-space: nowrap; }
   .pc-actions:has(.gb--bare + .gb--bare:not(.pc-arrow)) > .gb:not(.gb--bare) .gb__icon { display: none; }
 }
 
@@ -5674,6 +5708,19 @@ html.dark .mk { background: var(--fam-surface-2); }
   .ai-dock__ring { animation-name: ai-out-round; }
   .ai-launch__text, .ai-launch__bars, .ai-nudge { display: none; }
   .kb-screen { position: relative; top: auto; }
+  .cp-scrim.cp-scrim { padding-top: 0.5rem; }
+  .cp-panel.cp-panel { max-height: calc(100dvh - 1rem); }
+  /* The chat, full screen: its head and its field in one row each, the rest is for the talk. */
+  .ai-head { padding: 0.6rem 1.25rem 0.5rem; }
+  .ai-head .ai-pet { width: 2.3rem; height: 2.3rem; }
+  .ai-head .ai-face { width: 2.1rem; height: 2.1rem; }
+  .ai-tabs .gb { --btn: 2.3rem; }
+  .ai-compose { grid-template-columns: minmax(0, 1fr) auto; align-items: center; margin-bottom: 0.7rem; padding-block: 0.4rem; }
+  .ai-foot { display: none; }
+}
+/* On phones a long name in the search takes a second line. */
+@media (max-width: 639px) {
+  .cp-item__title { white-space: normal; overflow-wrap: anywhere; line-height: 1.3; }
 }
 @media (min-width: 768px) and (max-width: 1023.98px) and (max-height: 559.98px) {
   .vf__note { display: none; }

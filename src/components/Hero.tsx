@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { animate, AnimatePresence, motion, useInView, useReducedMotion, type Variants } from 'framer-motion';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { ArrowDown, ArrowRight, ArrowUpRight, Download } from 'lucide-react';
 import { AskBar } from '@/components/ui/AskBar';
 import { CreepyButton } from '@/components/ui/CreepyButton';
@@ -13,7 +13,7 @@ import { PROJECTS } from '@/data/projects';
 import { TOOLS } from '@/data/skills';
 import { MARK_COLORS } from '@/data/toolMarks';
 import { appSignals } from '@/lib/appSignals';
-import { EASE_OUT, calm } from '@/lib/motionVariants';
+import { EASE_OUT } from '@/lib/ease';
 import { showProject } from '@/lib/projectLink';
 import { goToSection } from '@/lib/sections';
 import { tint } from '@/lib/toolTone';
@@ -45,16 +45,14 @@ const ROLES = [
   'Voice & WhatsApp API Integration Specialist',
 ];
 
-const cards: Variants = {
-  hidden: {},
-  // Where they are on the first screen they wait until the loading screen has opened that far.
-  show: (opening: boolean) => ({ transition: { staggerChildren: 0.1, delayChildren: opening ? 0.5 : 0.05 } }),
-};
-const rise: Variants = {
-  hidden: { opacity: 0, transform: 'translateY(60px) scale(0.94)' },
-  show: { opacity: 1, transform: 'translateY(0px) scale(1)', transition: { duration: 0.85, ease: EASE_OUT } },
-};
-const CALM_RISE = calm(rise);
+/** The facts come in with the scroll ("Arrivals" in index.css). Those on the first screen come in as the loading screen opens. */
+const bringIn = (facts: HTMLElement | null) =>
+  [...(facts?.children ?? [])].filter((fact) => fact.getBoundingClientRect().top < window.innerHeight).forEach((fact, i) => {
+    fact.animate(
+      [{ opacity: 0, transform: 'translateY(60px) scale(0.94)' }, { opacity: 1, transform: 'none' }],
+      { duration: 850, delay: 500 + i * 100, easing: `cubic-bezier(${EASE_OUT.join(', ')})`, fill: 'backwards' },
+    );
+  });
 
 /** Letters that stand up under the pointer. The heading they are in carries the words. */
 const Letters: React.FC<{ text: string }> = ({ text }) => (
@@ -302,17 +300,9 @@ const away = (i: number, at: number) => ((i - at + COUNT * 1.5) % COUNT) - COUNT
 const FAN = 2;
 
 /** Every project as a cover, held like a hand of cards: the next one comes to the front every two seconds. */
-const Work: React.FC<{ on: boolean; shown: boolean }> = ({ on, shown }) => {
-  const reduce = useReducedMotion();
-  const [count, setCount] = useState(reduce ? COUNT : 0);
+const Work: React.FC<{ on: boolean }> = ({ on }) => {
   const [held, setHeld] = useState(false);
   const [at, setAt] = useBeats(COUNT, 2100, on && !held);
-
-  useEffect(() => {
-    if (!shown || reduce) return;
-    const counting = animate(0, COUNT, { duration: 1.1, delay: 0.35, ease: 'easeOut', onUpdate: (now) => setCount(Math.round(now)) });
-    return () => counting.stop();
-  }, [shown, reduce]);
 
   return (
     <>
@@ -341,35 +331,36 @@ const Work: React.FC<{ on: boolean; shown: boolean }> = ({ on, shown }) => {
         })}
         <span className="hero-deck__at"><b>{PROJECTS[at].indexNum}</b>/{COUNT}</span>
       </div>
-      <p className="fact__what"><span className="sr-only">{COUNT} projects</span><span aria-hidden="true">{count} projects</span></p>
+      <p className="fact__what">{COUNT} projects</p>
       <p className="fact__note">{AT_ANQUEST} at aNquest Media, {COUNT - AT_ANQUEST} of his own</p>
     </>
   );
 };
 
-const Fact: React.FC<{ index: string; label: string; children: React.ReactNode }> = ({ index, label, children }) => (
-  <motion.div variants={useReducedMotion() ? CALM_RISE : rise} className="min-w-0">
-    <SpotlightCard reveal={false} tilt={5} className="h-full">
+const Fact: React.FC<{ index: number; label: string; children: React.ReactNode }> = ({ index, label, children }) => (
+  <div data-arrives data-arrive="glide" style={{ '--from': index * 8 - 8, '--over': 48 } as React.CSSProperties} className="min-w-0">
+    <SpotlightCard tilt={5} className="h-full">
       <div className="fact">
-        <span className="spot-numeral" aria-hidden="true">{index}</span>
+        <span className="spot-numeral" aria-hidden="true">0{index}</span>
         <p className="fact__label">{label}</p>
         {children}
       </div>
     </SpotlightCard>
-  </motion.div>
+  </div>
 );
 export const Hero: React.FC = () => {
   // Nothing plays behind the loading screen.
   const [revealed, setRevealed] = useState(() => appSignals.has('splash-reveal'));
-  const opening = useRef(!revealed);
-  useEffect(() => appSignals.on('splash-reveal', () => {
-    setRevealed(true);
-    window.setTimeout(() => { opening.current = false; }, 100);
-  }), []);
   const reduce = useReducedMotion();
   const facts = useRef<HTMLDivElement>(null);
-  const factsOn = useInView(facts, { once: true, amount: 0.12 }) && revealed;
-  const plays = useInView(facts, { amount: 0.12 }) && revealed && !reduce;
+  useEffect(() => {
+    if (revealed) return;
+    return appSignals.on('splash-reveal', () => {
+      if (!reduce) bringIn(facts.current);
+      setRevealed(true);
+    });
+  }, [revealed, reduce]);
+  const plays = useSeenAtRest(facts, 0.12) && revealed && !reduce;
 
   return (
     <section id="hero" className="hero" data-in={revealed || undefined}>
@@ -421,8 +412,8 @@ export const Hero: React.FC = () => {
           </div>
         </div>
 
-        <motion.div ref={facts} data-dial-avoid className="hero__facts" variants={cards} custom={opening.current} initial="hidden" animate={factsOn ? 'show' : 'hidden'} data-in={factsOn || undefined}>
-          <Fact index="01" label="Now">
+        <div ref={facts} data-dial-avoid className="hero__facts">
+          <Fact index={1} label="Now">
             <Now on={plays} />
             <p className="fact__what">SDE @ aNquest Media</p>
             <p className="fact__note">Since Feb 2026. His projects:</p>
@@ -434,7 +425,7 @@ export const Hero: React.FC = () => {
             </div>
           </Fact>
 
-          <Fact index="02" label="Stack">
+          <Fact index={2} label="Stack">
             <Stack on={plays} />
             <p className="fact__what">MERN &amp; MEAN</p>
             <p className="fact__note">TypeScript, MySQL, React Native, Flutter, voice and WhatsApp APIs, AWS</p>
@@ -443,13 +434,13 @@ export const Hero: React.FC = () => {
             </div>
           </Fact>
 
-          <Fact index="03" label="Work">
-            <Work on={plays} shown={factsOn} />
+          <Fact index={3} label="Work">
+            <Work on={plays} />
             <div className="fact__go">
               <GlassButton size="xs" atEnd icon={<ArrowDown />} does="down" onClick={() => goToSection('projects')}>See them all</GlassButton>
             </div>
           </Fact>
-        </motion.div>
+        </div>
       </div>
     </section>
   );

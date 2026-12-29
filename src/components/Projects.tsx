@@ -1,8 +1,8 @@
 import React, { useState, useEffect, useLayoutEffect, useRef, useCallback, useMemo } from 'react';
 import { SectionHeader } from '@/components/ui/SectionHeader';
 import { createPortal, flushSync } from 'react-dom';
-import { motion, AnimatePresence, useAnimationControls, useDragControls, useInView, useReducedMotion, type Variants, type PanInfo } from 'framer-motion';
-import { EASE_OUT } from '@/lib/motionVariants';
+import { motion, AnimatePresence, useAnimationControls, useDragControls, useReducedMotion, type Variants, type PanInfo } from 'framer-motion';
+import { EASE_OUT } from '@/lib/ease';
 import { berthOf, useCardFlight, type Berth } from '@/lib/cardFlight';
 import { Github, Link2, Lock, Check, ArrowUpRight, ArrowLeft, ArrowRight, Copy, Maximize2, BookOpen, ExternalLink, Smartphone, LayoutGrid, Building2, Bot, Code2 } from 'lucide-react';
 import { GlassIcons, GlassIconsItem } from '@/components/ui/glass-icons';
@@ -18,7 +18,7 @@ import { AiFace } from '@/components/ui/AiFace';
 import { askAssistant } from '@/lib/assistant';
 import { appSignals } from '@/lib/appSignals';
 import { addressedProject, onShowProject } from '@/lib/projectLink';
-import { glideBox, holdPage, smoothScrollTo } from '@/lib/smoothScroll';
+import { holdPage, smoothScrollTo } from '@/lib/smoothScroll';
 import { noteMotion } from '@/lib/viewport';
 import { PROJECTS, type ProjectCaseStudy, type ProjectCategory } from '@/data/projects';
 import { ASSISTANT, SITE_TITLE, SITE_URL, projectPath, projectTitle } from '@/data/site';
@@ -44,8 +44,7 @@ interface ProjectCardProps {
 }
 
 // -------------------------------------------------------------
-// Project card: a SpotlightCard (pointer light + edge ring, framer-motion
-// lift/tilt). On top the project acts out how it works (ProjectScene); below
+// Project card: a SpotlightCard (pointer light + edge ring, lift and tilt). On top the project acts out how it works (ProjectScene); below
 // it are the meta line, serif title, what it does, tag chips and the actions,
 // with "Ask Chiku" first: it opens the assistant on this project.
 // -------------------------------------------------------------
@@ -55,7 +54,7 @@ const ProjectCard: React.FC<ProjectCardProps> = React.memo(({ project, wide, fli
     : project.category;
   const features = wide ? project.features : project.features.slice(0, 4);
   return (
-    <SpotlightCard as="article" tilt={wide ? 1.5 : 3} reveal={false} className="h-full">
+    <SpotlightCard as="article" tilt={wide ? 1.5 : 3} className="h-full">
       <div className={`pc ${wide ? 'pc--wide' : ''} ${wide && flip ? 'pc--flip' : ''}`}>
         <div className="pc-side">
           <CardScene id={project.id} flow={project.flow} offbeat={offbeat} />
@@ -304,9 +303,6 @@ const ProjectDialog: React.FC<ProjectDialogProps> = ({ project, list, berth, onM
     return () => observer.disconnect();
   }, [id]);
 
-  // It scrolls as the page does (keyed by project, so for each anew).
-  useEffect(() => (bodyRef.current ? glideBox(bodyRef.current) : undefined), [id]);
-
   // Focus starts on the close button when the dialog opens.
   useEffect(() => {
     if (!isOpen) return undefined;
@@ -503,41 +499,15 @@ const layOut = (projects: ProjectCaseStudy[]) => {
   });
 };
 
-// A card rises as it comes into view, the right one of a pair just after the
-// left. Transform strings, so it plays on the GPU while the page scrolls on.
-const cardRise: Variants = {
-  hidden: { opacity: 0, transform: 'translateY(32px)' },
-  show: (column: number) => ({
-    opacity: 1,
-    transform: 'translateY(0px)',
-    transition: { duration: 0.7, ease: EASE_OUT, delay: column * 0.09 },
-    // A card that has landed no longer needs a layer of its own.
-    transitionEnd: { transform: 'none' },
-  }),
-};
-const cardFade: Variants = { hidden: { opacity: 0 }, show: { opacity: 1, transition: { duration: 0.3 } } };
+// A card that a filter brings in. (Coming up the page a card arrives with the
+// scroll, the right one of a pair just after the left: "Arrivals" in index.css.)
+// Transform strings, so it plays on the GPU; without the movement for those who
+// ask for less.
+const CARD_IN = { hidden: { opacity: 0, transform: 'translateY(28px) scale(0.97)' }, shown: { opacity: 1, transform: 'translateY(0px) scale(1)' } };
+const CARD_FADE = { hidden: { opacity: 0 }, shown: { opacity: 1 } };
 
-// Not `whileInView`: framer-motion 11 goes on watching an element after it is
-// gone. A card that a filter removed just as it came into view was then
-// animated without its element, and that error stopped every animation on the
-// page. useInView stops with the component.
-const RiseIn: React.FC<{ column: number; children: React.ReactNode }> = ({ column, children }) => {
-  const ref = useRef<HTMLDivElement>(null);
-  const inView = useInView(ref, { once: true, amount: 0.1 });
-  const reduce = useReducedMotion();
-  return (
-    <motion.div
-      ref={ref}
-      className="h-full"
-      custom={column}
-      variants={reduce ? cardFade : cardRise}
-      initial="hidden"
-      animate={inView ? 'show' : 'hidden'}
-    >
-      {children}
-    </motion.div>
-  );
-};
+/** The right one of a pair comes just after the left. */
+const RIGHT = { '--from': 10 } as React.CSSProperties;
 
 /** Its card may be far from what is on screen: it comes there first, behind the scrim. */
 const bringOnScreen = (card?: Element | null) => {
@@ -763,20 +733,22 @@ export const Projects: React.FC = () => {
         </div>
 
         <div ref={grid} className="grid grid-cols-1 md:grid-cols-2 gap-5 md:gap-6">
-          <AnimatePresence mode="popLayout">
+          <AnimatePresence mode="popLayout" initial={false}>
             {cards.map(({ project, wide, flip, column }) => (
-              // The outer box moves when a filter changes the grid and fades
-              // when it leaves; the inner one plays the entrance.
+              // The outer box moves when a filter changes the grid, and fades as
+              // it comes and goes; the inner one arrives with the scroll.
               <motion.div
                 key={project.id}
                 data-project={project.id}
                 data-stop={column === 0 ? 44 : undefined}
+                initial={(reduce ? CARD_FADE : CARD_IN).hidden}
+                animate={{ ...(reduce ? CARD_FADE : CARD_IN).shown, transition: { duration: 0.6, ease: EASE_OUT }, transitionEnd: { transform: 'none' } }}
                 exit={{ opacity: 0, transition: { duration: 0.2, ease: 'easeIn' } }}
                 className={wide ? 'md:col-span-2' : undefined}
               >
-                <RiseIn column={column}>
+                <div className="h-full" data-arrives data-arrive="glide" style={column ? RIGHT : undefined}>
                   <ProjectCard project={project} wide={wide} flip={flip} offbeat={column === 1} onOpenModal={openModal} />
-                </RiseIn>
+                </div>
               </motion.div>
             ))}
           </AnimatePresence>

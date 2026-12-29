@@ -2,7 +2,7 @@
 import { createSculpture, type Note, type Sculpture, type SculptureOptions } from './scene';
 
 export type ToWorker = { start: SculptureOptions; canvas: OffscreenCanvas } | Note;
-export type FromWorker = 'ready' | 'formed' | 'software' | 'no-webgl';
+export type FromWorker = 'ready' | 'formed' | 'software' | 'late' | 'no-webgl';
 
 const scope = self as unknown as {
   onmessage: ((event: MessageEvent<ToWorker>) => void) | null;

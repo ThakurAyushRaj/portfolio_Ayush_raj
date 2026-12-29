@@ -1,7 +1,7 @@
 import React from 'react';
 
 // Splits a heading into words, each inside a clipping box, so the words can
-// rise into view one after another (see "Scroll reveals" in index.css).
+// rise into view one after another (see "Arrivals" in index.css).
 // `start` continues the stagger count across several <Words> in one heading.
 
 interface WordsProps {

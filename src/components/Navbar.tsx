@@ -118,7 +118,7 @@ export const Navbar: React.FC<NavbarProps> = ({
 
         {/* Right CTA Actions. Like the names of the sections they come out of
             the loading screen's lens (lib/opening.ts). */}
-        <div data-parts className="flex items-center gap-2 min-[400px]:gap-3">
+        <div data-parts className="flex items-center gap-2 min-[400px]:gap-3 min-[1180px]:gap-2.5">
           {/* The assistant, always one click away, on the same button as search.
               Phones have it in the corner and in the menu. */}
           <GlassButton className="nav-search nav-search--ask hidden sm:inline-flex" icon={<AiFace />} onClick={() => askAssistant()} aria-label={`Ask ${ASSISTANT}, my AI assistant`} data-tip={`Ask ${ASSISTANT}, my AI assistant`}>
@@ -174,7 +174,6 @@ export const Navbar: React.FC<NavbarProps> = ({
       <div
         id="mobile-nav"
         className={`mnav lg:hidden ${mobileMenuOpen ? 'is-open' : ''}`}
-        data-lenis-prevent
       >
         <div className="mnav__inner">
           <nav className="mnav__list" aria-label="Sections">

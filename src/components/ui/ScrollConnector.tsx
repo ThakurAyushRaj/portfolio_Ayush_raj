@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { cancelFrame, frame, useMotionValue, useMotionValueEvent, useReducedMotion, useSpring, useTransform } from 'framer-motion';
 import { Nib } from '@/components/ui/Nib';
 import { appSignals } from '@/lib/appSignals';
-import { scrub } from '@/lib/scrub';
+import { pageScroll, scrub, type Scrub } from '@/lib/scrub';
 import { onViewportResize, onViewportScroll, viewport } from '@/lib/viewport';
 
 // One line of ink runs down the left gutter from Experience to Contact. A pen
@@ -18,8 +18,13 @@ import { onViewportResize, onViewportScroll, viewport } from '@/lib/viewport';
 //
 // The written part is a full-length copy of the line behind a window: the
 // window slides down while the copy slides up by as much, so it stays put.
-// Both only slide (see lib/scrub.ts), so the line grows without a layout, a
-// repaint or new layers.
+// Both only slide, so the line grows without a layout, a repaint or new layers.
+//
+// The browser moves the page on a thread of its own (lib/smoothScroll.ts). A nib
+// set from here would follow a frame later, or many on a busy page, and shake
+// against it. So line and nib are tied to the scroll itself, on that same thread
+// (ScrollTimeline). Browsers without that (Firefox, older Safari) have them
+// follow on a spring, which hides the shake.
 
 interface Stop {
   id: string;
@@ -51,7 +56,6 @@ interface ScrollConnectorProps {
 const HEAD_LINE = 0.55;
 // How far down a card its branch meets it, unless data-stop says so.
 const CARD_Y = 32;
-
 const twoDigits = (n: number) => String(n).padStart(2, '0');
 
 // offsetTop summed up to `root`: unaffected by reveal transforms in flight.
@@ -76,6 +80,8 @@ export function ScrollConnector({ children, stops }: ScrollConnectorProps) {
   const [geo, setGeo] = useState<Geo | null>(null);
   // How many marks the line has reached.
   const [reached, setReached] = useState(0);
+  // How far the page has scrolled when the nib is at the wrapper's top.
+  const [start, setStart] = useState(0);
 
   // Measure headings, cards and gutter width; again when any of them changes.
   useEffect(() => {
@@ -123,16 +129,18 @@ export function ScrollConnector({ children, stops }: ScrollConnectorProps) {
   // Distance of the viewport's head line below the wrapper top. The wrapper's
   // page offset is measured whenever it or the page resizes (offscreen
   // sections change height as they render), so scrolling reads no layout:
-  // only the shared scroll position.
+  // only the shared scroll position. The screen's height is the one that stays
+  // when a phone's address bar slides away, or the nib would jump with that.
   const reach = useMotionValue(0);
-  const topRef = useRef(0);
-  const read = () => viewport.height * HEAD_LINE - (topRef.current - viewport.scrollY);
+  const startRef = useRef(0);
+  const read = () => viewport.scrollY - startRef.current;
   useEffect(() => {
     const root = ref.current;
     if (!root) return;
     const update = () => reach.set(read());
     const measureTop = () => {
-      topRef.current = root.getBoundingClientRect().top + window.scrollY;
+      startRef.current = Math.round(root.getBoundingClientRect().top + window.scrollY - document.documentElement.clientHeight * HEAD_LINE);
+      setStart(startRef.current);
       update();
     };
     measureTop();
@@ -152,8 +160,8 @@ export function ScrollConnector({ children, stops }: ScrollConnectorProps) {
     // New geometry with an unchanged scroll still has to re-run the transforms.
     reach.set(v === reach.get() ? v + 0.01 : v);
   }, [geo, reach]);
-  const eased = useSpring(reach, { stiffness: 150, damping: 28, mass: 0.4 });
-  const progress = reduce ? reach : eased;
+  const eased = useSpring(pageScroll ? 0 : reach, { stiffness: 150, damping: 28, mass: 0.4 });
+  const progress = pageScroll || reduce ? reach : eased;
 
   const geoRef = useRef<Geo | null>(null);
   geoRef.current = geo;
@@ -163,14 +171,20 @@ export function ScrollConnector({ children, stops }: ScrollConnectorProps) {
     return g ? Math.max(0, Math.min(g.length, y - g.top)) : 0;
   });
   const length = geo?.length ?? 0;
+  const from = start + (geo?.top ?? 0);
   useEffect(() => {
     const [pane, ink, tip] = [windowRef.current, inkRef.current, tipRef.current];
     if (!length || !pane || !ink || !tip) return;
-    const parts = [
-      scrub(pane, [`translateY(${-length}px)`, 'translateY(0px)'], length),
-      scrub(ink, [`translateY(${length}px)`, 'translateY(0px)'], length),
-      scrub(tip, ['translateY(0px)', `translateY(${length}px)`], length),
+    const ways: [HTMLElement, string[]][] = [
+      [pane, [`translateY(${-length}px)`, 'translateY(0px)']],
+      [ink, [`translateY(${length}px)`, 'translateY(0px)']],
+      [tip, ['translateY(0px)', `translateY(${length}px)`]],
     ];
+    const parts = ways.map(([el, way]): Scrub => {
+      if (!pageScroll) return scrub(el, way, length);
+      const tied = el.animate({ transform: way }, { timeline: pageScroll, rangeStart: `${from}px`, rangeEnd: `${from + length}px`, fill: 'both' });
+      return { to: () => {}, stop: () => tied.cancel() };
+    });
     let shown = false;
     const draw = () => {
       const w = written.get();
@@ -187,7 +201,7 @@ export function ScrollConnector({ children, stops }: ScrollConnectorProps) {
       cancelFrame(draw);
       parts.forEach((part) => part.stop());
     };
-  }, [length, written]);
+  }, [length, from, written]);
 
   const turn = useRef({ from: 0, up: false });
   useMotionValueEvent(written, 'change', (w) => {
