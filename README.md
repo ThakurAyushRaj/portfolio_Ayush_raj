@@ -69,7 +69,7 @@ tools/          the pages for each project and their preview pictures
 DESIGN.md       how the site looks and moves, and why
 ```
 
-After a change to a project, `node tools/share-cards.mjs http://localhost:5173` takes its preview picture again while `npm run dev` is running.
+After a change to `src/lib/skyArt.ts`, `node tools/switch-art.mjs` draws the theme switch's small pictures again. After a change to a project, `node tools/share-cards.mjs http://localhost:5173` takes its preview picture again while `npm run dev` is running.
 
 ## Contact
 

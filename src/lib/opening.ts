@@ -1,5 +1,5 @@
 import { appSignals } from '@/lib/appSignals';
-import { restIn, SUN_RADIUS, VIEW } from '@/lib/sky';
+import { ORB_RADIUS, restIn, VIEW } from '@/lib/sky';
 
 /**
  * How the loading screen (SplashScreen) turns into the first screen of the
@@ -215,7 +215,7 @@ const moveLight = (boot: HTMLElement, light: DOMRect, view: Element | null) => {
       const unit = Math.max(box.width / VIEW.w, box.height / VIEW.h);
       const from = middle(light);
       const to = middle(box);
-      const goal = { translate: px(0, to.y + (rest.y - VIEW.h / 2) * unit - from.y), scale: String((2 * SUN_RADIUS * (night ? 1.3 : 1) * unit) / light.width) };
+      const goal = { translate: px(0, to.y + (rest.y - VIEW.h / 2) * unit - from.y), scale: String((2 * ORB_RADIUS * unit) / light.width) };
       lens.animate([{ translate: px(0, 0) }, { translate: px(to.x + (rest.x - VIEW.w / 2) * unit - from.x, 0) }], { duration: MOVE_MS, easing: 'cubic-bezier(0.7, 0, 0.35, 1)', fill: 'forwards' });
       [disc, ball].forEach((el) => el?.animate([{ translate: px(0, 0), scale: '1' }, goal], { duration: MOVE_MS, easing: 'cubic-bezier(0.5, 0, 0.3, 1)', fill: 'forwards' }));
       ball?.animate([{ opacity: 0 }, { opacity: 0, offset: 0.28 }, { opacity: 1, offset: 0.6 }, { opacity: 1 }], { duration: MOVE_MS, fill: 'forwards' });

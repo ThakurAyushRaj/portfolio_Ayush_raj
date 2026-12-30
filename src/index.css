@@ -575,9 +575,7 @@ html[data-pace] .mnav { --mnav-solid: 100%; }
 .sky__orb > div::before { content: ''; position: absolute; inset: -80%; border-radius: 50%; background: radial-gradient(closest-side, rgba(226, 70, 74, 0.34) 36%, rgba(236, 150, 164, 0.15) 60%, transparent); }
 .sky__orb.is-night > div::before { background: radial-gradient(closest-side, rgba(196, 168, 240, 0.52) 36%, rgba(152, 114, 208, 0.19) 60%, transparent); }
 .sky__orb > div { position: relative; width: 100%; height: 100%; will-change: transform; }
-.sky__orb :is(i, b, svg) { position: absolute; inset: 0; will-change: transform, opacity; }
-.sky__orb svg { fill: none; stroke: #c4301c; stroke-width: 1.6; stroke-linecap: round; }
-.sky__orb :is(circle, .is-night path) { stroke: none; }
+.sky__orb :is(i, b) { position: absolute; inset: 0; will-change: transform, opacity; }
 /* Chiku on its parachute (lib/chikuDrop.ts). Its head is 60 units (--face), and
    the parachute 120 wide over it. Its layer ends at the upper edge of the box it
    falls into, which is why it goes in behind that. */
@@ -1089,104 +1087,91 @@ html.light .page-grid {
 }
 
 /* ============================================================
-   Theme switch: ui/ThemeToggle.tsx. A window on to the sea in the header's
-   glass tile. The page's own change (.sky above) covers it while it runs; the
-   sun or moon is then out on the page (html.sky-over), and once it is back the
-   lighthouse sweeps its beam round. Nothing here loops.
+   Theme switch: ui/ThemeToggle.tsx. A small window on to the scene of the theme
+   change, in the header's glass tile. All of it is measured in --u, of which the
+   window shows 84 by 43 (VIEW in lib/sky.ts), and its pictures are on one sheet
+   of 96 by 157 (tools/switch-art.mjs). The page's own change (.sky above) covers
+   it while it runs; the sun or moon is then out on the page (html.sky-over).
+   Nothing here loops.
    ============================================================ */
 .tt { width: 5rem; --btn-tilt: 7deg; }
 .tt__input { position: absolute; inset: 0; z-index: 2; width: 100%; height: 100%; margin: 0; opacity: 0; appearance: none; cursor: pointer; }
 .tt__window {
-  position: relative; flex: 1; overflow: hidden; border-radius: inherit; border: 1px solid var(--glass-edge); background: var(--glass); box-shadow: var(--glass-shade); transition: border-color 0.3s ease;
+  position: relative; flex: 1; overflow: hidden; border-radius: inherit; border: 1px solid #8fb0b8; background: #d9e6e7; box-shadow: var(--glass-shade); transition: border-color 0.3s ease;
   /* Clips the turning wheel to the round corners in every browser. */
-  isolation: isolate;
+  isolation: isolate; container-type: size;
 }
-/* Its glass: a light edge, a shade at the rim, and a streak of light that runs over it when it is pointed at. */
-.tt__window::after { content: ''; position: absolute; inset: 0; border-radius: calc(var(--btn-r) - 1px); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.5), inset 0 -3px 8px rgba(11, 29, 38, 0.22); }
-.tt__window.is-night::after { box-shadow: inset 0 0 0 1px rgba(205, 187, 224, 0.16), inset 0 2px 8px rgba(0, 0, 0, 0.6); }
-.tt__window::before { content: ''; position: absolute; inset: -20% auto -20% 0; z-index: 1; width: 34%; background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.55), transparent); transform: translateX(-160%) skewX(-18deg); }
-.tt__window > svg { display: block; width: 100%; height: 100%; }
+.tt__window.is-night { border-color: #6d5388; background: #1d1029; }
+/* It is a thick pane: a bright upper edge, the shade of the frame on what is behind it, and a sheen across the corner. A streak of light runs over it when it is pointed at. */
+.tt__window::after {
+  content: ''; position: absolute; inset: 0; border-radius: calc(var(--btn-r) - 1px);
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.42), rgba(255, 255, 255, 0.08) 26%, transparent 27%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8), inset 0 0 0 1px rgba(255, 255, 255, 0.22), inset 0 -5px 9px -4px rgba(5, 32, 44, 0.5), inset 0 3px 6px -2px rgba(5, 32, 44, 0.28);
+}
+.tt__window.is-night::after { background: linear-gradient(160deg, rgba(226, 206, 255, 0.2), rgba(226, 206, 255, 0.04) 26%, transparent 27%); box-shadow: inset 0 1px 0 rgba(226, 206, 255, 0.42), inset 0 0 0 1px rgba(205, 187, 224, 0.1), inset 0 -5px 9px -4px rgba(0, 0, 0, 0.75), inset 0 3px 7px -2px rgba(0, 0, 0, 0.6); }
+.tt__window::before { content: ''; position: absolute; inset: -20% auto -20% 0; z-index: 1; width: 34%; background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.45), transparent); transform: translateX(-160%) skewX(-18deg); }
 .tt:has(.tt__input:focus-visible) { --btn-turn: var(--btn-tilt); outline: 2px solid var(--fam-accent); outline-offset: 4px; }
 
-.tt__dark, .tt__glow { opacity: 0; transition: opacity 0.5s ease 0.3s; }
-.is-night .tt__dark { opacity: 1; }
-.tt__wheel, .tt__lean { transform-box: view-box; transform-origin: 42px 41px; }
+.tt__stage { --u: max(100cqw / 84, 100cqh / 43); position: absolute; left: calc(50% - 42 * var(--u)); top: calc(50% - 21.5 * var(--u)); width: calc(84 * var(--u)); height: calc(43 * var(--u)); }
+.tt__stage :is(i, span) { position: absolute; display: block; }
+.tt__stage > *, .tt__wheel, .tt__air, .tt__water { inset: 0; }
+/* A strip of the sheet: --row is where it begins. */
+.tt__art { left: calc(-6 * var(--u)); width: calc(96 * var(--u)); background: url('./assets/switch.webp') 0 calc(var(--row) * -1 * var(--u)) / calc(96 * var(--u)) auto no-repeat; }
+/* Sun and moon, for the theme change as well. */
+.orb-art { inset: 0; margin: 14.6%; background: url('./assets/switch.webp') 0 100% / 300% auto no-repeat; }
+.orb-art.is-moon { background-position-x: 50%; }
+
+/* The three hours lie one over the other: day, the low sun, night. */
+.tt__stage :is(.is-low, .is-night), .tt__stars { opacity: 0; }
+.tt__window.is-night .tt__stage :is(i.is-night, .tt__stars) { opacity: 1; }
+.tt__stage :is(.tt__air, .tt__water, .tt__hills, .tt__stars, .tt__clouds) { transition: opacity 0.55s ease; }
+.tt__air.is-day { background: linear-gradient(180deg, #9cc6d1, #d3e6e8 38%, #fbf3f2 70%); }
+.tt__air.is-low { background: linear-gradient(180deg, #7d86b8, #b98db6 30%, #ea8fae 52%, #fdd0da 70%); }
+.tt__air.is-night { background: linear-gradient(180deg, #0f0617, #241335 38%, #61417f 70%); }
+.tt__wheel, .tt__lean { transform-origin: 50% calc(41 * var(--u)); }
 .tt__wheel { transition: transform 0.95s cubic-bezier(0.5, 0.05, 0.25, 1); }
-.tt__lean { transition: transform 0.5s cubic-bezier(0.34, 1.4, 0.64, 1); }
+.tt__lean { transition: transform 0.7s cubic-bezier(0.22, 1, 0.36, 1); }
 html.sky-over .tt__lean { opacity: 0; }
 html.sky-over .tt__wheel { transition: none; }
+.tt__orb { left: calc(30 * var(--u)); top: calc(3 * var(--u)); width: calc(24 * var(--u)); height: calc(24 * var(--u)); transform: rotate(27deg); }
+.tt__orb.is-moon { top: calc(55 * var(--u)); transform: rotate(-207deg); }
+.tt__orb::before { content: ''; position: absolute; inset: -30%; border-radius: 50%; background: radial-gradient(closest-side, rgba(226, 60, 66, 0.5) 40%, rgba(240, 130, 150, 0.2) 66%, transparent); }
+.tt__orb.is-moon::before { background: radial-gradient(closest-side, rgba(214, 186, 255, 0.7) 40%, rgba(152, 114, 208, 0.26) 68%, transparent); }
 /* What is near moves against the pointer, what is far a little with it. */
 .tt__deep { transform: translate(calc(var(--px, 0) * var(--deep) * -1px), calc(var(--py, 0) * var(--deep) * -0.35px)); transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1); }
-.tt__rays { stroke: #c4301c; stroke-width: 1.7; stroke-linecap: round; transform-box: fill-box; transform-origin: center; transition: transform 0.7s cubic-bezier(0.34, 1.4, 0.64, 1); }
-.tt__star { opacity: 0; transform: translateY(6px) scale(0.2); transform-box: fill-box; transform-origin: center; transition: opacity 0.25s ease, transform 0.25s ease; }
-.is-night .tt__star { opacity: 1; transform: none; transition: opacity 0.35s ease calc(0.45s + var(--i) * 0.09s), transform 0.55s cubic-bezier(0.34, 1.56, 0.64, 1) calc(0.45s + var(--i) * 0.09s); }
-.tt__fall { opacity: 0; stroke: #fff; stroke-width: 0.9; stroke-linecap: round; }
-.tt__cloud { fill: #fff; transition: opacity 0.4s ease, transform 0.8s cubic-bezier(0.22, 1, 0.36, 1); }
-.tt__cloud--b { opacity: 0.85; }
-.tt__gulls { fill: none; stroke: #0b1d26; stroke-width: 1.05; stroke-linecap: round; }
-.is-night .tt__cloud { opacity: 0; transform: translateX(-26px); }
-.tt__far { fill: #6fb3b1; }
-.tt__near { fill: #0b1d26; }
-.tt__tower { fill: #fcfcf9; stroke: rgba(11, 29, 38, 0.35); stroke-width: 0.4; }
-.tt__band { fill: #bf2e1b; stroke: none; }
-.tt__cap { fill: #0b1d26; stroke: none; }
-.tt__lamp { fill: #dff0ee; }
-.is-night .tt__far { fill: #2b1c39; }
-.is-night .tt__near { fill: #0a0412; }
-.is-night .tt__tower { fill: #a79bb5; stroke: none; }
-.is-night .tt__cap { fill: #392948; }
-.is-night .tt__lamp { fill: #fff0c9; }
-.tt :is(.tt__far, .tt__near, .tt__tower, .tt__cap, .tt__lamp, [data-boat] *) { transition: fill 0.5s ease 0.3s, opacity 0.5s ease 0.3s; }
-/* The light on the water, under the sun and under the moon. */
-.tt__shine { fill: none; stroke: #fff; stroke-width: 1.15; stroke-linecap: round; transform-box: fill-box; transform-origin: 50% 0; transition: opacity 0.35s ease 0.75s, transform 0.6s cubic-bezier(0.34, 1.4, 0.64, 1); }
-.tt__shine.is-moon { stroke: #f3ead9; }
-.is-night .tt__shine.is-sun, .tt__window:not(.is-night) .tt__shine.is-moon, html.sky-over .tt__shine { opacity: 0; transform: scaleX(0.3); transition-delay: 0s; }
-/* It crosses under the wheel, and turns round where it gets to. */
-.tt__boat { transform: translate(58px, 33.5px); transition: transform 0.95s cubic-bezier(0.5, 0.05, 0.25, 1); }
-.is-night .tt__boat { transform: translate(27px, 33.5px); }
-.tt__bow { transition: transform 0.3s ease-in-out 0.75s; }
-.is-night .tt__bow { transform: scaleX(-1); }
-html.sky-over .tt__boat { opacity: 0; transition: none; }
-.boat__sail { fill: #fffefb; }
-.boat__jib { fill: #f4c9d4; }
-.boat__hull { fill: #bf2e1b; }
-.boat__lamp { fill: #fff0c9; opacity: 0; }
-.is-night .boat__sail { fill: #d3c2e4; }
-.is-night .boat__jib { fill: #a48dc0; }
-.is-night .boat__hull { fill: #93251a; }
-.is-night .boat__lamp { opacity: 1; }
-.tt__beam { opacity: 0; transform-box: view-box; transform-origin: 75px 19.5px; }
-@media (prefers-reduced-motion: no-preference) {
-  html:not(.sky-over) .is-night .tt__beam { animation: tt-beam 2.1s ease-in-out 2; }
-}
-@keyframes tt-beam {
-  0%, 100% { opacity: 0; transform: scaleX(0); }
-  25% { opacity: 0.9; transform: none; }
-  50% { opacity: 0.2; transform: scaleX(0); }
-  75% { opacity: 0.6; transform: scaleX(-0.6); }
-}
+.tt__stars { --row: 81; top: 0; height: calc(30 * var(--u)); }
+.tt__clouds { --row: 59; top: calc(2 * var(--u)); height: calc(22 * var(--u)); }
+.is-night .tt__clouds { opacity: 0.25; }
+.tt__hills { top: calc(15.5 * var(--u)); height: calc(15 * var(--u)); }
+.tt__hills.is-low { --row: 15; }
+.tt__hills.is-day { --row: 0; }
+.tt__hills.is-night { --row: 30; }
+.tt__stage > .tt__sea { top: calc(30 * var(--u)); }
+.tt__water.is-day { background: linear-gradient(180deg, #b5d9dc, #5f9ea9 22%, #0f5465); }
+.tt__water.is-low { background: linear-gradient(180deg, #f4bccb, #a7638f 30%, #40234f); }
+.tt__water.is-night { background: linear-gradient(180deg, #6a4c8a, #33224a 28%, #0f0718); }
+.tt__waves { --row: 45; top: calc(30 * var(--u)); height: calc(14 * var(--u)); }
+/* The light on the water, below the sun and below the moon. */
+.tt__way { --row: 111; left: calc((var(--x) - 13) * var(--u)); top: 0; width: calc(26 * var(--u)); height: calc(14 * var(--u)); transform-origin: 50% 0; transition: opacity 0.35s ease 0.4s, transform 0.6s cubic-bezier(0.22, 1, 0.36, 1); }
+.tt__way.is-moon { background-position-x: calc(-26 * var(--u)); }
+.is-night .tt__way.is-sun, .tt__window:not(.is-night) .tt__way.is-moon, html.sky-over .tt__way { opacity: 0; transform: scaleX(0.3); transition-delay: 0s; }
+.tt__fall { left: 0; top: calc(9 * var(--u)); width: calc(17 * var(--u)); height: 1px; opacity: 0; background: linear-gradient(90deg, #fff, transparent); }
+/* Beside the sun, and beside the moon; out of sight above until it is wanted. */
+.tt__chiku { left: calc(56 * var(--u)); top: calc(1.5 * var(--u)); width: calc(19 * var(--u)); transform: translateY(calc(-30 * var(--u))) rotate(14deg); transform-origin: 50% 0; transition: transform 0.45s cubic-bezier(0.5, 0, 0.75, 0.4); }
+.tt__chiku svg { display: block; width: 100%; height: auto; }
+.is-night .tt__chiku { left: calc(11 * var(--u)); }
 
-/* Pointed at, the sky leans on. */
+/* Pointed at, the next hour begins. */
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
   .tt:hover .tt__window::before { transform: translateX(400%) skewX(-18deg); transition: transform 0.85s cubic-bezier(0.4, 0, 0.2, 1); }
-  .tt:hover .tt__lean { transform: rotate(8deg); }
-  .tt:hover .tt__rays { transform: rotate(45deg) scale(1.1); }
-  .tt:hover .tt__window:not(.is-night) .tt__glow { opacity: 0.2; transition-delay: 0s; }
-  .tt:hover .tt__window:not(.is-night) .tt__cloud { transform: translateX(-4px); }
-  .tt:hover .tt__window:not(.is-night) .tt__gulls { transform: translate(-7px, 1.5px); }
-  .tt:hover .tt__window:not(.is-night) .tt__boat { transform: translate(51px, 33.5px); }
-  .tt:hover .is-night .tt__boat { transform: translate(34px, 33.5px); }
-  .tt:hover .is-night .tt__star { transform: rotate(90deg) scale(1.2); transition-delay: calc(var(--i) * 0.05s); }
-  .tt:hover .is-night .tt__fall { animation: tt-fall 0.7s ease-in 0.15s; }
-  html:not(.sky-over) .tt:hover .is-night .tt__beam { animation-name: tt-beam-again; animation-iteration-count: 1; }
+  .tt:not([data-done]):hover .tt__lean { transform: rotate(9deg) translateY(calc(5 * var(--u))); }
+  .tt:not([data-done]):hover .tt__window .tt__stage .is-low { opacity: 0.9; }
+  .tt:not([data-done]):hover .tt__window.is-night .tt__stage i.is-night { opacity: 0.4; }
+  .tt:not([data-done]):hover .tt__window.is-night .tt__stars { opacity: 0.5; }
+  .tt:not([data-done]):hover .tt__chiku { transform: none; transition: transform 1s cubic-bezier(0.3, 1.25, 0.5, 1) 0.08s; }
+  .tt:not([data-done]):hover .is-night .tt__fall { animation: tt-fall 0.7s ease-in 0.15s; }
 }
-@keyframes tt-beam-again {
-  0%, 100% { opacity: 0; transform: scaleX(0); }
-  25% { opacity: 0.9; transform: none; }
-  50% { opacity: 0.2; transform: scaleX(0); }
-  75% { opacity: 0.6; transform: scaleX(-0.6); }
-}
-@keyframes tt-fall { 0% { opacity: 0; transform: translate(44px, 0); } 25% { opacity: 1; } 100% { opacity: 0; transform: translate(8px, 14px); } }
+@keyframes tt-fall { 0% { opacity: 0; transform: translate(60px, -8px) rotate(-22deg); } 25% { opacity: 1; } 100% { opacity: 0; transform: translate(22px, 7px) rotate(-22deg); } }
 @media (prefers-reduced-motion: reduce) { .tt * { animation: none !important; transition-duration: 0.01ms !important; transition-delay: 0s !important; } }
 @media (max-width: 359.98px) { .tt { width: 4.5rem; } }
 @media (forced-colors: active) { .tt__window { outline: 1px solid CanvasText; } }

@@ -27,7 +27,7 @@
 
 import { dropChiku } from '@/lib/chikuDrop';
 import { nextFrame, restyle } from '@/lib/offscreenSections';
-import { DAY, moonOf, NIGHT, RAYS, restIn, sunOf, VIEW } from '@/lib/sky';
+import { DAY, NIGHT, ORB_RADIUS, restIn, VIEW } from '@/lib/sky';
 import { measures } from '@/lib/skyArt';
 import { prepareSky } from '@/lib/skyPlates';
 import { setPageHeld } from '@/lib/viewport';
@@ -148,9 +148,9 @@ const play = async (apply: () => void, dark: boolean) => {
   const starry = layer('stars');
   picture('stars', starry);
   const flare = layer(`flare is-${between}`);
-  // Each of the two is a picture in the sky (i) and a small drawing in the switch (b).
-  const orbOf = (time: 'day' | 'night', drawing: string) => `<div class="sky__orb is-${time}"><div><i></i><b><svg viewBox="-12 -12 24 24">${drawing}</svg></b></div></div>`;
-  const wheel = layer('wheel', orbOf('day', `<path d="${RAYS}"/>${sunOf('sky-sun')}`) + orbOf('night', moonOf('sky-moon')));
+  // Each of the two is a picture in the sky (i), and the small one of the switch (b).
+  const orbOf = (time: 'day' | 'night', name: string) => `<div class="sky__orb is-${time}"><div><i></i><b class="orb-art is-${name}"></b></div></div>`;
+  const wheel = layer('wheel', orbOf('day', 'sun') + orbOf('night', 'moon'));
   const [sun, moon] = [...wheel.querySelectorAll('.sky__orb > div')];
   picture('sun', sun.children[0]);
   picture('moon', moon.children[0]);
@@ -202,8 +202,8 @@ const play = async (apply: () => void, dark: boolean) => {
     return `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) scale(${((unit * 24) / orb).toFixed(3)})`;
   };
   const [leaving, coming] = dark ? [sun, moon] : [moon, sun];
-  // On the way the drawing turns into the picture, and back.
-  const small = { opacity: 0, transform: 'scale(0.6)' };
+  // On the way the small one turns into the large one, and back.
+  const small = { opacity: 0, transform: `scale(${ORB_RADIUS / 12})` };
   const large = { opacity: 1, transform: 'none' };
 
   const later = [...airs.map(({ node }) => node), starry, flare, fall, cloudy, birds, ranges[0].node, ranges[1].node, sea, mist, coming] as HTMLElement[];
@@ -216,9 +216,6 @@ const play = async (apply: () => void, dark: boolean) => {
   // 1. The present sky comes over the page, at once.
   const covered = run(airWas, show, 0, COVERED, 'ease-out');
   run(leaving, [{ transform: toSwitch(!dark) }, up], 0, 520, SOFT);
-  // Rays belong to the small drawing only.
-  const rays = sun.querySelector('path');
-  if (rays && dark) run(rays, hide, 0, 200);
 
   // The rest from the next picture on, and as soon as there are the plates. They are kept for the next time.
   await nextFrame();
@@ -242,7 +239,7 @@ const play = async (apply: () => void, dark: boolean) => {
       await nextFrame();
     }
   })();
-  // Without its picture the sun or the moon stays the drawing.
+  // Without its picture the sun or the moon stays the small one.
   if (plates) {
     run(leaving.children[0], [small, { opacity: 1, offset: 0.4 }, large], 0, 260, 'ease-out');
     run(leaving.children[1], hide, 20, 170);
@@ -311,8 +308,6 @@ const play = async (apply: () => void, dark: boolean) => {
     run(cloudy, [{ opacity: 0, transform: across(0.035) }, { opacity: 0.3, offset: 0.12 }, { opacity: 0.4, offset: 0.25 }, { opacity: 1, offset: 0.5 }, { opacity: 1, transform: across(-0.035) }], 0, whole);
     run(starry, [{ opacity: 0, transform: 'none' }, { opacity: 1, offset: 0.35 }, { opacity: 0, transform: 'rotate(9deg)' }], 0, 940);
   }
-  // The sun's rays turn as long as it is a drawing.
-  run(sun.children[1].children[0], [{ transform: 'none' }, { transform: `rotate(${dark ? 90 : 180}deg)` }], 0, whole, 'linear');
 
   const finish = () => {
     sky.remove();
