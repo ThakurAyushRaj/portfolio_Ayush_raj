@@ -15,7 +15,7 @@ import { ReadLine } from '@/components/ui/ReadLine';
 import { CardScene, HowItWorks } from '@/components/ui/ProjectScene';
 import { AreaBadges, ProjectAreas } from '@/components/ui/ProjectAreas';
 import { AiFace } from '@/components/ui/AiFace';
-import { askAssistant } from '@/lib/assistant';
+import { askAssistant, onAskAssistant } from '@/lib/assistant';
 import { appSignals } from '@/lib/appSignals';
 import { addressedProject, onShowProject } from '@/lib/projectLink';
 import { holdPage, smoothScrollTo } from '@/lib/smoothScroll';
@@ -369,10 +369,7 @@ const ProjectDialog: React.FC<ProjectDialogProps> = ({ project, list, berth, onM
                 <GlassButton
                   size="sm"
                   icon={<AiFace />}
-                  onClick={() => {
-                    onClose();
-                    askAbout(project);
-                  }}
+                  onClick={() => askAbout(project)}
                   className="pm-bar__ask"
                   aria-label={`Ask ${ASSISTANT}, the AI assistant, about ${project.title}`}
                 >
@@ -623,6 +620,9 @@ export const Projects: React.FC = () => {
     if (window.history.state?.project) window.history.back();
     else window.history.replaceState(null, '', '/');
   }, [hide]);
+
+  // The assistant's panel opens on the page: whoever calls it from the dialog leaves that.
+  useEffect(() => onAskAssistant(closeModal), [closeModal]);
 
   // The other way round: Back, Forward, or a visit that starts at a project.
   const follow = useCallback(() => {

@@ -576,6 +576,18 @@ html[data-pace] .mnav { --mnav-solid: 100%; }
 .sky__orb.is-night > div::before { background: radial-gradient(closest-side, rgba(196, 168, 240, 0.52) 36%, rgba(152, 114, 208, 0.19) 60%, transparent); }
 .sky__orb > div { position: relative; width: 100%; height: 100%; will-change: transform; }
 .sky__orb :is(i, b) { position: absolute; inset: 0; will-change: transform, opacity; }
+/* Chiku's body (lib/chikuBody.ts), a head (--face) wide. Where each part turns is where it is fixed to it. */
+.chiku, .chiku__head, .chiku__look, .chiku b { position: absolute; inset: 0; }
+.chiku { transform-origin: 50% 75%; }
+.chiku svg { width: 100%; height: 100%; overflow: visible; }
+.chiku__head { transform-origin: 50% 88%; }
+.chiku__look b { opacity: 0; }
+.chiku .is-leg { transform-origin: 37% 120%; }
+.chiku .is-leg + .is-leg { transform-origin: 63% 120%; }
+.chiku .is-arm { transform-origin: 31% 94%; }
+.chiku .is-arm + .is-arm { transform-origin: 69% 94%; }
+.chiku .is-antenna { transform-origin: 50% 24%; }
+.chiku__lamp { position: absolute; left: -60%; top: -104.6%; width: 220%; height: 220%; border-radius: 50%; opacity: 0; background: radial-gradient(closest-side, #fffdf4 6%, rgba(255, 250, 238, 0.72) 11%, rgba(240, 222, 255, 0.34) 32%, rgba(222, 196, 255, 0.12) 64%, transparent); }
 /* Chiku on its parachute (lib/chikuDrop.ts). Its head is 60 units (--face), and
    the parachute 120 wide over it. Its layer ends at the upper edge of the box it
    falls into, which is why it goes in behind that. */
@@ -590,18 +602,9 @@ html[data-pace] .mnav { --mnav-solid: 100%; }
 .is-day .sky__chute .is-line { stroke: #8c5a72; }
 .sky__chute .is-grip { stroke: #7a1418; stroke-width: 2.6; stroke-linecap: round; }
 .sky__swing > div { position: absolute; left: calc(var(--face) * 0.5); top: calc(var(--face) * 1.2333); width: var(--face); height: var(--face); will-change: transform; }
-.sky__swing > div > div, .sky__body, .sky__head, .sky__look, .sky__body b { position: absolute; inset: 0; will-change: transform; }
-.sky__body { transform-origin: 50% 75%; }
-.sky__body svg { width: 100%; height: 100%; }
-.sky__head { transform-origin: 50% 88%; }
-.sky__look b { opacity: 0; will-change: opacity; }
-/* Where each is fixed to it. */
-.sky__body .is-leg { transform-origin: 37% 120%; }
-.sky__body .is-leg + .is-leg { transform-origin: 63% 120%; }
-.sky__body .is-arm { transform-origin: 31% 94%; }
-.sky__body .is-arm + .is-arm { transform-origin: 69% 94%; }
-.sky__body .is-antenna { transform-origin: 50% 24%; }
-.sky__lamp { position: absolute; left: -60%; top: -104.6%; width: 220%; height: 220%; border-radius: 50%; opacity: 0; background: radial-gradient(closest-side, #fffdf4 6%, rgba(255, 250, 238, 0.72) 11%, rgba(240, 222, 255, 0.34) 32%, rgba(222, 196, 255, 0.12) 64%, transparent); will-change: opacity; }
+.sky__swing > div > div { position: absolute; inset: 0; will-change: transform; }
+.sky :is(.chiku, .chiku__head, .chiku__look, .chiku b) { will-change: transform; }
+.sky :is(.chiku__look b, .chiku__lamp) { will-change: opacity; }
 .sky__zz { position: absolute; left: 94%; top: -8%; opacity: 0; color: #fffdf8; font: italic 600 calc(var(--face) * 0.42)/1 Newsreader, Georgia, serif; will-change: transform, opacity; }
 .sky__says { position: absolute; padding: 0.4rem 1.05rem; border-radius: 0.95rem; font: italic 500 clamp(1.4rem, 4vmin, 2.6rem)/1.25 Newsreader, Georgia, serif; white-space: nowrap; translate: -50% 0; transform-origin: calc(50% + var(--tail)) -0.6rem; opacity: 0; background: #fffdf8; color: #0b1d26; will-change: transform, opacity; }
 .is-day .sky__says { background: #0b1d26; color: #fcfcf9; }
@@ -1416,7 +1419,7 @@ html.dark .pm-leaf__dark { --dark: rgba(0, 0, 0, 0.55); }
 .pm-line__tip .tb-nib.is-up { transform: rotate(90deg); }
 
 .pm-body {
-  flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
+  position: relative; flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
   --pm-top: 1.5rem; --pm-side: 2rem;
   display: flex; flex-direction: column; gap: 1.75rem; padding: var(--pm-top) var(--pm-side) 2rem;
   /* One plain colour, and never a picture that scrolls along (background-attachment:
@@ -3384,6 +3387,96 @@ html.dark .vc__qr img { background: #f6ece2; }
 .ai-tag { display: inline-block; margin-left: 0.45em; padding: 0.18em 0.42em 0.12em; border: 1px solid rgba(var(--fam-accent-rgb), 0.4); border-radius: 0.45em; font: 600 0.625rem/1.1 'JetBrains Mono', monospace; letter-spacing: 0.05em; vertical-align: 0.1em; color: var(--fam-accent-text); }
 .ai-head__title .ai-tag { vertical-align: 0.35em; }
 
+/* ── Chiku on the page (ChikuGuide.tsx) ─────────────────────────────────
+   Its layer lies on the upper edge of what it stands on, in the page or in the
+   dialog's text, and scrolls along. Over the page, under everything that floats. */
+.guide { position: absolute; z-index: 20; width: 0; height: 0; pointer-events: none; }
+.guide > .guide__bubble, .guide__chiku { pointer-events: auto; }
+.guide__edge, .guide__stand { position: absolute; left: 0; top: 0; width: 0; height: 0; }
+/* While it climbs up from behind the edge, or ducks down again. */
+.guide.is-behind .guide__edge { clip-path: inset(-100vh -100vw 0 -100vw); }
+.guide__chiku { position: absolute; left: calc(var(--face) / -2); bottom: -1px; width: var(--face); height: var(--tall); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.guide__chiku::before { content: ''; position: absolute; inset: -9px -8px -2px; border-radius: 14px; }
+.guide__chiku:focus-visible { outline: none; }
+.guide__chiku:focus-visible::before { outline: 2px solid var(--fam-accent); }
+.guide .chiku { bottom: auto; height: var(--face); transform-origin: 50% 152%; }
+/* Its paws hang down. */
+.guide .is-arm { transform: rotate(-118deg) scale(0.68); }
+.guide .is-arm + .is-arm { transform: rotate(118deg) scale(0.68); }
+.guide .chiku__look { transition: transform 0.18s ease-out; }
+.guide .chiku__look b[data-on] { opacity: 1; }
+.guide .chiku__look b:not([data-on]) { visibility: hidden; }
+.guide .chiku__lamp[data-on] { opacity: 1; background: radial-gradient(closest-side, #fff6d8 6%, rgba(255, 196, 70, 0.62) 12%, rgba(255, 176, 46, 0.2) 34%, transparent 62%); }
+.guide.is-behind .guide__shade { opacity: 0 !important; }
+.guide__shade { position: absolute; transition: opacity 0.2s; left: calc(var(--face) * -0.42); top: -2px; width: calc(var(--face) * 0.84); height: 4px; border-radius: 50%; background: #0b1d26; opacity: 0.16; }
+html.dark .guide__shade { background: #000; opacity: 0.4; }
+
+.guide__bubble {
+  --back: var(--fam-surface); --line: rgba(var(--fam-accent-rgb), 0.42);
+  position: absolute; display: flex; align-items: center; width: max-content; max-width: min(19rem, calc(100vw - 24px)); padding: 0.1rem 0.3rem 0.1rem 0;
+  border: 1px solid var(--line); border-radius: 0.95rem; background: var(--back); color: var(--fam-text); box-shadow: 0 14px 30px -18px rgba(11, 29, 38, 0.55);
+}
+html.dark .guide__bubble { box-shadow: 0 16px 34px -16px rgba(0, 0, 0, 0.85); }
+.guide__bubble:focus { outline: none; }
+.guide__bubble::after { content: ''; position: absolute; width: 9px; height: 9px; background: var(--back); border: solid var(--line); border-width: 0 0 1px 1px; }
+.guide__bubble:is([data-side='left'], [data-side='right']) { bottom: calc(var(--tall) * 0.36); }
+.guide__bubble[data-side='over'] { bottom: calc(var(--tall) + 13px); }
+.guide__bubble[data-side='under'] { top: 11px; }
+.guide__bubble[data-side='right'] { transform-origin: 0 80%; }
+.guide__bubble[data-side='right']::after { left: -5.5px; bottom: 0.8rem; rotate: 45deg; }
+.guide__bubble[data-side='left'] { transform-origin: 100% 80%; }
+.guide__bubble[data-side='left']::after { right: -5.5px; bottom: 0.8rem; rotate: -135deg; }
+.guide__bubble[data-side='over'] { transform-origin: var(--tail) 100%; }
+.guide__bubble[data-side='over']::after { left: calc(var(--tail) - 4.5px); bottom: -5.5px; rotate: -45deg; }
+.guide__bubble[data-side='under'] { transform-origin: var(--tail) 0; }
+.guide__bubble[data-side='under']::after { left: calc(var(--tail) - 4.5px); top: -5.5px; rotate: 135deg; }
+@media (prefers-reduced-motion: no-preference) { .guide__bubble[data-side] { animation: guide-pop 0.36s cubic-bezier(0.34, 1.56, 0.64, 1); } }
+@keyframes guide-pop { from { opacity: 0; transform: scale(0.4) rotate(-4deg); } 60% { opacity: 1; } to { opacity: 1; transform: none; } }
+.guide__words { padding: 0.5rem 0.35rem 0.5rem 0.95rem; font: italic 500 1.0625rem/1.25 Newsreader, Georgia, serif; text-align: left; text-wrap: balance; color: var(--fam-text); }
+@media (hover: hover) { .guide__words:hover { color: var(--fam-accent-text); } }
+.guide__words:focus-visible { outline: 2px solid var(--fam-accent); outline-offset: -3px; border-radius: 0.8rem; }
+.lock-btn.guide__off { --cb: 1.6rem; --cb-lock: -3px; flex: none; border-radius: 8px; }
+/* What it only calls out. */
+.guide__bubble.is-cry { padding: 0.32rem 0.8rem; font: italic 500 1.0625rem/1.25 Newsreader, Georgia, serif; pointer-events: none; }
+/* What it is up to (lib/antics.ts). Inside a button: its face within the button's own outline (--w, --h, --r). */
+.guide.is-inside .guide__edge { clip-path: inset(0 calc(var(--w) * -1) calc(var(--h) * -1) 0 round var(--r)); }
+.guide:is(.is-inside, .is-behind) .guide__chiku { pointer-events: none; }
+.guide.is-inside .guide__shade, .guide[data-does='hang'] .guide__shade, .guide[data-does='shove'] .guide__shade { opacity: 0; }
+.guide__bit { position: absolute; left: -4px; top: -4px; width: 8px; height: 8px; border-radius: 2px; background: #cf2a20; }
+.guide__bit:nth-of-type(3n + 1):not(.is-sign) { background: #17879f; }
+.guide__bit:nth-of-type(3n + 2):not(.is-sign) { background: #7d5fd0; }
+.guide__bit.is-sign { width: auto; height: auto; background: none; font: 600 0.8125rem/1 'IBM Plex Mono', monospace; white-space: nowrap; color: var(--fam-accent-text); }
+.guide__prop { position: absolute; display: block; pointer-events: none; }
+.guide__prop svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.guide__prop path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.guide__ledge { width: 42px; height: 3px; border-radius: 2px; background: var(--fam-accent); }
+.guide__laptop { left: -18px; top: -21px; width: 36px; height: 23px; transform-origin: 50% 100%; }
+.guide__laptop .is-lid { fill: #23343d; stroke: #8fa4ad; stroke-width: 0.8; }
+.guide__laptop .is-mark { stroke: #ff6a5c; stroke-width: 1.6; }
+.guide__laptop .is-base { fill: #a9bac1; }
+.guide__brush { top: -30px; width: 14px; height: 30px; transform-origin: 50% 0; }
+.guide__brush .is-stick { stroke: #b98a63; stroke-width: 3; }
+.guide__brush .is-band { fill: #a9bac1; }
+.guide__brush .is-hair { fill: var(--fam-accent); }
+.guide__paint { top: -2px; height: 5px; border-radius: 3px; background: var(--fam-accent); }
+.guide__rod { left: 8px; top: -48px; width: 40px; height: 34px; transform-origin: -8px 100%; }
+.guide__rod .is-rod { stroke: #a8754c; stroke-width: 2.4; }
+.guide__line { top: -37px; width: 0; height: 86px; }
+.guide__line s { position: absolute; left: -0.5px; top: 0; width: 1px; height: 100%; background: var(--fam-muted); transform-origin: 50% 0; }
+.guide__line i { position: absolute; left: -10px; top: calc(100% - 3px); width: 20px; height: 20px; }
+.guide__line i::before { content: ''; position: absolute; left: 6.5px; top: 0; width: 7px; height: 7px; border-radius: 50%; background: var(--fam-accent); }
+.guide__line:not(.has-bug) svg, .guide__line.has-bug i::before { visibility: hidden; }
+.guide__line .is-legs { stroke: var(--fam-text); stroke-width: 1.3; }
+.guide__line .is-shell { fill: #17879f; }
+.guide__line .is-seam { stroke: #fffdf8; stroke-width: 1; }
+/* What it answers. */
+.guide__bubble.is-answer { flex-direction: column; align-items: flex-start; gap: 0.55rem; max-width: none; max-height: var(--room); padding: 0.75rem 0.85rem 0.85rem 1rem; }
+.guide__top { display: flex; align-items: flex-start; justify-content: space-between; gap: 0.6rem; width: 100%; }
+.guide__top p { padding-top: 0.2rem; font: 500 0.8125rem/1.35 'IBM Plex Sans', sans-serif; color: var(--fam-muted); text-wrap: pretty; }
+.guide__text { width: 100%; min-height: 1.6rem; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; font-size: 0.9375rem; line-height: 1.55; color: var(--fam-text); }
+.guide__sorry { color: var(--fam-accent-text); }
+.guide__bubble > .gb { flex: none; }
+
 /* ── Portfolio assistant (AssistantBot.tsx) ─────────────────────────────
    One surface: the launcher pill morphs into the panel (shared layoutId).
    No CSS transforms on .ai-launch / .ai-panel: framer owns them. */
@@ -3442,17 +3535,6 @@ html.dark .ai-launch > .svgContainer { box-shadow: 0 14px 28px -14px rgba(0, 0, 
 .ai-launch__bars i:nth-child(4) { animation-delay: -0.55s; }
 @keyframes ai-bar { 0%, 100% { transform: scaleY(0.3); } 50% { transform: scaleY(1); } }
 
-.ai-nudge {
-  position: relative; max-width: 252px;
-  background: var(--fam-surface); color: var(--fam-text);
-  border: 1px solid rgba(var(--fam-accent-rgb), 0.3); border-radius: 14px 14px 4px 14px;
-  box-shadow: 0 18px 40px -20px rgba(0, 0, 0, 0.7);
-}
-html.light .ai-nudge { box-shadow: 0 18px 40px -20px rgba(11, 29, 38, 0.35); }
-.ai-nudge__body { display: block; padding: 0.7rem 2.1rem 0.75rem 0.9rem; text-align: left; font-size: 0.82rem; line-height: 1.45; color: var(--fam-text); }
-.ai-nudge__kicker { display: block; margin-bottom: 0.2rem; font-family: 'JetBrains Mono', monospace; font-size: 9.5px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--fam-accent-text); }
-.lock-btn.ai-nudge__close { --cb: 1.75rem; --cb-lock: -3px; position: absolute; top: 6px; right: 6px; border-radius: 8px; }
-
 @media (max-width: 639px) {
   .ai-dock { right: 14px; bottom: 16px; }
   .ai-launch { --btn: 3.25rem; --btn-tilt: 22deg; --btn-icon: 1.4rem; width: var(--btn); }
@@ -3460,7 +3542,6 @@ html.light .ai-nudge { box-shadow: 0 18px 40px -20px rgba(11, 29, 38, 0.35); }
   .ai-launch__seat { width: auto; height: auto; border: 0; background: none; }
   .ai-dock__ring { animation-name: ai-out-round; }
   .ai-launch__text, .ai-launch__bars { display: none; }
-  .ai-nudge { max-width: min(250px, calc(100vw - 32px)); }
 }
 /* From 640px the footer's last row is one line with "Back to top" on the right, right where
    the launcher pill floats. Room under that row keeps the pill clear of it at the very
@@ -4975,7 +5056,7 @@ html.dark .nv__tint { background: linear-gradient(180deg, rgba(var(--fam-accent-
 .ask-chip .gb__label > svg { width: 0.95rem; height: 0.95rem; transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1); }
 @media (hover: hover) { .ask-chip:hover .gb__label > svg { transform: translate(2px, -2px); } }
 /* By night the accent is too dark for small text on ink. */
-html.dark :is(.ask__tag, .ai-nudge__kicker, .xt__months [data-now], .xt__now b, .xt__role > span) { color: #f97a80; }
+html.dark :is(.ask__tag, .xt__months [data-now], .xt__now b, .xt__role > span) { color: #f97a80; }
 @media (prefers-reduced-motion: reduce) { .ask__beam { display: none; } }
 
 /* Contact: the question band above the two cards */
@@ -5829,7 +5910,7 @@ html.dark .mk { background: var(--fam-surface-2); }
   .ai-launch > .svgContainer { padding: 0; }
   .ai-launch__seat { width: auto; height: auto; border: 0; background: none; }
   .ai-dock__ring { animation-name: ai-out-round; }
-  .ai-launch__text, .ai-launch__bars, .ai-nudge { display: none; }
+  .ai-launch__text, .ai-launch__bars { display: none; }
   .kb-screen { position: relative; top: auto; }
   .cp-scrim.cp-scrim { padding-top: 0.5rem; }
   .cp-panel.cp-panel { max-height: calc(100dvh - 1rem); }

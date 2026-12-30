@@ -7,6 +7,8 @@ import type { SectionId } from '@/lib/activeSection';
 export interface AssistantCall {
   /** Asked straight away. Left out: the panel just opens. */
   question?: string;
+  /** What it has already answered to that out on the page (ChikuGuide.tsx): the chat goes on from there. */
+  answer?: string;
   /** Open on the message form instead of the chat. */
   write?: boolean;
 }

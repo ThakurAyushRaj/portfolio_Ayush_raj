@@ -1,8 +1,10 @@
-import React, { memo, useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { ArrowLeft, ArrowUpRight, Bot, Briefcase, Check, CheckCircle2, Copy, GraduationCap, Layers, Mail, Maximize2, Minimize2, Plus, RotateCcw, ScrollText, Send, UserCheck } from 'lucide-react';
+import { ChikuGuide } from '@/components/ChikuGuide';
 import { CloseButton } from '@/components/ui/CloseButton';
 import { AiTag } from '@/components/ui/AiTag';
+import { Rich, Writing } from '@/components/ui/RichText';
 import { SendButton } from '@/components/ui/SendButton';
 import { GlassButton } from '@/components/ui/GlassButton';
 import { LockButton } from '@/components/ui/LockButton';
@@ -11,8 +13,9 @@ import { AiFace, AiPet, AiTile } from '@/components/ui/AiFace';
 import { ASSISTANT } from '@/data/site';
 import { watchCovering } from '@/lib/covering';
 import { sendContactEmail } from '@/lib/sendEmail';
-import { useActiveSection, type SectionId } from '@/lib/activeSection';
+import { useActiveSection } from '@/lib/activeSection';
 import { SECTION_ASK, onAskAssistant } from '@/lib/assistant';
+import { streamAnswer } from '@/lib/chat';
 import { EASE_OUT } from '@/lib/ease';
 import { showProject } from '@/lib/projectLink';
 import { PROJECTS } from '@/data/projects';
@@ -39,7 +42,8 @@ const LAUNCH_ROUND = 14; // the launcher's corners, which the panel grows out of
 //
 // It opens from all over the page (lib/assistant.ts). The launcher follows the
 // section being read: its label names what to ask about, a ring goes out from
-// it when the section changes, and in a few places it offers a question.
+// it when the section changes. Chiku itself walks about on the page meanwhile and
+// offers to explain what it stands on (ChikuGuide.tsx).
 //
 // An answer that names a project leads to it: the project's card on the page is
 // one click below the text. The greeting by the time of day is after 21st "AI
@@ -55,7 +59,6 @@ interface Turn {
 }
 
 const STORE_KEY = 'portfolio-assistant';
-const NUDGE_KEY = 'portfolio-assistant-nudged';
 const MAX_CHARS = 800;
 const EMAIL = 'rajayush226@gmail.com';
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
@@ -97,8 +100,6 @@ const SUGGESTIONS: { q: string; Icon: React.ComponentType<{ className?: string }
   { q: 'What did Ayush study?', Icon: GraduationCap },
   { q: 'Give me a quick summary of Ayush.', Icon: ScrollText },
 ];
-// Where the launcher offers a question of its own accord, after its first one.
-const OFFER_IN: SectionId[] = ['projects', 'skills'];
 const TOPICS = ['A job', 'A project', 'Just hello'];
 
 const load = (): Turn[] => {
@@ -122,33 +123,6 @@ const useNarrow = () => {
     return () => mq.removeEventListener('change', on);
   }, []);
   return narrow;
-};
-
-// ── A small, safe renderer for the replies: **bold**, [links](url), bare
-// URLs, emails and "- " bullets. No HTML is ever injected.
-const LINK_RE = /\[([^\]]+)\]\((https?:\/\/[^\s)]+|\/[^\s)]*|mailto:[^\s)]+)\)|\*\*([^*]+)\*\*|(https?:\/\/[^\s)]+[^\s).,!?])|([\w.+-]+@[\w-]+\.[\w.]+)/g;
-
-const inline = (text: string, keyBase: string): React.ReactNode[] => {
-  const out: React.ReactNode[] = [];
-  let last = 0;
-  let i = 0;
-  for (const m of text.matchAll(LINK_RE)) {
-    if (m.index! > last) out.push(text.slice(last, m.index));
-    const key = `${keyBase}-${i++}`;
-    if (m[1]) {
-      const external = /^https?:/.test(m[2]);
-      out.push(
-        <a key={key} href={m[2]} {...(external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}>
-          {m[1]}
-        </a>,
-      );
-    } else if (m[3]) out.push(<strong key={key}>{m[3]}</strong>);
-    else if (m[4]) out.push(<a key={key} href={m[4]} target="_blank" rel="noopener noreferrer">{m[4].replace(/^https?:\/\/(www\.)?/, '')}</a>);
-    else if (m[5]) out.push(<a key={key} href={`mailto:${m[5]}`}>{m[5]}</a>);
-    last = m.index! + m[0].length;
-  }
-  if (last < text.length) out.push(text.slice(last));
-  return out;
 };
 
 // The projects by name, without what the title puts in brackets.
@@ -178,62 +152,6 @@ const Named: React.FC<{ text: string; onGo: (id: string) => void }> = ({ text, o
       ))}
     </ul>
   );
-};
-
-const Rich = memo<{ text: string; streaming?: boolean }>(({ text, streaming }) => {
-  const blocks: React.ReactNode[] = [];
-  let bullets: string[] = [];
-  const flush = (key: string) => {
-    if (!bullets.length) return;
-    blocks.push(
-      <ul key={key}>
-        {bullets.map((b, i) => (
-          <li key={i}>{inline(b, `${key}-${i}`)}</li>
-        ))}
-      </ul>,
-    );
-    bullets = [];
-  };
-  text.split('\n').forEach((line, i) => {
-    const bullet = line.match(/^\s*[-*•]\s+(.*)$/);
-    if (bullet) return void bullets.push(bullet[1]);
-    flush(`ul-${i}`);
-    if (line.trim()) blocks.push(<p key={`p-${i}`}>{inline(line, `p-${i}`)}</p>);
-  });
-  flush('ul-end');
-  return (
-    <div className={`ai-rich ${streaming ? 'is-streaming' : ''}`}>
-      {blocks}
-    </div>
-  );
-});
-
-// Half a link, or a **bold** not closed yet, at the end of a text still coming in.
-const soFar = (text: string) => {
-  const whole = text.replace(/\[([^\]]*)(\]\([^)]*|\])?$/, '$1').replace(/\*+$/, '');
-  return (whole.match(/\*\*/g)?.length ?? 0) % 2 ? `${whole}**` : whole;
-};
-
-/** An answer on its way. It comes in pieces of a sentence or more and is written
-    out evenly, a little faster the more there is to catch up on. */
-const Writing: React.FC<{ text: string; more: boolean; onGrow: () => void; onDone: () => void }> = ({ text, more, onGrow, onDone }) => {
-  const reduce = useReducedMotion();
-  const [shown, setShown] = useState(0);
-  const left = text.length - shown;
-  useEffect(() => {
-    onGrow();
-    if (left <= 0) {
-      if (!more) onDone();
-      return;
-    }
-    if (reduce || document.hidden) {
-      setShown(text.length);
-      return;
-    }
-    const frame = requestAnimationFrame(() => setShown((n) => n + Math.max(1, Math.ceil((text.length - n) / 18))));
-    return () => cancelAnimationFrame(frame);
-  }, [left, text, more, reduce, onGrow, onDone]);
-  return <Rich text={soFar(text.slice(0, shown))} streaming />;
 };
 
 /** It says hello, and something else when it is touched. */
@@ -380,7 +298,6 @@ export const AssistantBot: React.FC<{ hidden?: boolean }> = ({ hidden = false })
   const [turns, setTurns] = useState<Turn[]>(load);
   const [draft, setDraft] = useState('');
   const [busy, setBusy] = useState(false);
-  const [nudge, setNudge] = useState<SectionId | null>(null);
   const section = useActiveSection();
   const [geo, setGeo] = useState<Geo | null>(null);
   const [writing, setWriting] = useState(false);
@@ -431,44 +348,6 @@ export const AssistantBot: React.FC<{ hidden?: boolean }> = ({ hidden = false })
     }
   }, [turns]);
 
-  // It speaks up a few seconds after the site appears, then once more in each
-  // of OFFER_IN when the visitor stays there: a question that fits what they
-  // are looking at. Dismissed or used once, it keeps quiet for the visit.
-  const offered = useRef(new Set<SectionId>());
-  const quiet = useRef(false);
-  const keepQuiet = useCallback(() => {
-    quiet.current = true;
-    setNudge(null);
-    try {
-      sessionStorage.setItem(NUDGE_KEY, '1');
-    } catch {
-      /* private mode */
-    }
-  }, []);
-  useEffect(() => {
-    try {
-      quiet.current = quiet.current || sessionStorage.getItem(NUDGE_KEY) === '1';
-    } catch {
-      /* private mode */
-    }
-    // Not at the end of the page: there it would lie over the footer's controls.
-    if (hidden || open || quiet.current || turns.length || section === 'contact' || offered.current.has(section)) return;
-    const firstTime = offered.current.size === 0;
-    if (!firstTime && !OFFER_IN.includes(section)) return;
-    const show = window.setTimeout(() => {
-      offered.current.add(section);
-      setNudge(section);
-    }, firstTime ? 4200 : 2600);
-    return () => window.clearTimeout(show);
-  }, [hidden, open, section, turns.length]);
-  // It goes with the section it was about.
-  useEffect(() => setNudge((now) => (now === section ? now : null)), [section]);
-  useEffect(() => {
-    if (!nudge) return;
-    const hide = window.setTimeout(() => setNudge(null), 7500);
-    return () => window.clearTimeout(hide);
-  }, [nudge]);
-
   // Newest message in view. An answer that grows keeps its end on screen, unless
   // the reader has scrolled up to something else.
   const count = turns.length;
@@ -484,7 +363,6 @@ export const AssistantBot: React.FC<{ hidden?: boolean }> = ({ hidden = false })
   const written = useCallback(() => setTyping(false), []);
 
   const openPanel = useCallback(() => {
-    keepQuiet();
     const el = launcherRef.current;
     if (el) {
       const r = el.getBoundingClientRect();
@@ -493,7 +371,7 @@ export const AssistantBot: React.FC<{ hidden?: boolean }> = ({ hidden = false })
       setGeo({ from, to: panelBox(from, narrow, wide) });
     }
     setOpen(true);
-  }, [narrow, wide, keepQuiet]);
+  }, [narrow, wide]);
 
   // Keep the open panel fitted to the window.
   useEffect(() => {
@@ -550,29 +428,7 @@ export const AssistantBot: React.FC<{ hidden?: boolean }> = ({ hidden = false })
       const setReply = (reply: string, error = false) =>
         setTurns((all) => [...all.slice(0, -1), { role: 'model', text: reply, error }]);
       try {
-        const res = await fetch('/api/chat', {
-          method: 'POST',
-          headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({ messages: history.map(({ role, text: t }) => ({ role, text: t })) }),
-          signal: controller.signal,
-        });
-        if (!res.ok || !res.body) {
-          const msg = (await res.text().catch(() => '')).slice(0, 200);
-          throw new Error(msg || 'The assistant is unavailable right now.');
-        }
-        const reader = res.body.getReader();
-        const decoder = new TextDecoder();
-        let reply = '';
-        for (;;) {
-          const { done, value } = await reader.read();
-          if (done) break;
-          reply += decoder.decode(value, { stream: true });
-          setReply(reply);
-        }
-        // Any bytes of a character split across the last two chunks.
-        const tail = decoder.decode();
-        if (tail) setReply((reply += tail));
-        if (!reply.trim()) throw new Error('No answer came back. Please try again.');
+        await streamAnswer(history, setReply, controller.signal);
       } catch (error) {
         if (controller.signal.aborted) return;
         setTyping(false);
@@ -613,13 +469,15 @@ export const AssistantBot: React.FC<{ hidden?: boolean }> = ({ hidden = false })
 
   // Called from somewhere else on the page.
   const answerCall = useRef<Parameters<typeof onAskAssistant>[0]>(() => undefined);
-  answerCall.current = ({ question, write }) => {
+  answerCall.current = ({ question, answer, write }) => {
     if (!open) openPanel();
     setWriting(Boolean(write));
     if (!question) return;
     // One question at a time: while an answer is on its way the next one waits
     // in the field.
     if (busy) setDraft(question);
+    // Chiku has answered it out on the page: the talk goes on from there.
+    else if (answer) setTurns((all) => [...all.filter((t) => !t.error), { role: 'user', text: question }, { role: 'model', text: answer }]);
     else void ask(question);
   };
   useEffect(() => onAskAssistant((call) => answerCall.current(call)), []);
@@ -663,6 +521,8 @@ export const AssistantBot: React.FC<{ hidden?: boolean }> = ({ hidden = false })
       };
 
   return (
+    <>
+    <ChikuGuide resting={open || hidden} />
     <AnimatePresence initial={false} mode="wait">
       {!open && !hidden && (
         <motion.div
@@ -673,25 +533,6 @@ export const AssistantBot: React.FC<{ hidden?: boolean }> = ({ hidden = false })
           exit={{ opacity: 0, transition: { duration: 0 } }}
           transition={{ duration: 0.35 }}
         >
-          <AnimatePresence>
-            {nudge && (
-              <motion.div
-                className="ai-nudge"
-                role="status"
-                initial={{ opacity: 0, transform: 'translateY(8px) scale(0.96)' }}
-                animate={{ opacity: 1, transform: 'translateY(0px) scale(1)' }}
-                exit={{ opacity: 0, transform: 'translateY(6px) scale(0.97)' }}
-                transition={{ type: 'spring', stiffness: 360, damping: 28 }}
-              >
-                <button type="button" className="ai-nudge__body" onClick={() => answerCall.current({ question: SECTION_ASK[nudge].question })}>
-                  <span className="ai-nudge__kicker">You could ask</span>
-                  {SECTION_ASK[nudge].question}
-                </button>
-                <CloseButton size="sm" className="ai-nudge__close" label="Dismiss" onClick={keepQuiet} />
-              </motion.div>
-            )}
-          </AnimatePresence>
-
           <div className="ai-dock__pill">
             <button
               ref={launcherRef}
@@ -949,5 +790,6 @@ export const AssistantBot: React.FC<{ hidden?: boolean }> = ({ hidden = false })
         </motion.section>
       )}
     </AnimatePresence>
+    </>
   );
 };

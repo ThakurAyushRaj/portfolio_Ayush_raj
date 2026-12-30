@@ -108,8 +108,8 @@ describe('the page', () => {
     assert.equal(await page.run(`document.querySelectorAll('.tt .ai-face, .sky__wheel .ai-face').length`), 0);
     // It has all its parts, and is glad as it speaks.
     assert.ok(await page.run(`[...document.querySelectorAll('.sky__chiku use')].every((use) => document.querySelector(use.getAttribute('href')))`));
-    await page.until(`getComputedStyle(document.querySelector('.sky__look .is-happy')).opacity === '1'`);
-    assert.equal(await page.run(`[...document.querySelectorAll('.sky__look b')].filter((face) => getComputedStyle(face).opacity === '1').length`), 1);
+    await page.until(`getComputedStyle(document.querySelector('.sky__chiku .chiku__look .is-happy')).opacity === '1'`);
+    assert.equal(await page.run(`[...document.querySelectorAll('.sky__chiku .chiku__look b')].filter((face) => getComputedStyle(face).opacity === '1').length`), 1);
     await page.until(dark);
     await page.until(`${its} === '0'`);
     // It falls in: the part of the sky it is in ends at the upper edge of its box.
