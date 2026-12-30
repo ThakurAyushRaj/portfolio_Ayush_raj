@@ -6,7 +6,8 @@ import { pace } from '@/lib/pace';
 // What Chiku is up to on the page when it does not explain (ChikuGuide.tsx): it
 // dives into a button and looks out of another one, shoves a card, uses it as a
 // trampoline, slips and hangs from its edge, writes code, paints the border, goes
-// fishing for bugs.
+// fishing for bugs, rides a skateboard, flies up with a balloon, juggles, dances
+// and sneezes.
 //
 // A card or a button is moved by `translate` and `scale` alone, for a moment and
 // always back to where it was, so whatever else moves it goes on doing so, and
@@ -254,7 +255,129 @@ const fish: Antic = async ({ me, at, layer, beat, cry, prop, shake }) => {
   return true;
 };
 
+const WHEEL = '<circle r="2.7" fill="#23424c"/><circle r="0.9" fill="#fffdf8"/>';
+const BOARD = `<svg viewBox="0 0 46 13"><path fill="#17879f" stroke="#0d5f71" stroke-width="1" d="M2 1.2c1.500 3.500 4 4.300 7 4.300h28c3 0 5.500-.8 7-4.300l-1.200-.7C41.500 2.500 39.500 3 37 3H9C6.500 3 4.500 2.500 3.200.5z"/><g transform="translate(12 9)">${WHEEL}</g><g transform="translate(34 9)">${WHEEL}</g></svg>`;
+const DECK = 8;
+/** All along the edge, and off a ramp that is not there. */
+const skate: Antic = async ({ me, at, layer, beat, cry, prop }) => {
+  const [start, first] = [me.at(), at.to - me.at() > me.at() - at.from ? 1 : -1];
+  const far = Math.min(at.to - at.from, 420);
+  if (at.perch.sits || far < 130) return false;
+  const ends = first > 0 ? [Math.min(at.to, start + far), Math.max(at.from, start + (far < start - at.from ? 0 : -60))] : [Math.max(at.from, start - far), Math.min(at.to, start + 60)];
+  const board = prop('board', BOARD, true);
+  board.animate([{ transform: 'translateY(-26px) rotate(-30deg)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 320, easing: 'ease-in' });
+  me.lower(-DECK);
+  me.wear('happy');
+  cry(pick('Out of my way!', 'New wheels!', 'Watch me ride!'));
+  await beat(1200);
+  cry(null);
+  for (const to of ends) {
+    const ms = me.ride(to, DECK);
+    await beat(ms * 0.5);
+    throwBits(layer, (me.at() + start) / 2, -4, Array(3).fill(''));
+    await beat(ms * 0.5 + 90);
+  }
+  board.animate([{ transform: 'none' }, { transform: `translate(${first * -46}px, 4px) rotate(${first * -40}deg)`, opacity: 0 }], { duration: 420, easing: 'ease-in', fill: 'forwards' });
+  me.lower(0);
+  me.bounce();
+  cry(pick('Smooth border, this!', 'Did you see that?', 'Best edge in town!'));
+  await beat(1700);
+  return true;
+};
+
+const BALLOON = '<svg viewBox="0 0 30 74"><path fill="none" stroke="#8fa4ad" stroke-width="1" d="M15 37c-4 8 4 12 0 20s2 10-1 16"/><path fill="#7d5fd0" d="M15 1.500C6.500 1.500 2 8 2 15.500 2 25 9 33 15 34.500 21 33 28 25 28 15.500 28 8 23.500 1.500 15 1.500Z"/><path fill="#7d5fd0" d="m12 37 3-3.500 3 3.500z"/><path fill="none" stroke="#cdbdf5" stroke-width="2.200" stroke-linecap="round" d="M7.500 14c.3-3.500 2.200-6 5-7"/></svg>';
+/** Up it goes, until it goes bang. */
+const balloon: Antic = async ({ me, at, layer, beat, cry, prop }) => {
+  const high = Math.min(58, airOver(at) + 4);
+  if (at.perch.sits || high < 20) return false;
+  const it = prop('balloon', BALLOON, true);
+  it.animate([{ transform: 'scale(0.1)' }, { transform: 'scale(0.5)', offset: 0.3 }, { transform: 'scale(0.45)', offset: 0.45 }, { transform: 'scale(1.06)', offset: 0.85 }, { transform: 'none' }], 900);
+  me.wear('happy');
+  cry(pick('Look what I have!', 'Higher, higher!', 'Can you see me from there?'), -1);
+  await beat(1000);
+  me.lookTo(0, -1);
+  await beat(me.float(high, 2300));
+  me.wear('wow');
+  me.lookTo(0.3, -1.4);
+  cry(pick('Uh-oh…', 'Is that a leak?', 'What was that noise?'), -1);
+  await beat(900);
+  throwBits(layer, me.at() + 14, -high - 78, Array(9).fill(''));
+  throwSign(layer, me.at() + 4, -high - 72, 'pop!');
+  it.remove();
+  await beat(me.drop(high));
+  throwBits(layer, me.at(), 0, Array(5).fill(''));
+  cry(pick('Ouch. My balloon!', 'Down again. Hello!', 'That was quick!'));
+  await beat(1700);
+  return true;
+};
+
+/** Three of the site's own diamonds. The last one lands on its head. */
+const juggle: Antic = async ({ me, beat, cry, prop }) => {
+  const BALLS = ['#cf2a20', '#17879f', '#7d5fd0'];
+  const [round, times] = [900, 3];
+  me.sit(false);
+  me.wear('happy');
+  me.lookTo(0, -1.3);
+  cry(pick('Three at once. Easy!', 'Do not blink!', 'I practised this!'));
+  const balls = BALLS.map((colour, i) => {
+    const ball = prop('ball', '', true);
+    ball.style.background = colour;
+    // From one paw over its head to the other one, and back lower down.
+    const spots = [[-19, -30], [-11, -72], [4, -84], [16, -70], [20, -30], [6, -44], [-19, -30]];
+    ball.animate(spots.map(([x, y], n) => ({ transform: `translate(${x}px, ${y}px) rotate(${45 + n * 60}deg)` })), { duration: round, iterations: times, delay: (i * round) / 3, fill: 'both' });
+    return ball;
+  });
+  const all = round * times + (round * 2) / 3;
+  me.juggle(all);
+  await beat(all - 200);
+  cry(null);
+  balls.forEach((ball, i) => ball.animate([{ transform: 'translate(-19px, -30px) rotate(45deg)' }, { transform: `translate(${(i - 1) * 16}px, -78px) rotate(120deg)`, offset: 0.4 }, { transform: i === 1 ? 'translate(0, -52px) rotate(45deg)' : `translate(${(i - 1) * 40}px, 0) rotate(225deg)` }], { duration: 520 + i * 60, fill: 'forwards', easing: 'ease-in' }));
+  await beat(560);
+  me.wear('wow');
+  me.nod();
+  cry(pick('Ta-da! …Ow.', 'That one was planned.', 'Two out of three!'));
+  await beat(1700);
+  return true;
+};
+
+/** Nobody else hears the music. */
+const dance: Antic = async ({ me, at, layer, beat, cry }) => {
+  if (at.perch.sits) return false;
+  me.wear('happy');
+  cry(pick('My favourite song!', 'Dance with me!', 'La la la…'));
+  await beat(700);
+  for (const beats of [6, 6]) {
+    const ms = me.dance(beats);
+    for (let i = 0; i < 3; i++) {
+      throwSign(layer, me.at() + (i % 2 ? 22 : -30), -44, i % 2 ? '♫' : '♪');
+      await beat(ms / 3);
+    }
+  }
+  me.bounce();
+  cry(pick('Encore?', 'Thank you, thank you!', 'I could do this all day!'));
+  await beat(1600);
+  return true;
+};
+
+/** So hard that the card feels it. */
+const sneeze: Antic = async ({ me, at, layer, beat, cry, shake }) => {
+  const way = at.to - me.at() > me.at() - at.from ? 1 : -1;
+  me.wear('asleep');
+  cry('Ah… ah… aaah…', -way);
+  const ms = me.sneeze();
+  await beat(ms);
+  cry(pick('TCHOO!', 'HATCHOO!'), -way);
+  throwBits(layer, me.at() + 20, -34, Array(7).fill(''));
+  if (!pace().level && isCard(at) && isLeftAlone(at.el)) shake(at.el, [slide(0), slide(3, 1), slide(-3), slide(2, -1), slide(-1), slide(0)], 420, true);
+  me.wear('wow');
+  await beat(1100);
+  me.wear('happy');
+  cry(pick('Sorry. Dusty border.', 'Excuse me!', 'Bless me!'), -way);
+  await beat(1600);
+  return true;
+};
+
 /** In the order they come in; one that does not go here waits for its turn. */
-export const ANTICS: Record<string, Antic> = { dive, shove, code, jumpOn, hang, fish, paint };
+export const ANTICS: Record<string, Antic> = { skate, dive, balloon, shove, juggle, code, sneeze, jumpOn, dance, hang, fish, paint };
 /** Where it needs to be for it. */
 export const wantsCard = (name: string) => name === 'shove' || name === 'jumpOn';

@@ -1,13 +1,14 @@
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal, flushSync } from 'react-dom';
 import { useReducedMotion } from 'framer-motion';
-import { MessageCircle, RotateCcw } from 'lucide-react';
 import { CloseButton } from '@/components/ui/CloseButton';
 import { GlassButton } from '@/components/ui/GlassButton';
-import { Rich, Writing } from '@/components/ui/RichText';
+import { ChikuAnswer } from '@/components/ui/ChikuAnswer';
 import { ASSISTANT } from '@/data/site';
 import { projectIdAt, wordsAt } from '@/data/perches';
-import { askAssistant } from '@/lib/assistant';
+import { PROJECTS } from '@/data/projects';
+import { RIDDLES, riddleAsks } from '@/data/riddles';
+import { byHeart } from '@/lib/byHeart';
 import { streamAnswer } from '@/lib/chat';
 import { CHIKU, FEET } from '@/lib/chikuBody';
 import { GRAVITY, createMoves, type Moves } from '@/lib/chikuMoves';
@@ -21,9 +22,12 @@ import { isPageMoving, onViewportScroll } from '@/lib/viewport';
 /**
  * Chiku, out on the page. It climbs up from behind the edge of a card, hops along
  * it, jumps over to the next one or on to a button, and offers to explain what it
- * stands on (data/perches.ts). Pressed, it does: the AI's answer is written in a
- * bubble right there, and goes on in the chat for whoever wants more. In a
- * project's dialog it does the same.
+ * stands on (data/perches.ts), each time in another way: it asks, wonders, tells
+ * something, lets choose, sets a riddle (data/riddles.ts). Pressed, it does, in a
+ * bubble right there and at once, for what the site knows it knows by heart
+ * (lib/byHeart.ts); only for the rest it asks the AI. It goes on in the chat for
+ * whoever wants more. In a project's dialog it does the same. At the keyboard in
+ * Skills it has a place of its own (KeyboardChiku.tsx), and is not out here then.
  *
  * It lies in the page, or in the dialog's text, and so scrolls along without
  * anything being done. While something scrolls it keeps still; where it is only
@@ -65,8 +69,16 @@ const isAway = () => {
 /** What it has explained already, for the visit. */
 const known = new Map<string, string>();
 
+/** The ways in which it offers something, one after the other, and how long each may be looked at. */
+const STYLES = ['asks', 'riddle', 'wonders', 'picks', 'fact'] as const;
+type Style = (typeof STYLES)[number];
+const STAYS: Record<Style, number> = { asks: SAYS_MS, wonders: 4800, fact: 6000, picks: 7000, riddle: 8500 };
+/** Its first one, the hello, asks. */
+let styles = 1;
+
+interface Choice { label: string; question: string; /** Said first. */ first?: string; right?: boolean }
 type Talk =
-  | { kind: 'offers'; words: string; question: string }
+  | { kind: 'offers'; style: Style; words: string; question: string; choices?: Choice[] }
   | { kind: 'cries'; words: string; to?: number }
   | { kind: 'answers'; question: string; text: string; state: 'coming' | 'there' | 'failed' };
 
@@ -74,7 +86,22 @@ type Talk =
 interface Spot { left: number; side: 'left' | 'right' | 'over' | 'under'; tail: number; room?: number; width?: number; down?: number }
 
 /** What the pointer rests on: a card, or something as large that Chiku can explain. */
-const CARDS = '[data-project], .xf__item, .xr__work li, .ed-degree, .ed-card, .hero__facts > *, #skills .kb, #contact .spot-card';
+const CARDS = '[data-project], .xf__item, .xr__work li, .ed-degree, .ed-card, .hero__facts > *, #contact .spot-card';
+/** It sees what somebody does near by, and has something to say about it. */
+const REACTS: [string, string[]][] = [
+  ['a[download]', ['Good choice! Happy reading.', 'That is a fine CV!']],
+  ['#contact [aria-label^="Copy"]', ['Copied! Now write to him.', 'Got it! He replies fast.']],
+  ['a[href*="github.com"]', ['Off to his code!', 'Have a look around!']],
+  ['a[href*="linkedin.com"]', ['Say hello from me!']],
+  ['.pc-foot .gb', ['Ooh, let us look inside!', 'Good one!']],
+  ['#projects .Btn--filter', ['New cards! Where do I stand?', 'All change!']],
+];
+const shuffled = <T,>(of: T[]) => of.map((it) => ({ it, at: Math.random() })).sort((a, b) => a.at - b.at).map(({ it }) => it);
+/** The keyboard in Skills has a Chiku of its own: while that one is on the screen, this one stays in. */
+const isAtKeyboard = () => {
+  const box = document.querySelector('.kb-chiku')?.getBoundingClientRect();
+  return Boolean(box && box.bottom > 60 && box.top < window.innerHeight);
+};
 /** Moved further than this it is not pressed but picked up; stroked over so many pixels it likes it. */
 const GRAB = 7;
 const STROKE = 210;
@@ -98,6 +125,33 @@ const nextFirst = () => {
     const at = acts.indexOf(sessionStorage.getItem(NEXT_KEY) ?? '');
     if (at > 0) acts.push(...acts.splice(0, at));
   } catch { /* private mode */ }
+};
+
+/** What it offers there, in the way whose turn it is. Nothing twice in a visit. */
+const offerAt = (at: Footing, words: string, hello: boolean, said: Set<string>): Extract<Talk, { kind: 'offers' }> | null => {
+  const asks = { kind: 'offers' as const, style: 'asks' as Style, words, question: wordsAt(at.perch.asks, at.el) };
+  if (hello) return asks;
+  const project = PROJECTS.find(({ id }) => id === projectIdAt(at.el));
+  const riddle = project && RIDDLES[project.id];
+  const name = project?.title.replace(/\s*\(.*\)$/, '');
+  for (let i = 0; i < STYLES.length; i++) {
+    const style = STYLES[(styles + i) % STYLES.length];
+    let next: typeof asks & { choices?: Choice[] } = { ...asks, style };
+    if (style === 'wonders') next.words = riddle ? riddle.wonder : `Hmm… ${words}`;
+    if (riddle) {
+      if (style === 'wonders') next.question = riddleAsks(project.id, 'wonder');
+      if (style === 'fact') next = { ...next, words: riddle.fact, question: riddleAsks(project.id, 'fact'), choices: [{ label: 'Tell me more', question: riddleAsks(project.id, 'fact') }] };
+      if (style === 'picks') next = { ...next, words: `What about the ${name}?`, choices: [{ label: 'What is it?', question: `What is the ${name} project, and what did Ayush do in it?` }, { label: 'How does it work?', question: `How does the ${name} project work, step by step?` }, { label: 'His part?', question: `What exactly is Ayush's part in the ${name} project?` }] };
+      if (style === 'riddle') {
+        const question = riddleAsks(project.id, 'riddle');
+        next = { ...next, words: riddle.asks, question, choices: shuffled(riddle.options.map((label, n) => ({ label, question, right: n === 0, first: n === 0 ? `**Right!** ${label}.` : `**Not quite.** The answer: ${riddle.options[0]}.` }))) };
+      }
+    } else if (style !== 'asks' && style !== 'wonders') continue;
+    if (said.has(next.words)) continue;
+    styles += i + 1;
+    return next;
+  }
+  return null;
 };
 
 export const ChikuGuide: React.FC<{ resting: boolean }> = ({ resting }) => {
@@ -381,15 +435,19 @@ export const ChikuGuide: React.FC<{ resting: boolean }> = ({ resting }) => {
     const offer = async (hello = false) => {
       const at = here.current;
       const words = at && wordsAt(at.perch.says, at.el);
-      if (!at || !words || said.has(words) || isTyping()) return;
-      said.add(words);
-      await makeRoom(words);
-      say({ kind: 'offers', words, question: wordsAt(at.perch.asks, at.el) });
-      moves.current?.wear('happy');
-      moves.current?.wave();
+      if (!at || !words || isTyping()) return;
+      const next = offerAt(at, words, hello, said);
+      if (!next) return;
+      said.add(next.words);
+      await makeRoom(next.words);
+      say(next);
+      moves.current?.wear(next.style === 'wonders' ? 'calm' : 'happy');
+      if (next.style === 'wonders') moves.current?.lookTo(0.4, -1.4);
+      else if (next.style === 'fact') moves.current?.cheer();
+      else moves.current?.wave();
       await pause(1500);
       moves.current?.wear('calm');
-      const more = (hello ? 3300 : SAYS_MS) - 1500;
+      const more = (hello ? 3300 : STAYS[next.style]) - 1500;
       await pause(more / 2);
       moves.current?.nod();
       await pause(more / 2);
@@ -425,6 +483,15 @@ export const ChikuGuide: React.FC<{ resting: boolean }> = ({ resting }) => {
           if (pace().level) await wait(SETTLE_MS[pace().level]);
           await quiet();
           const host = hostNow();
+          if (isAtKeyboard() && !document.documentElement.classList.contains('has-project-dialog')) {
+            if (!here.current) {
+              await wait(700);
+              continue;
+            }
+            layer.current?.classList.add('is-behind');
+            await wait(moves.current?.duck(TALL + 12) ?? 0);
+            throw new Gone();
+          }
           const card = called();
           const next = !stays && host && (await findFooting(host, { been, but: here.current?.el, near, rather: (it) => (card ? (card.contains(it.el) ? 9000 : 0) : !calm && wantsCard(acts[0]) && isCard(it) ? 900 : 0), room: (el) => (tradeFor(el) ? WORKS : 0) }));
           await quiet();
@@ -453,21 +520,24 @@ export const ChikuGuide: React.FC<{ resting: boolean }> = ({ resting }) => {
               say(null);
             }
           }
-          else await stroll(1);
+          else {
+            await stroll(1);
+            await offer();
+          }
+          stays = false;
+          await quiet();
           await act();
           await quiet();
-          await stroll(Math.round(random(1, 3)));
-          if (next || stays) await offer();
-          stays = false;
-          // Now and then it stays for another one.
-          if (Math.random() < 0.5 && !called()) {
-            await pause(900);
-            await act();
+          await stroll(Math.round(random(1, 2)));
+          // It has more to say here, or it is up to something else.
+          if (!called()) {
+            await pause(500);
+            await (Math.random() < 0.6 ? offer() : act());
           }
           await quiet();
-          await stroll(Math.round(random(1, 3)));
+          await stroll(1);
           moves.current?.idle();
-          await pause(next ? 1100 : 2400);
+          await pause(next ? 700 : 2000);
           if (round >= ROUNDS) {
             await nap();
             round = 0;
@@ -520,6 +590,17 @@ export const ChikuGuide: React.FC<{ resting: boolean }> = ({ resting }) => {
     // Scrolled on, the eye is somewhere else than the pointer was left.
     const offScroll = onViewportScroll(() => { if (near && !hovers) near = null; });
     window.addEventListener('pointermove', point, { passive: true });
+    const react = (e: MouseEvent) => {
+      const at = e.target instanceof Element && !e.target.closest('.guide') ? e.target : null;
+      const words = at && REACTS.find(([selector]) => at.closest(selector))?.[1];
+      if (!words || !here.current || !layer.current || layer.current.dataset.does || answers() || taken.current || !isInSight(here.current)) return;
+      moves.current?.wear('happy');
+      moves.current?.bounce();
+      const cry: Talk = { kind: 'cries', words: anyOf(...words) };
+      say(cry);
+      window.setTimeout(() => { if (talking.current === cry) say(null); }, 1900);
+    };
+    document.addEventListener('click', react, true);
     // What it stands on moves when something above it opens or closes.
     const settle = new ResizeObserver(() => {
       const at = here.current;
@@ -539,6 +620,7 @@ export const ChikuGuide: React.FC<{ resting: boolean }> = ({ resting }) => {
       cancelAnimationFrame(riding);
       document.removeEventListener('transitionrun', lifted);
       window.removeEventListener('pointermove', point);
+      document.removeEventListener('click', react, true);
       offScroll();
       settle.disconnect();
       // Not in the middle of React's own work.
@@ -556,10 +638,14 @@ export const ChikuGuide: React.FC<{ resting: boolean }> = ({ resting }) => {
   }, [on, calm, leave, ride, say, stepOn]);
 
   // ── What it says ──
-  const answer = useCallback(async (question: string) => {
+  const answer = useCallback(async (question: string, first?: string) => {
     asking.current?.abort();
-    const ready = known.get(question);
-    if (ready) return say({ kind: 'answers', question, text: ready, state: 'there' });
+    const ready = known.get(question) ?? byHeart(question);
+    if (ready) {
+      say({ kind: 'answers', question, text: first ? `${first}\n${ready}` : ready, state: 'there' });
+      moves.current?.nod();
+      return undefined;
+    }
     const controller = new AbortController();
     asking.current = controller;
     const me = moves.current;
@@ -677,7 +763,7 @@ export const ChikuGuide: React.FC<{ resting: boolean }> = ({ resting }) => {
     moves.current?.wear('happy');
     moves.current?.bounce();
     if (talking.current?.kind === 'answers') return;
-    void answer(wordsAt(at.perch.asks, at.el));
+    void answer(talking.current?.kind === 'offers' ? talking.current.question : wordsAt(at.perch.asks, at.el));
   };
   const close = useCallback(() => {
     asking.current?.abort();
@@ -688,6 +774,17 @@ export const ChikuGuide: React.FC<{ resting: boolean }> = ({ resting }) => {
     if (bubble.current?.contains(document.activeElement)) layer.current?.querySelector<HTMLElement>('.guide__chiku')?.focus({ preventScroll: true });
     say(null);
   }, [say]);
+  const choose = ({ question, first, right }: Choice) => {
+    const me = moves.current;
+    if (!me || !layer.current) return;
+    stop.current?.();
+    me.wear(right === false ? 'wow' : 'happy');
+    if (right) {
+      me.cheer();
+      if (!calm) throwBits(layer.current, me.at(), -46, Array(12).fill(''));
+    } else me.nod();
+    void answer(question, first);
+  };
   const sendAway = () => {
     try { sessionStorage.setItem(AWAY_KEY, '1'); } catch { /* private mode */ }
     setAway(true);
@@ -736,7 +833,12 @@ export const ChikuGuide: React.FC<{ resting: boolean }> = ({ resting }) => {
       return setSpot({ left, side: 'over', tail: x - left, down });
     }
     const to = talk.kind === 'cries' ? talk.to ?? 0 : 0;
-    if (to < 0 && x - gap - width >= low) setSpot({ left: x - gap - width, side: 'left', tail: 0 });
+    // Beside it, a card must not go up under the header.
+    const isLow = edge.top - TALL * 0.36 - box.offsetHeight > frame.top;
+    if (!isLow) {
+      const left = Math.min(Math.max(x - width / 2, low), high - width);
+      setSpot({ left, side: 'under', tail: x - left });
+    } else if (to < 0 && x - gap - width >= low) setSpot({ left: x - gap - width, side: 'left', tail: 0 });
     else if (to > 0 && x + gap + width <= high) setSpot({ left: x + gap, side: 'right', tail: 0 });
     else if (!to && x + gap + width <= Math.min(high, at.to + HALF * 2)) setSpot({ left: x + gap, side: 'right', tail: 0 });
     else if (!to && x - gap - width >= Math.max(low, at.from - HALF * 2)) setSpot({ left: x - gap - width, side: 'left', tail: 0 });
@@ -776,40 +878,24 @@ export const ChikuGuide: React.FC<{ resting: boolean }> = ({ resting }) => {
       </div>
 
       {talk?.kind === 'offers' && (
-        <div ref={bubble} key="offer" className="guide__bubble" data-side={spot?.side} style={place}>
-          <button type="button" className="guide__words" onClick={pressed}>{talk.words}</button>
+        <div ref={bubble} key={talk.words} className="guide__bubble" data-style={talk.style} data-side={spot?.side} style={place}>
+          {talk.choices ? (
+            <div className="guide__card">
+              <p className="guide__label">{talk.style === 'fact' ? 'Did you know?' : talk.style === 'riddle' ? 'A riddle' : 'You choose'}</p>
+              <p className="guide__asks">{talk.words}</p>
+              <div className="guide__picks">{talk.choices.map((choice) => <GlassButton key={choice.label} size="xs" onClick={() => choose(choice)}>{choice.label}</GlassButton>)}</div>
+            </div>
+          ) : <button type="button" className="guide__words" onClick={pressed}>{talk.words}</button>}
           <CloseButton size="sm" className="guide__off" label={`Send ${ASSISTANT} away`} onClick={sendAway} />
         </div>
       )}
       {talk?.kind === 'cries' && <div ref={bubble} key={talk.words} className="guide__bubble is-cry" data-side={spot?.side} style={place} aria-hidden="true">{talk.words}</div>}
       {talk?.kind === 'answers' && (
         <div ref={bubble} key="answer" className="guide__bubble is-answer" data-side={spot?.side} style={place} tabIndex={-1} role="group" aria-label={`${ASSISTANT} answers`}>
-          <div className="guide__top">
-            <p>{talk.question}</p>
-            <CloseButton size="sm" className="guide__off" label="Close the answer" onClick={close} />
-          </div>
-          <div className="guide__text" aria-live="polite" aria-busy={talk.state === 'coming'}>
-            {!talk.text ? (
-              <span className="ai-thinking" aria-label="Thinking"><span className="ai-shimmer">Thinking</span><span className="ai-thinking__dots"><i /><i /><i /></span></span>
-            ) : talk.state === 'failed' ? <p className="guide__sorry">{talk.text}</p> : <Told key={talk.question} text={talk.text} more={talk.state === 'coming'} />}
-          </div>
-          {talk.state === 'failed' && <GlassButton size="xs" icon={<RotateCcw />} does="turn" onClick={() => void answer(talk.question)}>Try again</GlassButton>}
-          {talk.state === 'there' && <GlassButton size="xs" icon={<MessageCircle />} onClick={() => askAssistant({ question: talk.question, answer: talk.text })}>Go on in the chat</GlassButton>}
+          <ChikuAnswer {...talk} onClose={close} onAgain={() => void answer(talk.question)} />
         </div>
       )}
     </div>,
     host,
   );
-};
-
-/** Its answer, written out as it comes. */
-const Told: React.FC<{ text: string; more: boolean }> = ({ text, more }) => {
-  const [done, setDone] = useState(false);
-  const box = useRef<HTMLDivElement>(null);
-  const follow = useCallback(() => {
-    const list = box.current?.parentElement;
-    if (list && list.scrollHeight - list.scrollTop - list.clientHeight < 60) list.scrollTop = list.scrollHeight;
-  }, []);
-  const end = useCallback(() => setDone(true), []);
-  return <div ref={box}>{done ? <Rich text={text} /> : <Writing text={text} more={more} onGrow={follow} onDone={end} />}</div>;
 };

@@ -345,6 +345,61 @@ export const createMoves = (stand: HTMLElement, jump: HTMLElement, calm: boolean
       play(head, [{ transform: 'none' }, { transform: `translateY(1px) ${turn(2)}` }, { transform: 'none' }, { transform: `translateY(1px) ${turn(-2)}` }, { transform: 'none' }], ms);
       return ms;
     },
+    /** On wheels to another spot, so high over the edge. */
+    ride(to: number, high: number) {
+      const from = at;
+      const way = Math.sign(to - from);
+      const ms = 500 + Math.abs(to - from) * 4.2;
+      put(to);
+      lookTo(way, 0);
+      play(stand, [{ transform: x(from) }, { transform: x(to) }], ms, { easing: 'cubic-bezier(0.45, 0, 0.3, 1)' });
+      play(body, [0, -10, 9, 14, 10, -13, 0].map((degrees) => ({ transform: turn(degrees * way) })), ms);
+      play(jump, [{ transform: y(-high) }, { transform: y(-high) }, { transform: y(-high - 13), offset: 0.5 }, { transform: y(-high), offset: 0.62 }, { transform: y(-high) }], ms);
+      both(arms, (i) => [{}, { ...raise(62)[i], offset: 0.15 }, { ...raise(84)[i], offset: 0.5 }, { ...raise(58)[i], offset: 0.8 }, {}], ms);
+      return ms;
+    },
+    /** Slowly up, swinging, and stays there. */
+    float(high: number, ms: number) {
+      play(jump, [{ transform: 'none' }, { transform: y(-high * 0.45), offset: 0.35 }, { transform: y(-high * 0.4), offset: 0.5 }, { transform: y(-high) }], ms, { fill: 'forwards' });
+      play(body, [0, 7, -8, 7, -5, 0].map((degrees) => ({ transform: round(PAWS + 14, degrees) })), ms);
+      both(legs, (i) => Array.from({ length: 11 }, (_, n) => ({ transform: turn(n % 10 ? ((n + i) % 2 ? 22 : -16) : 0) })), ms);
+      play(arms[1], [{}, { ...raise(8, 1)[1], offset: 0.1 }, raise(8, 1)[1]], ms, { fill: 'forwards' });
+      return ms;
+    },
+    /** All at once down again. */
+    drop(high: number) {
+      this.still();
+      const ms = 190 + high * 4;
+      play(jump, [{ transform: y(-high) }, { transform: y(-high), offset: 0.3, easing: FALL }, { transform: 'none' }], ms);
+      both(arms, (i) => [raise(8, 1)[i], raise(8, 1)[i], {}], ms);
+      window.setTimeout(() => play(body, [{ transform: 'scale(1.26, 0.66)' }, { transform: 'scale(0.92, 1.12)', offset: 0.45 }, { transform: 'none' }], 380), ms);
+      return ms + 300;
+    },
+    /** To the music: one step to the left, one to the right. */
+    dance(beats: number) {
+      const ms = beats * 300;
+      const each = (even: string, odd: string) => Array.from({ length: beats + 1 }, (_, i) => ({ transform: i === 0 || i === beats ? 'none' : i % 2 ? odd : even }));
+      play(stand, each(x(at + 7), x(at - 7)).map((frame, i) => (i === 0 || i === beats ? { transform: x(at) } : frame)), ms);
+      play(jump, Array.from({ length: beats * 2 + 1 }, (_, i) => ({ transform: i % 2 ? y(-7) : 'none' })), ms);
+      play(body, each(turn(11), turn(-11)), ms);
+      play(head, each(turn(-9), turn(9)), ms);
+      both(arms, (i) => Array.from({ length: beats + 1 }, (_, n) => (n === 0 || n === beats ? {} : raise((n + i) % 2 ? 12 : 82)[i])), ms);
+      return ms;
+    },
+    /** Both paws in turn, as fast as it can. */
+    juggle(ms: number) {
+      both(arms, (i) => Array.from({ length: Math.round(ms / 190) + 1 }, (_, n, last = Math.round(ms / 190)) => (n === 0 || n === last ? {} : raise((n + i) % 2 ? 52 : 74, 0.94)[i])), ms);
+      play(head, [{ transform: 'none' }, { transform: turn(5) }, { transform: turn(-5) }, { transform: turn(5) }, { transform: 'none' }], ms);
+      return ms;
+    },
+    /** It comes, it comes… and there it is. */
+    sneeze() {
+      const ms = 1500;
+      play(body, [{ transform: 'none' }, { transform: turn(-6), offset: 0.2 }, { transform: turn(-4), offset: 0.3 }, { transform: turn(-13), offset: 0.55 }, { transform: turn(-15), offset: 0.7 }, { transform: turn(26), offset: 0.78 }, { transform: turn(18), offset: 0.86 }, { transform: 'none' }], ms);
+      play(head, [{ transform: 'none' }, { transform: turn(-8), offset: 0.2 }, { transform: turn(-5), offset: 0.3 }, { transform: turn(-15), offset: 0.7 }, { transform: turn(20), offset: 0.78 }, { transform: 'none' }], ms);
+      both(arms, (i) => [{}, { ...raise(92, 0.7)[i], offset: 0.6 }, { ...raise(48)[i], offset: 0.8 }, {}], ms);
+      return ms * 0.76;
+    },
     /** Its antenna is lit while it thinks. */
     think(on: boolean) { lamp.toggleAttribute('data-on', on); },
     nod() { play(head, [{ transform: 'none' }, { transform: 'translateY(1.5px) rotate(3deg)' }, { transform: 'translateY(-0.5px) rotate(-2deg)' }, { transform: 'none' }], 520); },

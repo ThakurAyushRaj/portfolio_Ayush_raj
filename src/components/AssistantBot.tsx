@@ -15,6 +15,7 @@ import { watchCovering } from '@/lib/covering';
 import { sendContactEmail } from '@/lib/sendEmail';
 import { useActiveSection } from '@/lib/activeSection';
 import { SECTION_ASK, onAskAssistant } from '@/lib/assistant';
+import { byHeart } from '@/lib/byHeart';
 import { streamAnswer } from '@/lib/chat';
 import { EASE_OUT } from '@/lib/ease';
 import { showProject } from '@/lib/projectLink';
@@ -428,7 +429,12 @@ export const AssistantBot: React.FC<{ hidden?: boolean }> = ({ hidden = false })
       const setReply = (reply: string, error = false) =>
         setTurns((all) => [...all.slice(0, -1), { role: 'model', text: reply, error }]);
       try {
-        await streamAnswer(history, setReply, controller.signal);
+        // The site's own questions have their answers in the site's own data: nobody has to wait for those.
+        const ready = byHeart(text);
+        if (ready) {
+          await new Promise((resolve) => window.setTimeout(resolve, 260));
+          if (!controller.signal.aborted) setReply(ready);
+        } else await streamAnswer(history, setReply, controller.signal);
       } catch (error) {
         if (controller.signal.aborted) return;
         setTyping(false);

@@ -11,7 +11,7 @@ The website of Ayush Raj, Software Development Engineer at aNquest Media: EMR, H
 ## What is in it
 
 - **12 projects, each acted out.** Every card has a drawing that plays the product's steps with sample data. Its popup explains the project part by part and has an address of its own, such as [/projects/hrms](https://portfolio-ayush-raj.vercel.app/projects/hrms), with its own preview picture for WhatsApp and LinkedIn.
-- **Chiku, an AI assistant** that answers from the facts of this portfolio only and says so when something is not in them. It also hops about on the cards and buttons and explains, when it is pressed, what it stands on. On every project it does what that project is about, from the doctor's visit on the EMR to a ringing telephone on the AI calling agent. It can be picked up and thrown.
+- **Chiku, an AI assistant** that answers from the facts of this portfolio only and says so when something is not in them. It also hops about on the cards and buttons and explains, when it is pressed, what it stands on. On every project it does what that project is about, from the doctor's visit on the EMR to a ringing telephone on the AI calling agent. It asks riddles, answers the site's own questions at once from the site's own data, and types on the keyboard of tools. It can be picked up and thrown.
 - **Day and night**, a search on <kbd>Ctrl</kbd> <kbd>K</kbd>, and a layout from 320 px up. It calms down for visitors who prefer reduced motion and for slower computers.
 
 [![A project's popup, by night](docs/project.jpg)](https://portfolio-ayush-raj.vercel.app/projects/emr-healthcare)
@@ -45,7 +45,7 @@ The page works without any keys. For the assistant and the contact form, put the
 | `GEMINI_API_KEY` | The assistant |
 | `VITE_EMAILJS_SERVICE_ID`, `VITE_EMAILJS_TEMPLATE_ID`, `VITE_EMAILJS_PUBLIC_KEY` | Messages from the contact form and the assistant |
 | `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` | Optional: limits that hold across all servers. Without them each server counts for itself |
-| `GEMINI_MODELS`, `CHAT_LIMIT_PER_MINUTE`, `CHAT_LIMIT_PER_HOUR`, `CHAT_LIMIT_PER_DAY`, `CHAT_LIMIT_SITE_PER_DAY` | Optional: another order of models, other limits |
+| `GEMINI_MODELS`, `CHAT_LIMIT_PER_MINUTE`, `CHAT_LIMIT_PER_HOUR`, `CHAT_LIMIT_PER_DAY`, `CHAT_LIMIT_SITE_PER_DAY`, `CHAT_PATIENCE_MS` | Optional: another order of models, other limits, how long to wait before the next model is asked as well |
 
 ## Check it
 

@@ -39,6 +39,9 @@ const thinkingFor = (model: string) => {
 // last model in line gets longer). Once it starts streaming, the reply is
 // never cut off.
 const FIRST_BYTE_MS = 9_000;
+// A model that says nothing for this long gets company: the next one is asked
+// as well, and whichever starts first answers. The other one is let go.
+const PATIENCE_MS = Number(process.env.CHAT_PATIENCE_MS) || 3_500;
 const LAST_FIRST_BYTE_MS = 20_000;
 
 // A model whose daily quota is spent is skipped until Google resets it
@@ -127,8 +130,7 @@ export default async function handler(req: Request): Promise<Response> {
   }
 
   const contents = turns.map((t) => ({ role: t.role, parts: [{ text: t.text.slice(0, t.role === 'user' ? MAX_CHARS * 3 : MAX_REPLY_CHARS) }] }));
-  const ask = async (model: string, waitMs: number) => {
-    const abort = new AbortController();
+  const ask = async (model: string, waitMs: number, abort: AbortController) => {
     const timer = setTimeout(() => abort.abort(new Error('no answer in time')), waitMs);
     const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:streamGenerateContent?alt=sse`, {
       method: 'POST',
@@ -157,8 +159,24 @@ export default async function handler(req: Request): Promise<Response> {
   const now = Date.now();
   const ready = MODELS.filter((m) => (resting.get(m) ?? 0) <= now);
   const order = ready.length ? ready : MODELS;
-  for (const [i, model] of order.entries()) {
-    const res = await ask(model, i === order.length - 1 ? LAST_FIRST_BYTE_MS : FIRST_BYTE_MS);
+  const running = new Map<string, { abort: AbortController; done: Promise<{ model: string; res: Response | null }> }>();
+  const start = (model: string, isLast: boolean) => {
+    const abort = new AbortController();
+    running.set(model, { abort, done: ask(model, isLast ? LAST_FIRST_BYTE_MS : FIRST_BYTE_MS, abort).then((res) => ({ model, res })) });
+  };
+  let at = 0;
+  while (!upstream && (running.size || at < order.length)) {
+    if (at < order.length) {
+      start(order[at], at === order.length - 1);
+      at += 1;
+    }
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const patience = at < order.length ? [new Promise<null>((resolve) => { timer = setTimeout(() => resolve(null), PATIENCE_MS); })] : [];
+    const first = await Promise.race([...[...running.values()].map(({ done }) => done), ...patience]);
+    clearTimeout(timer);
+    if (!first) continue;
+    const { model, res } = first;
+    running.delete(model);
     if (res?.ok && res.body) {
       upstream = res;
       usedModel = model;
@@ -176,6 +194,11 @@ export default async function handler(req: Request): Promise<Response> {
     } else if (res.status === 503) {
       resting.set(model, Date.now() + BUSY_REST_MS);
     }
+  }
+  for (const [model, { abort }] of running) {
+    // Asked before the one that answered, and still silent: it rests, too.
+    if (upstream && order.indexOf(model) < order.indexOf(usedModel)) resting.set(model, Date.now() + BUSY_REST_MS);
+    abort.abort();
   }
 
   if (!upstream?.body) {

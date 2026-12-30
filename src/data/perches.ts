@@ -56,9 +56,6 @@ export const PAGE_PERCHES: Perch[] = [
   { at: '[data-project] .pc-arrow', says: 'Want it in simple words?', asks: (el) => `Explain the ${projectAt(el)} project in very simple words.`, sits: true },
   // Skills
   { at: '#skills', says: 'Next: his tools. Any questions?', asks: 'Which tools does Ayush know best, and where did he use them?' },
-  { at: '#skills .kb', says: 'Should I explain his stack?', asks: 'What is his tech stack?' },
-  { at: '#skills .kb-cell--name', says: (el) => `${wordsOf(el.querySelector('.kb-key__title'))}? Shall I explain?`, asks: (el) => `Which tools does Ayush use for ${wordsOf(el.querySelector('.kb-key__title'))}, and in which projects?`, sits: true },
-  { at: '#skills .kb-ask', says: 'This button is me, too!', asks: 'Which tools does Ayush know best, and where did he use them?', sits: true },
   // Education
   { at: '#education', says: 'Should I tell you what he studied?', asks: 'What did Ayush study?' },
   { at: '#education .ed-degree', says: 'Should I explain his degree?', asks: 'What did Ayush study?' },

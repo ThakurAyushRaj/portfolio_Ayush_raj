@@ -48,7 +48,7 @@ export const throwBits = (layer: HTMLElement, x: number, y: number, signs: strin
 };
 export const throwSign = (layer: HTMLElement, x: number, y: number, sign: string) => {
   const bit = document.createElement('i');
-  bit.className = `guide__bit is-sign${sign === '♥' ? ' is-heart' : ''}`;
+  bit.className = `guide__bit is-sign${/[♥♪♫]/.test(sign) ? ' is-big' : ''}`;
   bit.textContent = sign;
   layer.append(bit);
   const drift = (Math.random() - 0.5) * 44;

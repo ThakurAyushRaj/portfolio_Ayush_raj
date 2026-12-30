@@ -7,6 +7,7 @@ import { openModules } from './modules.mjs';
 const KEY = 'a-secret-key';
 for (const name of Object.keys(process.env)) if (/^(GEMINI_|CHAT_LIMIT_|UPSTASH_|KV_REST_)/.test(name)) delete process.env[name];
 process.env.GEMINI_MODELS = 'model-one,model-two';
+process.env.CHAT_PATIENCE_MS = '60';
 
 let modules;
 /** What was sent to Gemini, and what it answers: a function of the model's name. */
@@ -67,6 +68,24 @@ describe('chat', () => {
     // The busy one is left alone for a while.
     await (await post(chat, question('Hi again'))).text();
     assert.deepEqual(sent.map(({ model }) => model), ['model-one', 'model-two', 'model-two']);
+  });
+
+  it('does not wait long for a slow model: the next one is asked as well', async () => {
+    let let1Go;
+    gemini = (model) => (model === 'model-one' ? new Promise((resolve) => { let1Go = resolve; }) : says(event('From the quick one.')));
+    const start = Date.now();
+    assert.equal(await (await post(chat, question('Hi'), '5.5.5.5')).text(), 'From the quick one.');
+    assert.ok(Date.now() - start < 2000);
+    // The slow one was let go, and rests.
+    let1Go(says(event('Too late.')));
+    await (await post(chat, question('Hi again'), '5.5.5.5')).text();
+    assert.deepEqual(sent.map(({ model }) => model), ['model-one', 'model-two', 'model-two']);
+  });
+
+  it('keeps to the first model when that one answers in time', async () => {
+    gemini = async (model) => says(event(model));
+    assert.equal(await (await post(chat, question('Hi'), '6.6.6.6')).text(), 'model-one');
+    assert.equal(sent.length, 1);
   });
 
   it('says so when every quota is spent', async () => {

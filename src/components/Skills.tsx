@@ -8,9 +8,7 @@ import { GlassIcons, type GlassIconsItem } from '@/components/ui/glass-icons';
 import { SectionHeader } from '@/components/ui/SectionHeader';
 import { StepBar } from '@/components/ui/ProjectScene';
 import { ToolMark } from '@/components/ui/ToolMark';
-import { AiFace } from '@/components/ui/AiFace';
-import { ASSISTANT } from '@/data/site';
-import { askAssistant } from '@/lib/assistant';
+import { KeyboardChiku, type KeyboardChikuHandle } from '@/components/KeyboardChiku';
 import { showProject } from '@/lib/projectLink';
 import { tint, toolTone } from '@/lib/toolTone';
 import { useFlow, useSeenAtRest } from '@/lib/useFlow';
@@ -20,12 +18,12 @@ import { SKILL_GROUPS, TOOLS, type PlacedTool, type SkillGroup, type SkillGroupI
 /**
  * "What I Build With": a keyboard with a key for every tool ("The keyboard" in
  * index.css). Six tinted keys name the groups, thirty-three carry a tool's mark
- * in its own colours, and the space bar hands the question to the assistant.
+ * in its own colours, and on the space bar lives Chiku (KeyboardChiku.tsx).
  *
  * A key goes down under the pointer and the light under it comes on in the
  * tool's colour. The screen shows the tool in hand and the projects it went
- * into; each of them leads to its card. Left alone, the keyboard types by
- * itself, through the tools I use most.
+ * into; each of them leads to its card. Left alone, Chiku types, through the
+ * tools I use most.
  *
  * After 21st "Logo Cloud" (Efferd) for marks in their own colours on paper, and
  * "Pixel Logo Grid" (smammar) for the light that answers the pointer.
@@ -76,7 +74,7 @@ const Level: React.FC<{ level?: PlacedTool['level'] }> = ({ level }) =>
 
 const ToolKey = memo<{ tool: PlacedTool; at: number; n: number; width: number[]; lit: boolean; held: boolean; off: boolean; onPoint: (tool: PlacedTool) => void; onPick: (tool: PlacedTool) => void }>(
   ({ tool, at, n, width, lit, held, off, onPoint, onPick }) => (
-    <li className="kb-cell kb-tone" style={vars({ ...span(width), ...toolTone(tool), ...turn(at) })} data-off={off || undefined}>
+    <li className="kb-cell kb-tone" data-tool={tool.name} style={vars({ ...span(width), ...toolTone(tool), ...turn(at) })} data-off={off || undefined}>
       <button
         type="button"
         className="kb-key"
@@ -159,6 +157,11 @@ export const Skills: React.FC = () => {
   const box = useRef<HTMLDivElement>(null);
   const seen = useSeenAtRest(box, 0.25);
   const { step, next, reduce } = useFlow(TOUR.length, seen, 0);
+  const chiku = useRef<KeyboardChikuHandle>(null);
+  // Chiku throws the light first; the key goes down where it lands.
+  const go = useCallback(() => {
+    void Promise.resolve(chiku.current?.type(TOUR[(step + 1) % TOUR.length])).then(next);
+  }, [next, step]);
 
   const inHand = pointed ?? pressed;
   const shown = inHand ?? TOUR[Math.max(step, 0)];
@@ -191,7 +194,7 @@ export const Skills: React.FC = () => {
         <GlassIcons items={filters} />
 
         <div ref={box} className="kb" data-stop data-playing={(seen && touring) || undefined}>
-          <Screen tool={shown} touring={touring} onEnd={next} />
+          <Screen tool={shown} touring={touring} onEnd={go} />
           <div className="kb-keys" data-seen={seen || undefined} onMouseLeave={letGo} onBlur={letGo}>
             {SKILL_GROUPS.map((g, i) => {
               const off = group !== 'all' && group !== g.id;
@@ -219,9 +222,7 @@ export const Skills: React.FC = () => {
               );
             })}
             <div className="kb-cell kb-cell--ask" style={vars({ ...span(ASK_WIDTH), ...turn(TOOLS.length + SKILL_GROUPS.length) })}>
-              <GlassButton size="lg" icon={<AiFace />} className="kb-ask" onClick={() => askAssistant({ question: 'What is his tech stack?' })}>
-                Ask {ASSISTANT} about my stack
-              </GlassButton>
+              <KeyboardChiku ref={chiku} tool={shown} inHand={Boolean(inHand)} calm={reduce} onTell={setPressed} />
             </div>
           </div>
         </div>
