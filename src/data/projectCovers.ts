@@ -15,7 +15,7 @@ interface Cover {
 export const PROJECT_COVERS: Record<string, Cover> = {
   'emr-healthcare': { name: 'EMR', icon: HeartPulse, tone: ['#0f7f80', '#3cbdb9'] },
   hrms: { name: 'HRMS', icon: Users, tone: ['#6a4bb5', '#a58be6'] },
-  'crm-real-estate': { name: 'CRM', icon: Building2, tone: ['#b26a14', '#e2a552'] },
+  'crm-real-estate': { name: 'CRM', icon: Building2, tone: ['#b92a49', '#f2667f'] },
   'whatsapp-automation': { name: 'WhatsApp', icon: MessageCircle, tone: ['#1c8a4b', '#4cc97f'] },
   'ai-voice-calling': { name: 'AI Voice', icon: AudioLines, tone: ['#3a50b8', '#8093ee'] },
   'slack-bot': { name: 'Slack Bot', icon: Slack, tone: ['#8a2f6b', '#d07ab3'] },

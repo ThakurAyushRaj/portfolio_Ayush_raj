@@ -34,7 +34,7 @@ Values are worked out in OKLCH. The night is plum: the sky just after sunset (hu
 307), almost black on the page and clearly lighter on what lies on it (lightness 0.165
 on the page, 0.235 on a panel, 0.29 on inputs, up to 0.37 on the largest grounds), so
 that a card is seen as a card. It is lit from above along a slant (`--fam-sheen`), with a
-brighter top edge. Large washes take `--fam-wash-rgb` (the signal by day, a violet light
+brighter top edge. Large washes take `--fam-wash-rgb` (rose by day, a violet light
 by night), never red. Text is a warm paper. Not blue, not grey, not red on black, not
 green: a graphite, a wine black, a black with a breath of red and a pine green were each
 sent back. On green, its opposite, the red looked dull and the page too dark to like; on
@@ -63,12 +63,24 @@ Rules:
 - Red marks one thing at a time. Faint lines and glows are always the theme's own
   neutral, never red.
 - By night a new dark colour is a token, or a plum between `#090410` and `#4b3361`
-  (hue 307), never a red or a neutral black. Large cards take the sheen (`html.dark :where(…)`
+  (hue 307), never a red or a neutral black. The exceptions are two grounds of the
+  focus sheet, petrol (`#16323d`) and indigo (`#2d2560`), so that its three areas
+  differ by night as well. Large cards take the sheen (`html.dark :where(…)`
   after the tokens in index.css), small tiles stay flat.
 - No gradient text and no colour glows.
+- **No orange and no peach, by day or by night.** A pale tint of the vermilion turns
+  into peach, so no ground, area or sky is mixed from it. A pale ground is mist
+  (`#e4eaeb`), lavender (`#e5e1ef`) or an area's own colour; where something has to be
+  a pale red it leans towards rose (hue 5 to 20): `--fam-blush-rgb`, which is what the
+  washes and the ground of a chosen or pointed-at item use. Ambers stay with the logos and tools
+  that own them.
+- EMR is teal, HRMS violet and CRM crimson, wherever they appear: the loading screen,
+  the hero, the plates and the list in Experience. All of it comes from
+  `data/projectCovers.ts`.
 - Other colours only where they mean something: a tool's own colour
   (`lib/toolTone.ts`), a project's cover (`data/projectCovers.ts`), the three
-  areas of the focus sheet. Never as decoration.
+  areas of the focus sheet, and the months and the job's cover in Experience, where
+  the three products' colours run together. Nowhere else as decoration.
 - What lies on the page follows the theme: a card is light by day and dark by
   night.
 
@@ -110,10 +122,14 @@ One tooltip for the whole site (`ui/Tooltip.tsx`, styled by `.tip` in index.css)
 - What comes up the page arrives with the scroll as its clock ("Arrivals" in
   index.css, below): the words of a heading, its hairline, a few small parts.
 - One easing curve is used everywhere: `cubic-bezier(0.22, 1, 0.36, 1)`.
-- Theme change (`src/lib/themeTransition.ts`, `src/lib/sky.ts`): for about 2.3 s the sky of the switch spreads over the page; the theme flips behind it with colour transitions frozen (`html.theme-switching`), then it uncovers the page. While the sky is out the switch has no sun or moon of its own (`html.sky-over`). Never use the View Transitions API here: together with WebGL it crashed the tab.
+- Theme change (`src/lib/themeTransition.ts`, `src/lib/skyArt.ts`, `src/lib/skyPlates.ts`): a sky, hills and a sea spread over the page; the theme flips behind it with colour transitions frozen (`html.theme-switching`), and after about 2.1 s it has uncovered the page again. Chiku lands about half a second later, over a page that can be used by then. While the sky is out the switch has no sun or moon of its own (`html.sky-over`). Never use the View Transitions API here: together with WebGL it crashed the tab.
   - The theme is CSS only. App's page parts are memoized (`Backdrop`, `PageContent`), so a switch re-renders the navbar alone; never read the theme while rendering a section, or framer-motion's layout components measure the page mid-switch.
-  - Chiku lives in that sky. By day it is the sun, in dark glasses, and says "Good morning!"; by night it lies asleep in the rocking moon in a nightcap, and it says "Good night!". Both are drawn once (`SunChiku` and `MoonChiku` in `ui/AiFace.tsx`), stand in the switch, and are copied out of it for the page's change. By night the assistant's button and the face in its panel wear the nightcap too (`nightcap`); the small icons never do. All of it moves on the compositor, one layer for each part.
-- The switch (`ui/ThemeToggle.tsx`) is a window on a hill by the sea: sun by day, moon by night. Pointed at, the sun starts to go down. Light is the default, and a visitor's choice is remembered.
+  - **Chiku comes along and falls into the AI box** (`src/lib/chikuDrop.ts`). It floats down on a red and white parachute while the sun and the moon change places, says "Good night!" or "Good morning!", lets go, is startled, turns a somersault and drops in behind the upper edge of its box. The box gives way and jumps, little diamonds splash out, and Chiku looks out of it again. The box is the launcher; the question bar where the launcher has stepped aside; "Ask Chiku" while the phone menu is open; and the field one writes in while the chat is open.
+  - Everything in it but Chiku is made of fine uneven dots, as the portrait and the figures are: a red sun that thins out below, the moon as it really looks, hills in the haze, waves, stars. A flat drawn scene (boat, lighthouse, clouds, a sun with rays) was sent back as looking like a cartoon. It lives on only in the small switch, whose sun and crescent (`sunOf` and `moonOf` in `lib/sky.ts`) turn into the pictures on their way out of it, and back.
+  - Chiku in the shape of the sun and the moon was sent back too, and so were its dark glasses and its nightcap.
+  - The sky is hazy morning air over a teal sea by day, plum by night, and rose to magenta at dusk between them. Light lies on the water below the sun or the moon, the view shifts a little with the wheel (the near more than the far), a star falls. All of it moves on the compositor, one layer for each part (54 to 59 pictures a second on the laptop it was measured on, as before).
+  - The 14 pictures are drawn once for the window's size, by a worker, after the page has opened: about 0.6 s of work and 25 MB for a laptop. Pressed before they are ready, the sky comes over the page and the sun flies out at once, and the rest follows as soon as they are there. Without a worker it plays with the drawn sun and moon and no land.
+- The switch (`ui/ThemeToggle.tsx`) is a window on that sea: sun by day, moon by night. It has depth: near layers move more than far ones under the pointer (`--px`, `--py`, `.tt__deep`). Pointed at, the sun starts to go down, a streak of light runs over the glass, and by night a star falls. Nothing in it moves by itself for long. Light is the default, and a visitor's choice is remembered.
 - `MotionConfig reducedMotion="user"` and the `prefers-reduced-motion` rules
   switch all of this off for visitors who ask for less motion.
 
@@ -250,9 +266,9 @@ The dialog itself is opaque, and the scrim behind it is a dense plain colour wit
 ## Experience
 
 - There is one job on the page: Software Development Engineer at aNquest Media, since February 2026. No other role is named anywhere, the AI's facts (`api/_lib/knowledge.ts`) included.
-- **What I work on** (`FocusSheet`): one drawing for three areas. They take turns for as long as the sheet is on screen; a click only says which one is next. Beside CRM, EMR and HRMS a small reel turns through what each one handles.
-- **Month ruler** (`TenureRuler`): a marker makes one trip from the first month to this one. The bar is written behind it, climbing at first and then level, the months come up as it passes and their number counts along; then it stays on "Now" and beats. It is drawn from the dates in the data, so it grows by itself.
-- **The job** (`JobSheet`): six kinds of work in a grid; each links to its project's card (`src/lib/projectLink.ts`).
+- **What I work on** (`FocusSheet`): one drawing for three areas, made of three plates. Each plate is solid in its product's colour, with white on it, and keeps that colour in all three arrangements. In one shared colour they could not be told apart. The three grounds differ too: mist, pale aqua and lavender by day, plum, deep petrol and indigo by night. They take turns for as long as the sheet is on screen; a click only says which one is next. Beside CRM, EMR and HRMS a small reel turns through what each one handles.
+- **Month ruler** (`TenureRuler`): the scroll draws a path, climbing at first and then level, while the months count up. Under it each month has a strip of colour, from teal over violet to crimson, the colours of the three products; which colour a month gets says nothing about what was done in it. Then a light runs along the path again and again: each strip flashes and its diamond turns as it comes by, and "Now" beats when it is there. It is drawn from the dates in the data, so it grows by itself.
+- **The job** (`JobSheet`): its facts on a lavender cover (plum by night), where three ribbons in the products' colours flow behind the words, on the right on a laptop and at the top on a phone; then six kinds of work in a grid, each drawn in the colour of its project; each links to its project's card (`src/lib/projectLink.ts`).
 
 ## What I Build With
 
@@ -371,7 +387,7 @@ Set as a messenger (`src/components/Contact.tsx`):
   - The question bar writes examples into itself and has a light running round its edge. Sent empty, it asks the example it shows. After 21st [AI Assistant Interface](https://21st.dev/@rafa-porto/components/ai-assistant-interface) and [Suggestions](https://21st.dev/@serafimcloud/components/suggestions).
 
 - **Launcher:**
-  - A floating pill in the bottom-right corner, with a quiet shadow and a faint accent halo: Chiku's face, a label that follows the section being read ("Ask about his work", "Ask about his stack", …) with an "Chiku, the AI" mono line and green dot, and four little signal bars. A light runs round its edge, and a ring goes out from it once when another section comes up.
+  - A floating pill in the bottom-right corner, with a quiet shadow and a faint accent halo: Chiku's face in the middle of a small tile of its own, as far from the left edge as from the upper and lower one, a label that follows the section being read ("Ask about his work", "Ask about his stack", …) with an "Chiku, the AI" mono line and green dot, and four little signal bars. A light runs round its edge, and a ring goes out from it once when another section comes up.
   - On hover a sheen passes over it and the disc tilts. On phones it shrinks to the disc alone.
   - It stays hidden until the splash ends, and sits above the scroll dial.
   - Like the scroll dial, it steps aside from anything marked `data-dial-avoid` (the hero's buttons and the footer's last row). While it would cover one, it fades out and ignores taps, and it comes back once you scroll past. Keyboard focus still shows it.

@@ -87,16 +87,35 @@ describe('the page', () => {
     });
   }
 
+  it('gives each product a colour of its own in Experience', async () => {
+    const page = await open();
+    const plates = await page.run(`[...document.querySelectorAll('.xp__plate')].map((el) => getComputedStyle(el.querySelector('.xp__sheet')).backgroundColor)`);
+    assert.equal(new Set(plates).size, 3, plates.join());
+    await page.close();
+  });
+
   it('changes between day and night, and remembers it', async () => {
     const page = await open();
     const dark = `document.documentElement.classList.contains('dark')`;
     assert.equal(await page.run(dark), false);
     await page.run(`document.querySelector('header [role="switch"], header [aria-label*="theme" i], header [aria-label*="dark" i]').click()`);
-    // Chiku is in the sky of the change, copied out of the switch: the sun by day, asleep in the moon by night.
+    // Sun and moon are themselves; Chiku comes down beside them, and its box is empty meanwhile.
+    const its = `document.querySelector('.ai-dock .ai-face').style.opacity`;
     await page.until(`document.querySelector('.sky__says')?.textContent === 'Good night!'`);
-    assert.deepEqual(await page.run(`[...document.querySelectorAll('.sky [data-chiku]')].map((el) => el.dataset.chiku)`), ['sun', 'moon']);
+    assert.equal(await page.run(`document.querySelectorAll('.tt .ai-face, .sky__wheel .ai-face').length`), 0);
+    assert.equal(await page.run(`document.querySelectorAll('.sky__chiku use').length`), 3);
+    // Sun, moon, hills, sea and stars are pictures drawn ahead, and none of them is empty.
+    assert.equal(await page.run(`document.querySelectorAll('.sky canvas').length`), 14);
+    assert.ok(await page.run(`[...document.querySelectorAll('.sky canvas')].every((c) => c.getContext('2d').getImageData(0, 0, c.width, c.height).data.some((v, i) => i % 4 === 3 && v))`));
     await page.until(dark);
-    await page.until(`!document.querySelector('.sky') && getComputedStyle(document.querySelector('.ai-launch .ai-face__cap')).display !== 'none'`);
+    await page.until(`${its} === '0'`);
+    // It falls in: the part of the sky it is in ends at the upper edge of its box.
+    await page.until(`document.querySelector('.sky__splash')`);
+    const [left, top] = await page.run(`(() => { const at = document.querySelector('.sky__splash').style; return [parseFloat(at.left), parseFloat(at.top)]; })()`);
+    const box = await page.run(`(() => { const { left, right } = document.querySelector('.ai-dock__pill').getBoundingClientRect(); const dock = document.querySelector('.ai-dock').getBoundingClientRect(); return { left, right, bottom: dock.bottom }; })()`);
+    assert.ok(left > box.left && left < box.right && top < box.bottom && top > box.bottom - 80, `it fell in at ${left}, ${top}, and its box is ${JSON.stringify(box)}`);
+    await page.until(`!document.querySelector('.sky') && getComputedStyle(document.querySelector('header .tt__lean')).opacity === '1'`);
+    assert.equal(await page.run(its), '');
     await page.tab('Page.reload');
     await page.until(`!!document.querySelector('.ai-dock') && !document.querySelector('.splash, #boot') && ${dark}`);
     await page.close();

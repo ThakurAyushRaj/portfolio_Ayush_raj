@@ -9,7 +9,8 @@ import { WorkFigure, type WorkFigureKind } from '@/components/ui/WorkFigure';
 import { useFlow, useSeenAtRest } from '@/lib/useFlow';
 import { useLit } from '@/lib/lit';
 import { showProject } from '@/lib/projectLink';
-import { toolTone } from '@/lib/toolTone';
+import { tint, toolTone } from '@/lib/toolTone';
+import { PROJECT_COVERS } from '@/data/projectCovers';
 import { PROJECTS } from '@/data/projects';
 import { TOOLS } from '@/data/skills';
 
@@ -24,12 +25,15 @@ import { TOOLS } from '@/data/skills';
  *    sheet is on screen; pointing at one makes it the current one, and the
  *    turns go on from there.
  * 2. The months at the company as a path: up from the first day, then level until
- *    today. The pointer reads out each month.
- * 3. The job: its facts on a cover, then what I did, each with a small drawing
- *    and the projects it went into, and the tools it was done with.
+ *    today, over a strip of colour for each month. A light runs along it and
+ *    sets off the months it passes. The pointer reads out each month.
+ * 3. The job: its facts on a cover, where three ribbons in the colours of the
+ *    three products flow, then what I did, each with a small drawing and the
+ *    projects it went into, and the tools it was done with.
  *
  * After 21st "Impact Experience" (uilayout.contact) for the facts as labels and
- * values, and "Gantt Chart" (klyv-ui) for the months and the mark on today.
+ * values, "Gantt Chart" (klyv-ui) for the months and the mark on today, and
+ * "Ribbon Flow" (ham7a311) for the ribbons.
  */
 
 interface LogEntry {
@@ -39,6 +43,8 @@ interface LogEntry {
   /** Ids of the projects this work went into. */
   projects?: string[];
 }
+/** In the colour of the first of them. */
+const toneOf = ({ projects }: LogEntry) => projects && tint(PROJECT_COVERS[projects[0]].tone);
 
 const JOB = {
   role: 'Software Development Engineer',
@@ -92,10 +98,10 @@ const LOG: LogEntry[] = [
 
 // What each product handles turns beside its plate. The first of a reel comes
 // round again at its end, so the loop has no seam.
-const PRODUCTS: [string, string[]][] = [
-  ['EMR', ['Patients', 'Prescriptions', 'Billing']],
-  ['HRMS', ['Attendance', 'Leave', 'Hiring']],
-  ['CRM', ['Leads', 'Calls', 'WhatsApp']],
+const PRODUCTS: [string, string[], string][] = [
+  ['EMR', ['Patients', 'Prescriptions', 'Billing'], 'emr-healthcare'],
+  ['HRMS', ['Attendance', 'Leave', 'Hiring'], 'hrms'],
+  ['CRM', ['Leads', 'Calls', 'WhatsApp'], 'crm-real-estate'],
 ];
 const LAYERS: [string, string][] = [['React.js', 'client'], ['Node.js', 'server'], ['Supabase', 'data']];
 const VOICE = [
@@ -105,6 +111,8 @@ const VOICE = [
 ];
 const WAVE = [0.18, 0.3, 0.52, 0.36, 0.74, 0.5, 0.92, 0.62, 0.4, 0.8, 1, 0.58, 0.86, 0.44, 0.7, 0.96, 0.54, 0.34, 0.66, 0.46, 0.78, 0.38, 0.24, 0.42, 0.2];
 const nth = (i: number) => ({ '--i': i }) as React.CSSProperties;
+/** A plate and its label, in the colour of its product. It keeps that wherever it moves. */
+const plate = (i: number) => ({ ...nth(i), ...tint(PROJECT_COVERS[PRODUCTS[i][2]].tone) }) as React.CSSProperties;
 const times = (n: number) => Array.from({ length: n }, (_, i) => i);
 
 // The products: a pulse, a month of attendance, leads in a list.
@@ -128,28 +136,28 @@ const Plates: React.FC<{ step: number }> = ({ step }) => {
       {times(3).map((i) => {
         const Icon = VOICE[i].Icon;
         return (
-          <div key={i} className="xp__plate" style={nth(i)}>
+          <div key={i} className="xp__plate kb-tone" style={plate(i)}>
             <div className="xp__sheet">
-              <div className="xp__face" data-tone={0} data-on={on(0)}><b>{PRODUCTS[i][0]}</b>{PRODUCT_ART[i]}</div>
-              <div className="xp__face" data-tone={1} data-on={on(1)}>{LAYER_ART[i]}<em /></div>
-              <div className="xp__face xp__face--mid" data-tone={2} data-on={on(2)}><Icon strokeWidth={1.25} /></div>
+              <div className="xp__face" data-on={on(0)}><b>{PRODUCTS[i][0]}</b>{PRODUCT_ART[i]}</div>
+              <div className="xp__face" data-on={on(1)}>{LAYER_ART[i]}<em /></div>
+              <div className="xp__face xp__face--mid" data-on={on(2)}><Icon strokeWidth={1.25} /></div>
             </div>
           </div>
         );
       })}
       <i className="xp__bead" />
 
-      <div className="xp__notes" data-tone={0} data-on={on(0)}>
+      <div className="xp__notes" data-on={on(0)}>
         {PRODUCTS.map(([name, parts], i) => (
-          <span key={name} className="xp__note" style={nth(i)}>
+          <span key={name} className="xp__note kb-tone" style={plate(i)}>
             <span className="xp-reel">{[...parts, parts[0]].map((part, k) => <span key={k}>{part}</span>)}</span>
           </span>
         ))}
       </div>
-      <div className="xp__notes" data-tone={1} data-on={on(1)}>
-        {LAYERS.map(([name, layer], i) => <span key={name} className="xp__note" style={nth(i)}><b>{name}</b>{layer}</span>)}
+      <div className="xp__notes" data-on={on(1)}>
+        {LAYERS.map(([name, layer], i) => <span key={name} className="xp__note kb-tone" style={plate(i)}><b>{name}</b>{layer}</span>)}
       </div>
-      <div className="xp__notes" data-tone={2} data-on={on(2)}>
+      <div className="xp__notes" data-on={on(2)}>
         <div className="xp-wave">{WAVE.map((h, i) => <i key={i} style={{ '--h': h, '--i': i } as React.CSSProperties} />)}</div>
         {VOICE.map(({ does, by }, i) => <span key={does} className="xp__note" style={nth(i)}><b>{does}</b>{by}</span>)}
       </div>
@@ -241,12 +249,34 @@ const Roll: React.FC<{ to: number }> = ({ to }) => (
   </p>
 );
 
-// The scroll draws the path from the left while the months roll past. Then "Now"
-// beats, and a light goes on running where it is level.
+// The scroll draws the path from the left while the months roll past. Then a
+// light goes up it and along, each month flashes as it comes by, and "Now"
+// beats when it gets there.
 /** Where it begins and where it is level, in hundredths of the plot's height, and how many months it climbs. */
 const LOW = 74;
 const HIGH = 34;
 const CLIMB = 2.4;
+/** How much of its height it has gained after a part of the climb, both 0 to 1: the curve of `line` below. */
+const rise = (part: number) => {
+  if (part >= 1) return 1;
+  let [from, to] = [0, 1];
+  for (let i = 0; i < 20; i++) {
+    const t = (from + to) / 2;
+    if (1.5 * t * (1 - t) + t ** 3 < part) from = t;
+    else to = t;
+  }
+  return from * from * (3 - 2 * from);
+};
+/** The colours of the three products, and what lies between them at a point of the way, 0 to 1. */
+const TONES = PRODUCTS.map(([, , id]) => PROJECT_COVERS[id].tone);
+const toneAt = (part: number) => {
+  const [first, second] = part < 0.5 ? [TONES[0], TONES[1]] : [TONES[1], TONES[2]];
+  const share = Math.round((part < 0.5 ? part : part - 0.5) * 200);
+  return tint([0, 1].map((k) => `color-mix(in oklab, ${second[k]} ${share}%, ${first[k]})`));
+};
+/** The light is up the climb after this share of its round, and at "Now" after that one ("xt-along" in index.css). */
+const UP_BY = 0.26;
+const THERE_BY = 0.8;
 const TenureRuler: React.FC = () => {
   const ref = useRef<HTMLDivElement>(null);
   const seen = useSeenAtRest(ref, 0.5);
@@ -256,6 +286,17 @@ const TenureRuler: React.FC = () => {
   const every = months > 15 ? 3 : 1;
   const climb = Math.min(CLIMB, months * 0.5) * 100;
   const line = `M0 ${LOW}C${climb * 0.5} ${LOW} ${climb * 0.5} ${HIGH} ${climb} ${HIGH}H${months * 100}`;
+  const level = climb / 100 / months;
+  /** How far down the path is at a point of its length, 0 to 1. */
+  const down = (at: number) => LOW - (LOW - HIGH) * rise(at / level);
+  const under = [...times(13).map((i) => (i / 12) * level), 1].map((at) => `${(at * 100).toFixed(2)}% ${down(at).toFixed(2)}%`);
+
+  /** A month in its colour, and when in its round the light comes up to it. */
+  const strip = (i: number) => {
+    const at = (i + 0.5) / months;
+    const when = at < level ? (at / level) * UP_BY : UP_BY + ((at - level) / (1 - level)) * (THERE_BY - UP_BY);
+    return { ...toneAt(months > 1 ? i / (months - 1) : 0), '--when': Math.max(0, when - 0.035).toFixed(3) } as React.CSSProperties;
+  };
 
   return (
     <div
@@ -264,7 +305,7 @@ const TenureRuler: React.FC = () => {
       data-stop
       data-arrives
       data-playing={seen || undefined}
-      style={{ '--months': months, '--low': `${LOW}%`, '--high': `${HIGH}%`, '--level': climb / 100 / months } as React.CSSProperties}
+      style={{ '--months': months, '--low': `${LOW}%`, '--high': `${HIGH}%`, '--level': level } as React.CSSProperties}
     >
       <div className="xt__count">
         <Roll to={months} />
@@ -289,27 +330,31 @@ const TenureRuler: React.FC = () => {
         <div className="xt__wipe">
           <div>
             <div className="xt__art">
+              <div className="xt__strips" style={{ clipPath: `polygon(${under.join(', ')}, 100% 100%, 0% 100%)` }}>
+                {times(months).map((i) => <i key={i} className="kb-tone" data-on={pointed === i || undefined} style={strip(i)} />)}
+              </div>
               <svg viewBox={`0 0 ${months * 100} 100`} preserveAspectRatio="none">
                 <defs>
-                  <linearGradient id="xt-area" x1="0" y1="0" x2="0" y2="1"><stop offset="0.2" className="xt__shade" /><stop offset="1" className="xt__shade is-clear" /></linearGradient>
-                  <linearGradient id="xt-line" x1="0" y1="0" x2="1" y2="0"><stop offset="0" className="xt__ink" /><stop offset={climb / 100 / months} className="xt__red" /></linearGradient>
+                  <linearGradient id="xt-line" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2={months * 100} y2="0">
+                    {TONES.map((tone, i) => <stop key={i} offset={i / 2} className="kb-tone" stopColor="var(--tone)" style={tint(tone)} />)}
+                  </linearGradient>
                 </defs>
-                <path fill="url(#xt-area)" d={`${line}V100H0Z`} />
                 <path className="xt__line" stroke="url(#xt-line)" d={line} />
               </svg>
+              {times(months).map((i) => <i key={i} className="xt__mark kb-tone" data-on={pointed === i || undefined} style={{ ...strip(i), left: `${((i + 0.5) / months) * 100}%`, top: `${down((i + 0.5) / months)}%` }} />)}
               <p className="xt__joined"><i />Joined</p>
               <p className="xt__role">
                 <span>Current role</span>
                 <b><span className="xt__long">{JOB.role}</span><span className="xt__short">SDE</span></b>
                 <small>{inWords(months)}</small>
               </p>
-              <span className="xt__light" />
+              <span className="xt__light"><span><i /></span></span>
               <span className="xt__now"><i /><b>Now</b></span>
             </div>
           </div>
         </div>
         {pointed !== null && (
-          <span className="xt__cursor" style={{ left: `${((pointed + 0.5) / months) * 100}%` }} data-edge={pointed < 2 ? 'left' : pointed > months - 3 ? 'right' : undefined}>
+          <span className="xt__cursor kb-tone" style={{ ...strip(pointed), left: `${((pointed + 0.5) / months) * 100}%` }} data-edge={pointed < 2 ? 'left' : pointed > months - 3 ? 'right' : undefined}>
             <span><b>{nameOf(FIRST + pointed)}</b>Month {pointed + 1}</span>
           </span>
         )}
@@ -325,7 +370,23 @@ const TenureRuler: React.FC = () => {
 
 // ---- 3. The job ----
 
+/**
+ * A ribbon, twice as long as the cover and the second half like the first, so
+ * that it drifts by one half without a seam. Its two edges swing apart and
+ * together, which is what makes it turn.
+ */
+const ribbon = (middle: number, swing: number, wide: number, turn: number) => {
+  const edge = (side: number) => times(97).map((i) => {
+    const at = (i / 48) * Math.PI * 2 + turn;
+    return `${i * 25} ${(middle + Math.sin(at) * swing + side * wide * (0.62 + 0.38 * Math.sin(at + 1.9)) + Math.sin(at * 2 + turn) * swing * 0.22).toFixed(1)}`;
+  });
+  return `M${edge(-1).join('L')}L${edge(1).reverse().join('L')}Z`;
+};
+const RIBBONS = [ribbon(150, 78, 56, 0.4), ribbon(205, 88, 48, 2.5), ribbon(250, 70, 40, 4.4)];
+
 const JobSheet: React.FC = () => {
+  const cover = useRef<HTMLDivElement>(null);
+  const flows = useSeenAtRest(cover, 0.15);
   const did = useRef<HTMLOListElement>(null);
   const seen = useSeenAtRest(did, 0.2);
   // The first time it is seen each drawing plays once, one after another.
@@ -345,22 +406,25 @@ const JobSheet: React.FC = () => {
     ['Location', JOB.location],
   ];
   return (
-    <article className="x-sheet xr" data-stop>
-      <div className="xr__cover">
+    <article className="x-sheet xr" data-stop {...lit}>
+      <div ref={cover} className="xr__cover" data-playing={flows || undefined}>
+        <div className="xr__ribbons" aria-hidden="true">
+          {RIBBONS.map((d, i) => <svg key={i} className="kb-tone" style={{ ...tint(TONES[i]), ...nth(i) }} viewBox="0 0 2400 400" preserveAspectRatio="none"><path d={d} /></svg>)}
+        </div>
         <span className="spot-numeral" aria-hidden="true">01</span>
         <p className="xr__state"><span className="pc-live" aria-hidden="true" />Current role</p>
         <h4>{JOB.role}</h4>
         <p className="xr__company">{JOB.company}</p>
         <p className="xr__about">{JOB.description}</p>
         <dl className="xr__facts">
-          {facts.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
+          {facts.map(([label, value], i) => <div key={label} className="kb-tone" style={{ ...toneAt(i / (facts.length - 1)), ...nth(i) }}><dt>{label}</dt><dd>{value}</dd></div>)}
         </dl>
       </div>
 
       <div className="xr__work">
         <ol ref={did}>
           {LOG.map((entry, i) => (
-            <li key={entry.topic} style={nth(i)} data-show={show === 'now' || undefined} {...lit}>
+            <li key={entry.topic} className={entry.projects && 'kb-tone'} style={{ ...toneOf(entry), ...nth(i) }} data-show={show === 'now' || undefined} {...lit}>
               <WorkFigure kind={entry.figure} />
               <span className="xr__n" aria-hidden="true">{twoDigits(i + 1)}</span>
               <h5>{entry.topic}</h5>

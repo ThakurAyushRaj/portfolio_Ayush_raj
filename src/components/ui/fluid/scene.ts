@@ -32,7 +32,7 @@ const MAX_FLUID_PIXEL_RATIO = 1;
 // one of these. Dark mode shows them as they are, glowing on ink; light mode
 // darkens them in the display shader (FLUID_INK_LIGHT) so they read as
 // bronze ink on paper rather than a pale wash.
-const FLUID_PALETTE = ['#fc7661', '#fdb1a2', '#fd553d', '#d7d7d7', '#e05d49', '#f87965'];
+const FLUID_PALETTE = ['#fb6470', '#fcabb4', '#f93b4e', '#d7d7d7', '#db4c5a', '#f66a78'];
 const FLUID_INK_LIGHT = 0.42;
 
 /** What the page tells it, in CSS pixels. */

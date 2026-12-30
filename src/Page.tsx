@@ -16,6 +16,7 @@ import { TooltipLayer } from '@/components/ui/Tooltip';
 import { appSignals } from '@/lib/appSignals';
 import { startOffscreenAnimations } from '@/lib/offscreenAnimations';
 import { makeSectionsReady, watchWidth } from '@/lib/offscreenSections';
+import { prepareSky } from '@/lib/skyPlates';
 import { startPaceWatch } from '@/lib/pace';
 import { startScrollShield } from '@/lib/scrollShield';
 import { startPageLinks } from '@/lib/smoothScroll';
@@ -98,7 +99,8 @@ const Page: React.FC<PageProps> = ({ opened, isDark, onToggleTheme }) => {
   useEffect(() => {
     if (!opened) return;
     let stopped = false;
-    void makeSectionsReady(() => stopped);
+    // The pictures for the next change of theme come last.
+    void makeSectionsReady(() => stopped).then(() => { if (!stopped) void prepareSky(); });
     return () => { stopped = true; };
   }, [opened, isDark]);
 
