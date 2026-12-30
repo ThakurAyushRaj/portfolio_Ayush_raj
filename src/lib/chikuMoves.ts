@@ -22,6 +22,8 @@ const MIDDLE = 27;
 /** Its paws, held up, are so far over its feet, and its face's middle. */
 const PAWS = 41;
 const EYES = 37;
+/** It falls so much faster each second. */
+export const GRAVITY = 2300;
 /** So high it shoots up out of a button. */
 export const SHOT = 48;
 
@@ -293,6 +295,48 @@ export const createMoves = (stand: HTMLElement, jump: HTMLElement, calm: boolean
       both(arms, (i) => [raise(0, 1)[i], { ...raise(48, 0.8)[i], offset: 0.6 }, {}], ms, { fill: 'forwards' });
       window.setTimeout(() => this.still(), ms + 30);
       return ms + 60;
+    },
+    /** One paw goes out to that side, and taps. */
+    reach(way: number, ms = 700, high = 74) {
+      const arm = way < 0 ? 0 : 1;
+      play(arms[arm], [{}, { ...raise(high, 1)[arm], offset: 0.25 }, { ...raise(high + 12, 0.9)[arm], offset: 0.45 }, { ...raise(high, 1)[arm], offset: 0.65 }, {}], ms);
+      play(body, [{ transform: 'none' }, { transform: turn(6 * way), offset: 0.3 }, { transform: turn(5 * way), offset: 0.7 }, { transform: 'none' }], ms);
+      return ms;
+    },
+    /** Both paws up. */
+    cheer() {
+      both(arms, (i) => [{}, { ...raise(14)[i], offset: 0.3 }, { ...raise(30)[i], offset: 0.5 }, { ...raise(12)[i], offset: 0.7 }, {}], 900);
+      return 900;
+    },
+    /** Picked up by its head: it kicks until it is let go. */
+    hold() {
+      this.still();
+      sit(false);
+      this.still();
+      wear('wow');
+      both(arms, (i) => [raise(38, 0.9)[i], raise(64, 0.9)[i], raise(38, 0.9)[i]], 420, { iterations: Infinity });
+      both(legs, (i) => [{ transform: turn(i ? 24 : -30) }, { transform: turn(i ? -30 : 24) }, { transform: turn(i ? 24 : -30) }], 360, { iterations: Infinity });
+    },
+    swing(degrees: number) { body.style.transform = degrees ? turn(degrees) : ''; },
+    /** Thrown: from `dx`, `dy` away in one bow down on to its new spot. `force`: how hard, in pixels a second. */
+    fly(to: number, dx: number, dy: number, force: number, seconds: number) {
+      this.still();
+      this.swing(0);
+      put(to);
+      const ms = seconds * 1000;
+      const STEPS = 24;
+      const path = Array.from({ length: STEPS + 1 }, (_, i) => {
+        const part = i / STEPS;
+        const left = 1 - part;
+        return [to + dx * left, dy * left - (GRAVITY * seconds * seconds * part * left) / 2];
+      });
+      play(stand, path.map(([px]) => ({ transform: x(px) })), ms, { easing: 'linear' });
+      play(jump, path.map(([, py]) => ({ transform: y(py) })), ms, { easing: 'linear' });
+      const turns = Math.round(Math.min(2, force / 700)) * 360 * (dx > 0 ? -1 : 1);
+      if (turns) play(body, [{ transform: round(MIDDLE, 0) }, { transform: round(MIDDLE, turns), offset: 0.88 }, { transform: round(MIDDLE, turns) }], ms, { easing: 'ease-out' });
+      both(arms, (i) => [raise(20)[i], { ...raise(40)[i], offset: 0.5 }, raise(16)[i]], ms);
+      window.setTimeout(() => play(body, [{ transform: 'scale(1.26, 0.66)' }, { transform: 'scale(0.92, 1.12)', offset: 0.45 }, { transform: 'none' }], 380), ms);
+      return ms;
     },
     /** A few keys, with both paws. */
     type() {

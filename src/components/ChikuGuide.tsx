@@ -6,13 +6,15 @@ import { CloseButton } from '@/components/ui/CloseButton';
 import { GlassButton } from '@/components/ui/GlassButton';
 import { Rich, Writing } from '@/components/ui/RichText';
 import { ASSISTANT } from '@/data/site';
-import { wordsAt } from '@/data/perches';
+import { projectIdAt, wordsAt } from '@/data/perches';
 import { askAssistant } from '@/lib/assistant';
 import { streamAnswer } from '@/lib/chat';
 import { CHIKU, FEET } from '@/lib/chikuBody';
-import { createMoves, type Moves } from '@/lib/chikuMoves';
-import { ANTICS, isCard, wantsCard } from '@/lib/antics';
-import { HALF, TALL, airOver, findFooting, frameOf, hostNow, isInSight, placeIn, type Footing } from '@/lib/footing';
+import { GRAVITY, createMoves, type Moves } from '@/lib/chikuMoves';
+import { ANTICS, wantsCard } from '@/lib/antics';
+import { isCard, slide, throwBits, throwSign } from '@/lib/stage';
+import { TRADES, tradeAt } from '@/lib/trades';
+import { HALF, TALL, airOver, findFooting, findLanding, frameOf, hostNow, isInSight, liftOf, placeIn, type Footing } from '@/lib/footing';
 import { pace } from '@/lib/pace';
 import { isPageMoving, onViewportScroll } from '@/lib/viewport';
 
@@ -27,7 +29,12 @@ import { isPageMoving, onViewportScroll } from '@/lib/viewport';
  * anything being done. While something scrolls it keeps still; where it is only
  * gets looked at once the page rests (lib/footing.ts). It stands on nobody's words
  * and on no button's face. In between it is up to something (lib/antics.ts): in
- * and out of a button, against a card, at work. On a slow computer (lib/pace.ts) it hops less and
+ * and out of a button, against a card, and first of all at what the card is about
+ * (lib/trades.ts): the doctor on the EMR, on the telephone on the AI that calls.
+ *
+ * It is there to be played with, too. It can be picked up and thrown, and lands on
+ * whatever lies in its way; it comes to the card somebody rests on with the
+ * pointer; stroked, it is all hearts. On a slow computer (lib/pace.ts) it hops less and
  * takes its time. Sent away once, it stays away for the visit. After a
  * while with nobody there it falls asleep.
  *
@@ -45,6 +52,8 @@ const SAYS_MS = 4600;
 const HOPS = [1, 0.5, 0.2];
 const SETTLE_MS = [0, 300, 1100];
 const HOP = 34;
+/** So much of an edge it needs for what goes with a card. */
+const WORKS = 84;
 /** Its bubble is about so wide: for each letter, and beside them. */
 const [LETTER, BUBBLE] = [7.3, 58];
 /** Added to what it asks: its bubble is small. */
@@ -64,12 +73,23 @@ type Talk =
 /** Where the bubble goes, from the left end of the edge: beside Chiku, over it, or (an answer) over or under the edge. */
 interface Spot { left: number; side: 'left' | 'right' | 'over' | 'under'; tail: number; room?: number; width?: number; down?: number }
 
+/** What the pointer rests on: a card, or something as large that Chiku can explain. */
+const CARDS = '[data-project], .xf__item, .xr__work li, .ed-degree, .ed-card, .hero__facts > *, #skills .kb, #contact .spot-card';
+/** Moved further than this it is not pressed but picked up; stroked over so many pixels it likes it. */
+const GRAB = 7;
+const STROKE = 210;
+const THROW = 1500;
+const sleep = (ms: number) => new Promise<void>((resolve) => window.setTimeout(resolve, ms));
+const anyOf = (...of: string[]) => of[Math.floor(Math.random() * of.length)];
+
 const random = (from: number, to: number) => from + Math.random() * (to - from);
 
 /** What it stood on is gone. */
 class Gone extends Error {}
 /** Something else came up while it was busy. */
 class Stopped extends Error {}
+/** Somebody has picked it up. */
+class Taken extends Error {}
 
 /** Its acts, the one that is next first. */
 const acts = Object.keys(ANTICS);
@@ -96,12 +116,23 @@ export const ChikuGuide: React.FC<{ resting: boolean }> = ({ resting }) => {
   const asking = useRef<AbortController | null>(null);
   /** Ends what it is up to, and puts everything back in its place. */
   const stop = useRef<(() => void) | null>(null);
+  /** In somebody's hand, or in the air: its own life waits until it is down again. */
+  const taken = useRef(false);
+  const grip = useRef<{ id: number; x: number; y: number; last: { x: number; y: number; at: number }[]; from: { x: number; y: number }; held: boolean } | null>(null);
+  const stroked = useRef({ way: 0, x: 0, since: 0 });
+  /** The pointer's last click was the end of a throw. */
+  const thrown = useRef(false);
   const on = !resting && !away;
 
   const say = useCallback((next: Talk | null) => {
     talking.current = next;
     setTalk(next);
     if (!next) setSpot(null);
+  }, []);
+  /** Up and down with what it stands on: a card lifts a little under the pointer. */
+  const ride = useCallback(() => {
+    const at = here.current;
+    if (at && layer.current && !layer.current.dataset.does) layer.current.style.transform = `translateY(${liftOf(at).toFixed(1)}px)`;
   }, []);
   /** Puts it on another edge, at once: what follows is measured there. */
   const stepOn = useCallback((next: Footing | null) => {
@@ -110,9 +141,10 @@ export const ChikuGuide: React.FC<{ resting: boolean }> = ({ resting }) => {
       setFooting(next);
       say(null);
     });
+    ride();
     if (!next) moves.current = null;
     else if (!moves.current && stand.current && jump.current) moves.current = createMoves(stand.current, jump.current, calm);
-  }, [calm, say]);
+  }, [calm, ride, say]);
   const leave = useCallback(() => {
     asking.current?.abort();
     asking.current = null;
@@ -129,7 +161,7 @@ export const ChikuGuide: React.FC<{ resting: boolean }> = ({ resting }) => {
     /** It says nothing twice: tiles in a row would all get the same. */
     const said = new Set<string>();
     const hovers = window.matchMedia('(hover: hover)').matches;
-    const wait = (ms: number) => new Promise<void>((resolve, reject) => window.setTimeout(() => (ended ? reject(new Gone()) : resolve()), ms));
+    const wait = (ms: number) => new Promise<void>((resolve, reject) => window.setTimeout(() => (ended ? reject(new Gone()) : taken.current ? reject(new Taken()) : resolve()), ms));
     /** Pointed at, or reached with the keys: it waits for what comes. */
     const isHeld = () => Boolean(layer.current?.querySelector(hovers ? ':is(:hover, :focus-visible)' : ':focus-visible'));
     const isBusy = () => document.hidden || isPageMoving() || Boolean(document.querySelector('.sky, .cp-scrim'));
@@ -153,8 +185,18 @@ export const ChikuGuide: React.FC<{ resting: boolean }> = ({ resting }) => {
         await wait(220);
       }
     };
+    // The card the pointer rests on, if that is another one than it is on: it goes there next.
+    let over: { card: Element | null; since: number } = { card: null, since: 0 };
+    let came: Element | null = null;
+    const called = () => {
+      const { card, since } = over;
+      if (!card?.isConnected || card === came || performance.now() - since < 650) return null;
+      const at = here.current;
+      return at && (card.contains(at.el) || at.host !== hostNow() || !at.host.contains(card)) ? null : card;
+    };
     const pause = async (ms: number) => {
       for (let left = ms; left > 0; left -= 220) {
+        if (called()) return;
         await wait(Math.min(220, left));
         if (Math.random() < 0.09) moves.current?.blink();
         await quiet();
@@ -170,6 +212,7 @@ export const ChikuGuide: React.FC<{ resting: boolean }> = ({ resting }) => {
       const count = Math.max(1, Math.round(hops * HOPS[pace().level]));
       for (let i = 0; i < count; i++) {
         await quiet();
+        if (called()) return;
         // Now and then right across, where the edge is long.
         const far = at.to - me.at() > me.at() - at.from ? at.to : at.from;
         if (i % 4 === 3 && Math.abs(far - me.at()) > 130) {
@@ -193,8 +236,8 @@ export const ChikuGuide: React.FC<{ resting: boolean }> = ({ resting }) => {
       const was = here.current;
       const eye = near ? near.x - next.el.getBoundingClientRect().left : (next.from + next.to) / 2;
       const to = Math.min(next.to, Math.max(next.from, eye + random(-60, 60)));
-      const from = was && moves.current ? { x: was.left + moves.current.at(), y: was.top } : null;
-      const [dx, dy] = from ? [from.x - (next.left + to), from.y - next.top] : [0, 0];
+      const from = was && moves.current ? { x: was.left + moves.current.at(), y: was.top + liftOf(was) } : null;
+      const [dx, dy] = from ? [from.x - (next.left + to), from.y - next.top - liftOf(next)] : [0, 0];
       const near_ = from && was?.host === next.host && Math.hypot(dx, dy) < 560 && isInSight(was);
       if (from && !near_ && was && isInSight(was)) {
         layer.current?.classList.add('is-behind');
@@ -238,10 +281,21 @@ export const ChikuGuide: React.FC<{ resting: boolean }> = ({ resting }) => {
       me.lookTo(0, 0);
     };
 
-    /** The next of its acts that goes here. */
+    /** What goes with this card, the first time it is here; then the next of its acts that goes on any card. */
+    const worked = new Set<string>();
+    /** What goes with a card and was not done yet. */
+    const tradeFor = (el: HTMLElement) => {
+      const project = projectIdAt(el);
+      const name = calm ? null : tradeAt(el, project);
+      const key = name + (project ?? '');
+      return name && !worked.has(key) ? { name, key } : null;
+    };
     const act = async () => {
-      if (calm || isTyping() || !layer.current) return;
-      for (const name of [...acts]) {
+      const place = here.current;
+      if (calm || isTyping() || !layer.current || !place) return;
+      const trade = tradeFor(place.el);
+      for (const name of trade ? [trade.name, ...acts] : [...acts]) {
+        const own = name === trade?.name;
         const [me, box] = [moves.current, layer.current];
         const start = here.current;
         if (!me || !start) return;
@@ -251,7 +305,7 @@ export const ChikuGuide: React.FC<{ resting: boolean }> = ({ resting }) => {
         const things: HTMLElement[] = [];
         const runs = new Set<[Element, Animation]>();
         const tidy = () => {
-          things.forEach((thing) => { thing.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 180, fill: 'forwards' }).onfinish = () => thing.remove(); });
+          things.forEach((thing) => { thing.animate([{ opacity: 0 }], { duration: 180, fill: 'forwards' }).onfinish = () => thing.remove(); });
           say(null);
           delete box.dataset.does;
           stop.current = null;
@@ -275,7 +329,7 @@ export const ChikuGuide: React.FC<{ resting: boolean }> = ({ resting }) => {
         };
         box.dataset.does = name;
         try {
-          const done = await ANTICS[name]({
+          const done = await (own ? TRADES : ANTICS)[name]({
             me,
             get at() { return here.current as Footing; },
             layer: box,
@@ -307,6 +361,10 @@ export const ChikuGuide: React.FC<{ resting: boolean }> = ({ resting }) => {
           if (over) return;
           tidy();
           if (!done) continue;
+          if (own) {
+            worked.add(trade.key);
+            return;
+          }
           acts.splice(acts.indexOf(name), 1);
           acts.push(name);
           try { sessionStorage.setItem(NEXT_KEY, acts[0]); } catch { /* private mode */ }
@@ -359,29 +417,50 @@ export const ChikuGuide: React.FC<{ resting: boolean }> = ({ resting }) => {
 
     const live = async () => {
       let round = 0;
+      // Put down somewhere it goes on from there.
+      let stays = false;
       for (;;) {
         try {
           await quiet();
           if (pace().level) await wait(SETTLE_MS[pace().level]);
           await quiet();
           const host = hostNow();
-          const next = host && (await findFooting(host, { been, but: here.current?.el, near, rather: (it) => !calm && wantsCard(acts[0]) && isCard(it) }));
+          const card = called();
+          const next = !stays && host && (await findFooting(host, { been, but: here.current?.el, near, rather: (it) => (card ? (card.contains(it.el) ? 9000 : 0) : !calm && wantsCard(acts[0]) && isCard(it) ? 900 : 0), room: (el) => (tradeFor(el) ? WORKS : 0) }));
           await quiet();
+          if (card) {
+            came = card;
+            if (next && card.contains(next.el) && here.current && !calm) {
+              say({ kind: 'cries', words: anyOf('Coming!', 'Oh, that one?', 'On my way!') });
+              await wait(520);
+            }
+          }
           if (next) await goTo(next);
           else if (!here.current) {
             await wait(700);
             continue;
           }
           round += 1;
+          const now = here.current;
+          came = now?.el.closest(CARDS) ?? came;
           // The first time it says hello first.
-          if (next && !said.size) await offer(true);
+          if (now && !said.size) {
+            await offer(true);
+            // Nobody would think of it.
+            if (!calm && said.size) {
+              say({ kind: 'cries', words: 'You can throw me, too!' });
+              await pause(1900);
+              say(null);
+            }
+          }
           else await stroll(1);
           await act();
           await quiet();
           await stroll(Math.round(random(1, 3)));
-          if (next) await offer();
+          if (next || stays) await offer();
+          stays = false;
           // Now and then it stays for another one.
-          if (Math.random() < 0.5) {
+          if (Math.random() < 0.5 && !called()) {
             await pause(900);
             await act();
           }
@@ -394,11 +473,17 @@ export const ChikuGuide: React.FC<{ resting: boolean }> = ({ resting }) => {
             round = 0;
           }
         } catch (error) {
+          if (error instanceof Taken) {
+            while (taken.current && !ended) await sleep(80);
+            if (ended) return;
+            stays = Boolean(here.current);
+            continue;
+          }
           if (!(error instanceof Gone)) throw error;
           if (ended) return;
           leave();
           round = 0;
-          await wait(350).catch(() => undefined);
+          await sleep(350);
           if (ended) return;
         }
       }
@@ -416,8 +501,22 @@ export const ChikuGuide: React.FC<{ resting: boolean }> = ({ resting }) => {
     };
     const point = (e: PointerEvent) => {
       near = { x: e.clientX, y: e.clientY };
-      if (!frame) frame = requestAnimationFrame(look);
+      const card = hovers && e.target instanceof Element && !e.target.closest('.guide') ? e.target.closest(CARDS) : over.card;
+      over = { card, since: performance.now() };
+      if (!frame && !taken.current) frame = requestAnimationFrame(look);
     };
+    let riding = 0;
+    let rides = 0;
+    const follow = () => {
+      if (!isPageMoving()) ride();
+      riding = performance.now() < rides ? requestAnimationFrame(follow) : 0;
+    };
+    const lifted = (e: Event) => {
+      if (!here.current || !(e.target instanceof Element) || !e.target.contains(here.current.el)) return;
+      rides = performance.now() + 750;
+      riding ||= requestAnimationFrame(follow);
+    };
+    document.addEventListener('transitionrun', lifted, { passive: true });
     // Scrolled on, the eye is somewhere else than the pointer was left.
     const offScroll = onViewportScroll(() => { if (near && !hovers) near = null; });
     window.addEventListener('pointermove', point, { passive: true });
@@ -437,12 +536,16 @@ export const ChikuGuide: React.FC<{ resting: boolean }> = ({ resting }) => {
       ended = true;
       window.clearTimeout(start);
       cancelAnimationFrame(frame);
+      cancelAnimationFrame(riding);
+      document.removeEventListener('transitionrun', lifted);
       window.removeEventListener('pointermove', point);
       offScroll();
       settle.disconnect();
       // Not in the middle of React's own work.
       asking.current?.abort();
       stop.current?.();
+      taken.current = false;
+      grip.current = null;
       here.current = null;
       moves.current = null;
       talking.current = null;
@@ -450,7 +553,7 @@ export const ChikuGuide: React.FC<{ resting: boolean }> = ({ resting }) => {
       setTalk(null);
       setSpot(null);
     };
-  }, [on, calm, leave, say, stepOn]);
+  }, [on, calm, leave, ride, say, stepOn]);
 
   // ── What it says ──
   const answer = useCallback(async (question: string) => {
@@ -480,7 +583,94 @@ export const ChikuGuide: React.FC<{ resting: boolean }> = ({ resting }) => {
     return undefined;
   }, [say]);
 
+  // ── In somebody's hand ──
+  const grab = (e: React.PointerEvent<HTMLButtonElement>) => {
+    thrown.current = false;
+    if (calm || e.button !== 0 || taken.current || !moves.current) return;
+    grip.current = { id: e.pointerId, x: e.clientX, y: e.clientY, last: [], from: { x: 0, y: 0 }, held: false };
+    e.currentTarget.setPointerCapture(e.pointerId);
+  };
+  const drag = (e: React.PointerEvent) => {
+    const [me, at, hold] = [moves.current, here.current, grip.current];
+    if (!me || !at || !layer.current) return;
+    if (!hold) {
+      // To and fro over it, without a button.
+      const stroke = stroked.current;
+      const step = stroke.way ? Math.abs(e.clientX - stroke.x) : 1;
+      stroke.x = e.clientX;
+      if (e.pointerType === 'mouse' && talking.current?.kind !== 'answers' && e.timeStamp > stroke.since && (stroke.way += step) > STROKE) {
+        stroked.current = { way: 0, x: 0, since: e.timeStamp + 1800 };
+        me.wear('happy');
+        if (!calm) me.cheer();
+        for (const side of [-16, 0, 16]) throwSign(layer.current, me.at() + side - 4, me.down() - 50, '♥');
+      }
+      return;
+    }
+    if (hold.id !== e.pointerId) return;
+    if (!hold.held) {
+      if (Math.hypot(e.clientX - hold.x, e.clientY - hold.y) < GRAB) return;
+      hold.held = true;
+      taken.current = true;
+      thrown.current = true;
+      asking.current?.abort();
+      stop.current?.();
+      say(null);
+      hold.from = { x: me.at(), y: me.down() };
+      me.hold();
+      layer.current.dataset.does = 'fly';
+    }
+    // Not out of the window, nor under the dialog's end.
+    const frame = frameOf(at.host);
+    const [x, y] = [Math.min(frame.right - HALF, Math.max(frame.left + HALF, e.clientX)), Math.min(frame.bottom - HALF, Math.max(frame.top + HALF, e.clientY))];
+    hold.last = [...hold.last.filter((it) => e.timeStamp - it.at < 90), { x, y, at: e.timeStamp }];
+    const [first] = hold.last;
+    me.put(hold.from.x + x - hold.x, hold.from.y + y - hold.y);
+    me.swing(Math.max(-38, Math.min(38, (first.x - x) * 0.5)));
+  };
+  const letGo = async (e: React.PointerEvent) => {
+    const [me, at, hold] = [moves.current, here.current, grip.current];
+    grip.current = null;
+    if (!hold?.held || !me || !at || !layer.current) return;
+    const [first, last] = [hold.last[0], hold.last[hold.last.length - 1]];
+    // Held still at the end, it only falls.
+    const time = e.timeStamp - last.at < 60 && e.type === 'pointerup' ? Math.max(16, last.at - first.at) / 1000 : Infinity;
+    const [vx, vy] = [(last.x - first.x) / time, (last.y - first.y) / time].map((v) => Math.max(-THROW, Math.min(THROW, v)));
+    const host = at.host;
+    const corner = layer.current.getBoundingClientRect();
+    const feet = { x: corner.left + me.at(), y: corner.top + me.down() };
+    const down = await findLanding(host, feet, [vx, vy], GRAVITY);
+    if (!layer.current || here.current !== at) {
+      taken.current = false;
+      return;
+    }
+    if (!down) {
+      taken.current = false;
+      return leave();
+    }
+    const box = down.footing.el.getBoundingClientRect();
+    const [dx, dy] = [feet.x - box.left - down.to, feet.y - box.top];
+    stepOn(down.footing);
+    await sleep(me.fly(down.to, dx, dy, Math.hypot(vx, vy), down.seconds));
+    if (layer.current && here.current?.el === down.footing.el) {
+      const dip = [slide(0), { ...slide(0, 7), offset: 0.25 }, { ...slide(0, -3), offset: 0.55 }, slide(0)];
+      if (!pace().level && isCard(down.footing)) [down.footing.el, layer.current].forEach((node) => node.animate(dip, 420));
+      throwBits(layer.current, down.to, 0);
+      const hard = Math.hypot(vx, vy) > 500;
+      me.wear(hard ? 'happy' : 'calm');
+      say({ kind: 'cries', words: hard ? anyOf('Wheee! Again!', 'I can fly!', 'What a throw!') : anyOf('Nice spot!', 'Thanks for the lift!', 'Oh, here? Fine!') });
+      await sleep(1300);
+      if (talking.current?.kind === 'cries') say(null);
+      if (layer.current) delete layer.current.dataset.does;
+    }
+    taken.current = false;
+  };
+
   const pressed = () => {
+    // The end of a throw is no press.
+    if (thrown.current) {
+      thrown.current = false;
+      return;
+    }
     const at = here.current;
     if (!at) return;
     stop.current?.();
@@ -571,8 +761,13 @@ export const ChikuGuide: React.FC<{ resting: boolean }> = ({ resting }) => {
               type="button"
               className="guide__chiku"
               onClick={pressed}
+              onPointerDown={grab}
+              onPointerMove={drag}
+              onPointerUp={(e) => void letGo(e)}
+              onPointerCancel={(e) => void letGo(e)}
+              onDragStart={(e) => e.preventDefault()}
               onPointerEnter={() => { if (!talking.current) moves.current?.wear('happy'); }}
-              onPointerLeave={() => { if (!talking.current) moves.current?.wear('calm'); }}
+              onPointerLeave={() => { stroked.current.way = 0; if (!talking.current && !taken.current) moves.current?.wear('calm'); }}
               aria-label={`${ASSISTANT}, the AI: ${wordsAt(footing.perch.asks, footing.el)}`}
               dangerouslySetInnerHTML={{ __html: CHIKU }}
             />

@@ -3395,7 +3395,10 @@ html.dark .vc__qr img { background: #f6ece2; }
 .guide__edge, .guide__stand { position: absolute; left: 0; top: 0; width: 0; height: 0; }
 /* While it climbs up from behind the edge, or ducks down again. */
 .guide.is-behind .guide__edge { clip-path: inset(-100vh -100vw 0 -100vw); }
-.guide__chiku { position: absolute; left: calc(var(--face) / -2); bottom: -1px; width: var(--face); height: var(--tall); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.guide__chiku { position: absolute; left: calc(var(--face) / -2); bottom: -1px; width: var(--face); height: var(--tall); cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+.guide__chiku:active { cursor: grabbing; }
+/* Carried, it swings after the hand. */
+.guide[data-does='fly'] .chiku { transition: transform 0.16s ease-out; }
 .guide__chiku::before { content: ''; position: absolute; inset: -9px -8px -2px; border-radius: 14px; }
 .guide__chiku:focus-visible { outline: none; }
 .guide__chiku:focus-visible::before { outline: 2px solid var(--fam-accent); }
@@ -3441,14 +3444,16 @@ html.dark .guide__bubble { box-shadow: 0 16px 34px -16px rgba(0, 0, 0, 0.85); }
 /* What it is up to (lib/antics.ts). Inside a button: its face within the button's own outline (--w, --h, --r). */
 .guide.is-inside .guide__edge { clip-path: inset(0 calc(var(--w) * -1) calc(var(--h) * -1) 0 round var(--r)); }
 .guide:is(.is-inside, .is-behind) .guide__chiku { pointer-events: none; }
-.guide.is-inside .guide__shade, .guide[data-does='hang'] .guide__shade, .guide[data-does='shove'] .guide__shade { opacity: 0; }
+.guide.is-inside .guide__shade, .guide[data-does='hang'] .guide__shade, .guide[data-does='fly'] .guide__shade, .guide[data-does='shove'] .guide__shade { opacity: 0; }
 .guide__bit { position: absolute; left: -4px; top: -4px; width: 8px; height: 8px; border-radius: 2px; background: #cf2a20; }
 .guide__bit:nth-of-type(3n + 1):not(.is-sign) { background: #17879f; }
 .guide__bit:nth-of-type(3n + 2):not(.is-sign) { background: #7d5fd0; }
 .guide__bit.is-sign { width: auto; height: auto; background: none; font: 600 0.8125rem/1 'IBM Plex Mono', monospace; white-space: nowrap; color: var(--fam-accent-text); }
+.guide__bit.is-heart { font-size: 1.25rem; }
 .guide__prop { position: absolute; display: block; pointer-events: none; }
 .guide__prop svg { display: block; width: 100%; height: 100%; overflow: visible; }
-.guide__prop path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.guide__prop path:not([fill]) { fill: none; }
+.guide__prop path { stroke-linecap: round; stroke-linejoin: round; }
 .guide__ledge { width: 42px; height: 3px; border-radius: 2px; background: var(--fam-accent); }
 .guide__laptop { left: -18px; top: -21px; width: 36px; height: 23px; transform-origin: 50% 100%; }
 .guide__laptop .is-lid { fill: #23343d; stroke: #8fa4ad; stroke-width: 0.8; }
@@ -3469,6 +3474,17 @@ html.dark .guide__bubble { box-shadow: 0 16px 34px -16px rgba(0, 0, 0, 0.85); }
 .guide__line .is-legs { stroke: var(--fam-text); stroke-width: 1.3; }
 .guide__line .is-shell { fill: #17879f; }
 .guide__line .is-seam { stroke: #fffdf8; stroke-width: 1; }
+/* What it has with it on a certain card (lib/trades.ts). Drawn there; placed there. */
+.guide__prop .is-late:not(.is-in) { visibility: hidden; }
+.guide__prop .is-late { transform-box: fill-box; }
+.guide__watch .is-hand { transform-origin: 10px 14px; }
+html.dark .guide__prop svg { filter: drop-shadow(0 0 0.6px rgba(255, 253, 248, 0.75)); }
+.guide__cans s { position: absolute; left: -4px; right: -4px; top: 25px; height: 1.5px; background: var(--fam-muted); }
+.guide__command { display: flex; flex-direction: column; gap: 1px; padding: 4px 7px; border: 1px solid #7d5fd0; border-radius: 7px; background: #fffdf8; color: #0b1d26; font: 500 0.5625rem/1.3 'IBM Plex Mono', monospace; white-space: nowrap; overflow: hidden; }
+.guide__command b { font-weight: 600; color: #6a4cc0; }
+.guide__command u { min-height: 1.3em; text-decoration: none; }
+.guide__command.is-sent u { color: #1d7a4d; font-size: 0.5rem; }
+.guide__flash { left: -70px; top: -110px; width: 140px; height: 140px; border-radius: 50%; opacity: 0; background: radial-gradient(closest-side, #fff 12%, rgba(255, 255, 255, 0.75) 34%, rgba(205, 232, 240, 0.3) 62%, transparent); }
 /* What it answers. */
 .guide__bubble.is-answer { flex-direction: column; align-items: flex-start; gap: 0.55rem; max-width: none; max-height: var(--room); padding: 0.75rem 0.85rem 0.85rem 1rem; }
 .guide__top { display: flex; align-items: flex-start; justify-content: space-between; gap: 0.6rem; width: 100%; }

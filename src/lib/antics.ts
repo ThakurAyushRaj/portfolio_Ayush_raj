@@ -1,5 +1,6 @@
 import { TALL, airOver, findDoors, findSide, findUnder, type Footing } from '@/lib/footing';
-import { SHOT, type Moves } from '@/lib/chikuMoves';
+import { SHOT } from '@/lib/chikuMoves';
+import { isCard, isLeftAlone, pick, slide, throwBits, throwSign, type Antic } from '@/lib/stage';
 import { pace } from '@/lib/pace';
 
 // What Chiku is up to on the page when it does not explain (ChikuGuide.tsx): it
@@ -10,58 +11,6 @@ import { pace } from '@/lib/pace';
 // A card or a button is moved by `translate` and `scale` alone, for a moment and
 // always back to where it was, so whatever else moves it goes on doing so, and
 // nothing on the page has to be laid out again.
-
-export interface Stage {
-  me: Moves;
-  at: Footing;
-  layer: HTMLElement;
-  /** Waits so long, and until the page rests. Ends the act when it is over for some other reason. */
-  beat: (ms: number) => Promise<void>;
-  /** `side`: rather there, if there is the room. */
-  cry: (words: string | null, side?: number) => void;
-  /** Moves something on the page, and Chiku along with it if it stands on it. */
-  shake: (el: Element, frames: Keyframe[], ms: number, along?: boolean) => void;
-  /** Something it holds, or draws: gone when the act is over. */
-  prop: (kind: string, html?: string, held?: boolean) => HTMLElement;
-  /** Puts it somewhere else, at once. */
-  go: (to: Footing) => void;
-}
-
-/** Runs it, or says that this is no place for it. */
-type Antic = (stage: Stage) => Promise<boolean>;
-
-const slide = (x: number, y = 0) => ({ translate: `${x.toFixed(1)}px ${y.toFixed(1)}px` });
-const pick = <T,>(...of: T[]) => of[Math.floor(Math.random() * of.length)];
-
-/** A card, not a whole section and not a button. */
-const isCard = ({ el, perch }: Pick<Footing, 'el' | 'perch'>) =>
-  !perch.sits && !el.matches('section, footer, .tech-marquee') && el.offsetWidth >= 200 && el.offsetHeight >= 100 && el.offsetHeight < window.innerHeight * 1.8;
-/** Nobody is about to press it. */
-const isLeftAlone = (el: Element) => !el.matches(':hover, :focus-within');
-
-/** What flies about: little squares, or signs. */
-const throwBits = (layer: HTMLElement, x: number, y: number, signs: string[] = Array(8).fill('')) => {
-  signs.forEach((sign, i) => {
-    const bit = document.createElement('i');
-    bit.className = 'guide__bit';
-    bit.textContent = sign;
-    layer.append(bit);
-    const [dx, dy] = [(i - (signs.length - 1) / 2) * 11 + (Math.random() - 0.5) * 8, -22 - Math.random() * 26];
-    const to = (part: number, fall: number, turn: number) => `translate(${x + dx * part}px, ${y + dy * part + fall}px) rotate(${turn}deg)`;
-    bit.animate(
-      [{ transform: to(0, 0, 0), opacity: 1, easing: 'ease-out' }, { transform: to(1, 0, 120), opacity: 1, offset: 0.5, easing: 'ease-in' }, { transform: to(1.4, 34, 260), opacity: 0 }],
-      { duration: 620 + i * 25, fill: 'both' },
-    ).onfinish = () => bit.remove();
-  });
-};
-const throwSign = (layer: HTMLElement, x: number, y: number, sign: string) => {
-  const bit = document.createElement('i');
-  bit.className = 'guide__bit is-sign';
-  bit.textContent = sign;
-  layer.append(bit);
-  const drift = (Math.random() - 0.5) * 44;
-  bit.animate([{ transform: `translate(${x}px, ${y}px) scale(0.4)`, opacity: 0 }, { opacity: 1, offset: 0.2 }, { transform: `translate(${x + drift}px, ${y - 46}px) rotate(${drift / 2}deg)`, opacity: 0 }], { duration: 1100, easing: 'ease-out', fill: 'both' }).onfinish = () => bit.remove();
-};
 
 const SQUASH: Keyframe[] = [{ scale: '1 1' }, { scale: '1.08 0.78', offset: 0.2 }, { scale: '0.95 1.12', offset: 0.45 }, { scale: '1.03 0.95', offset: 0.7 }, { scale: '1 1' }];
 
@@ -309,4 +258,3 @@ const fish: Antic = async ({ me, at, layer, beat, cry, prop, shake }) => {
 export const ANTICS: Record<string, Antic> = { dive, shove, code, jumpOn, hang, fish, paint };
 /** Where it needs to be for it. */
 export const wantsCard = (name: string) => name === 'shove' || name === 'jumpOn';
-export { isCard };

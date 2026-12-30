@@ -11,7 +11,7 @@ The website of Ayush Raj, Software Development Engineer at aNquest Media: EMR, H
 ## What is in it
 
 - **12 projects, each acted out.** Every card has a drawing that plays the product's steps with sample data. Its popup explains the project part by part and has an address of its own, such as [/projects/hrms](https://portfolio-ayush-raj.vercel.app/projects/hrms), with its own preview picture for WhatsApp and LinkedIn.
-- **Chiku, an AI assistant** that answers from the facts of this portfolio only and says so when something is not in them. It also hops about on the cards and buttons and explains, when it is pressed, what it stands on. In between it dives into buttons, pushes cards and fishes for bugs.
+- **Chiku, an AI assistant** that answers from the facts of this portfolio only and says so when something is not in them. It also hops about on the cards and buttons and explains, when it is pressed, what it stands on. On every project it does what that project is about, from the doctor's visit on the EMR to a ringing telephone on the AI calling agent. It can be picked up and thrown.
 - **Day and night**, a search on <kbd>Ctrl</kbd> <kbd>K</kbd>, and a layout from 320 px up. It calms down for visitors who prefer reduced motion and for slower computers.
 
 [![A project's popup, by night](docs/project.jpg)](https://portfolio-ayush-raj.vercel.app/projects/emr-healthcare)

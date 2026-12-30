@@ -17,9 +17,10 @@ export interface Perch {
 }
 
 const wordsOf = (el: Element | null | undefined) => el?.textContent?.trim() ?? '';
+export const projectIdAt = (el: Element) => el.closest<HTMLElement>('[data-project]')?.dataset.project ?? el.closest('.project-modal')?.getAttribute('aria-labelledby')?.replace('pm-title-', '');
 /** The project a card or the open dialog is about, without what its title puts in brackets. */
 const projectAt = (el: HTMLElement) => {
-  const id = el.closest<HTMLElement>('[data-project]')?.dataset.project ?? el.closest('.project-modal')?.getAttribute('aria-labelledby')?.replace('pm-title-', '');
+  const id = projectIdAt(el);
   return PROJECTS.find((project) => project.id === id)?.title.replace(/\s*\(.*\)$/, '') ?? 'this';
 };
 

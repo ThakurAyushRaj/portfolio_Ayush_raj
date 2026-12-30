@@ -60,6 +60,11 @@ export const placeIn = (host: HTMLElement, el: HTMLElement) => {
   return node ? { left, top } : null;
 };
 
+/** So far a card under the pointer lifts what is in it: a few pixels. More is an entrance under way. */
+const LIFTED = 16;
+/** By how much its edge is off its place just now. */
+export const liftOf = ({ host, el, top }: Pick<Footing, 'host' | 'el' | 'top'>) => el.getBoundingClientRect().top - (host.getBoundingClientRect().top + host.clientTop - host.scrollTop + top);
+
 /** The part of the window the host is seen in. */
 export const frameOf = (host: HTMLElement) => {
   const [width, height] = [document.documentElement.clientWidth, window.innerHeight];
@@ -104,7 +109,7 @@ const readFrame = async (host: HTMLElement, frame: Box, goesOn: () => Promise<bo
   const left: Element[] = [host];
   for (let el = left.pop(), n = 0; el; el = left.pop(), n++) {
     if (n % 24 === 0 && !(await goesOn())) return null;
-    if (el instanceof SVGElement || el.matches('.guide, header, canvas, img, .footer-wordmark')) continue;
+    if (el instanceof SVGElement || el.matches('.guide, header:not(.pm-id), canvas, img, .footer-wordmark')) continue;
     const box = el.getBoundingClientRect();
     // One without a size of its own may still have something in it.
     if (box.width && box.height && !isIn(box)) continue;
@@ -129,8 +134,7 @@ const standOn = (host: HTMLElement, el: HTMLElement, perch: Perch, frame: Box, t
   if (!place) return null;
   const box = el.getBoundingClientRect();
   // Half way through its entrance it is not where it is going to be.
-  const hostBox = host.getBoundingClientRect();
-  if (Math.abs(hostBox.top + host.clientTop - host.scrollTop + place.top - box.top) > 8) return null;
+  if (Math.abs(liftOf({ host, el, ...place })) > LIFTED) return null;
   const round = perch.sits ? 2 : 10;
   const last = Math.min(box.right - round, frame.right - 6);
   let start = Math.max(box.left + round, frame.left + 6);
@@ -209,16 +213,20 @@ export const findDoors = async ({ host, el: under, left, top }: Footing): Promis
   return found.sort((a, b) => a.far - b.far);
 };
 
+/** It goes so much further for a place where there is room for what it is up to. */
+const NEAR_BY = 700;
 interface Wish {
   been: Set<Element>;
   but?: Element;
   near: { x: number; y: number } | null;
-  /** Rather this one, wherever on the screen it is. */
-  rather?: (footing: Pick<Footing, 'el' | 'perch'>) => boolean;
+  /** How many pixels nearer it is to be taken for. */
+  rather?: (footing: Pick<Footing, 'el' | 'perch'>) => number;
+  /** How long a stretch it needs there for what it is up to. A shorter one will do if there is no other near by. */
+  room?: (el: HTMLElement) => number;
 }
 
 /** The best place on the screen: one it was not at yet, near to what is looked at. */
-export const findFooting = async (host: HTMLElement, { been, but, near, rather }: Wish) => {
+export const findFooting = async (host: HTMLElement, { been, but, near, rather, room }: Wish) => {
   const frame = frameOf(host);
   const eye = near ?? { x: (frame.left + frame.right) / 2, y: (frame.top + frame.bottom) * 0.5 };
   const seen: { el: HTMLElement; perch: Perch; far: number }[] = [];
@@ -227,18 +235,50 @@ export const findFooting = async (host: HTMLElement, { been, but, near, rather }
       if (el === but) continue;
       const box = el.getBoundingClientRect();
       if (!box.width || !isShown(el) || box.top - TALL - AIR < frame.top || box.top > frame.bottom - 40) continue;
-      const wished = rather?.({ el, perch });
       const x = Math.min(Math.max(eye.x, box.left), box.right);
-      seen.push({ el, perch, far: Math.hypot(x - eye.x, box.top - eye.y) + (been.has(el) ? 5000 : 0) - (wished ? 900 : 0) });
+      seen.push({ el, perch, far: Math.hypot(x - eye.x, box.top - eye.y) + (been.has(el) ? 5000 : 0) - (rather?.({ el, perch }) ?? 0) });
     }
   }
   seen.sort((a, b) => a.far - b.far);
   if (!seen.length) return null;
   const taken = await readFrame(host, frame, createTurn());
   if (!taken) return null;
-  for (const { el, perch } of seen) {
+  let narrow: Footing | null = null;
+  let last = Infinity;
+  for (const { el, perch, far } of seen) {
+    if (far > last) break;
     const footing = standOn(host, el, perch, frame, taken);
-    if (footing) return footing;
+    if (footing && footing.to - footing.from >= (room?.(el) ?? 0)) return footing;
+    if (footing && !narrow) {
+      narrow = footing;
+      last = far + NEAR_BY;
+    }
   }
-  return null;
+  return narrow;
+};
+
+/** Where it comes down when it is let go of at `from` with so many pixels a second: on the first edge in its way, or else the nearest. */
+export const findLanding = async (host: HTMLElement, from: { x: number; y: number }, [vx, vy]: [number, number], gravity: number) => {
+  const frame = frameOf(host);
+  const taken = await readFrame(host, frame, createTurn());
+  if (!taken) return null;
+  let best: { footing: Footing; to: number; seconds: number; cost: number } | null = null;
+  for (const perch of isDialog(host) ? DIALOG_PERCHES : PAGE_PERCHES) {
+    if (perch.sits) continue;
+    for (const el of host.querySelectorAll<HTMLElement>(perch.at)) {
+      const box = el.getBoundingClientRect();
+      if (!box.width || !isShown(el) || box.top - TALL - AIR < frame.top || box.top > frame.bottom - 20) continue;
+      const footing = standOn(host, el, perch, frame, taken);
+      if (!footing) continue;
+      const under = vy * vy + 2 * gravity * (box.top - from.y);
+      const seconds = under > 0 ? (-vy + Math.sqrt(under)) / gravity : 0;
+      const falls = seconds > 0.05;
+      const x = from.x + (falls ? vx * seconds : 0) - box.left;
+      const to = Math.min(footing.to, Math.max(footing.from, x));
+      // It may drift a little to get there, but rather falls on what lies under it.
+      const cost = (falls ? seconds * 400 : 900 + Math.abs(box.top - from.y)) + Math.abs(to - x) * 5;
+      if (!best || cost < best.cost) best = { footing, to, seconds: Math.min(1.3, falls ? seconds : 0.7), cost };
+    }
+  }
+  return best;
 };

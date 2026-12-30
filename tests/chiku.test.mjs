@@ -107,6 +107,42 @@ describe('Chiku on the page', () => {
     await page.close();
   });
 
+  it('does on a card what goes with it: the doctor on the EMR', async () => {
+    const page = await open('/');
+    await page.run(`scrollTo({ top: document.querySelector('[data-project="emr-healthcare"]').getBoundingClientRect().top + scrollY - 130, behavior: 'instant' })`);
+    await page.until(`document.querySelector('.guide')?.dataset.does === 'doctor' && !!document.querySelector('.guide__pulse')`);
+    await page.until(`!!document.querySelector('.guide') && !document.querySelector('.guide').dataset.does && !document.querySelector('.guide__prop')`);
+    assert.deepEqual(page.errors, []);
+    await page.close();
+  });
+
+  it('knows something to do for every project, and only for projects there are', async () => {
+    const { TRADES, BY_PROJECT } = await modules.load('/src/lib/trades.ts');
+    const { PROJECTS } = await modules.load('/src/data/projects.ts');
+    assert.deepEqual(Object.keys(BY_PROJECT).sort(), PROJECTS.map(({ id }) => id).sort());
+    for (const name of Object.values(BY_PROJECT)) assert.equal(typeof TRADES[name], 'function', name);
+  });
+
+  it('can be picked up and thrown, which asks nothing', async () => {
+    const page = await open('/');
+    const before = questions().length;
+    await page.run(`scrollTo({ top: document.querySelector('[data-project]').getBoundingClientRect().top + scrollY - 130, behavior: 'instant' })`);
+    await page.until(OFFERS);
+    const { x, y } = await page.run(`(() => { const r = document.querySelector('.guide__chiku').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + 20 }; })()`);
+    const mouse = (type, dx, dy) => page.tab('Input.dispatchMouseEvent', { type, x: x + dx, y: y + dy, button: 'left', buttons: type === 'mouseReleased' ? 0 : 1, clickCount: 1 });
+    await mouse('mousePressed', 0, 0);
+    for (let i = 1; i <= 10; i++) await mouse('mouseMoved', i * 14, i * 9);
+    assert.equal(await page.run(`document.querySelector('.guide').dataset.does`), 'fly');
+    await mouse('mouseReleased', 140, 90);
+    await page.until(`!!document.querySelector('.guide__bubble.is-cry')`);
+    // On its feet again: on an edge, not beside one.
+    assert.ok(await page.run(`(() => { const feet = document.querySelector('.guide__chiku').getBoundingClientRect().bottom, edge = document.querySelector('.guide').getBoundingClientRect().top; return Math.abs(feet - edge) < 12; })()`));
+    await page.until(`document.querySelector('.guide')?.dataset.does !== 'fly'`);
+    assert.equal(questions().length, before);
+    assert.deepEqual(page.errors, []);
+    await page.close();
+  });
+
   it('stays away for the visit once it is sent away', async () => {
     const page = await open('/');
     await page.until(OFFERS);
