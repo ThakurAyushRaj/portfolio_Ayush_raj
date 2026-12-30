@@ -95,14 +95,14 @@ const Page: React.FC<PageProps> = ({ opened, isDark, onToggleTheme }) => {
 
   // Once the loading screen is gone, the sections further down are made ready
   // one after another. After a change of theme they take their new colours in the
-  // same way (App.tsx has them stand back for it).
+  // same way (restyle, in the same file).
   useEffect(() => {
     if (!opened) return;
     let stopped = false;
     // The pictures for the next change of theme come last.
     void makeSectionsReady(() => stopped).then(() => { if (!stopped) void prepareSky(); });
     return () => { stopped = true; };
-  }, [opened, isDark]);
+  }, [opened]);
 
   // Set up behind the loading screen, as soon as every section stands, so that
   // none of it falls into the opening. Loops far off the screen pause.

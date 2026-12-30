@@ -59,14 +59,14 @@ export function noteMotion() {
   window.setTimeout(checkRest, REST_MS);
 }
 
-// Whether a dialog lies over the page (holdPage in smoothScroll.ts). What is
-// drawn all the time behind it then stops: nobody sees it, and the graphics
-// card has the dialog to move.
-let held = false;
+// Whether a dialog lies over the page (holdPage in smoothScroll.ts), or the sky
+// of a theme change. What is drawn all the time behind it then stops: nobody
+// sees it, and the graphics card has the dialog or the sky to move.
+let held = 0;
 const heldListeners = new Set<Listener>();
-export const isPageHeld = () => held;
+export const isPageHeld = () => held > 0;
 export function setPageHeld(on: boolean) {
-  held = on;
+  held += on ? 1 : -1;
   heldListeners.forEach((fn) => fn());
 }
 export function onPageHeld(fn: Listener): () => void {

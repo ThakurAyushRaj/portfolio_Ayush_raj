@@ -537,19 +537,36 @@ html[data-pace] .mnav { --mnav-solid: 100%; }
    dots over the whole page. One layer each for what moves, turns or fades;
    they exist only while it runs.
    ------------------------------------------------------------------ */
-.sky { position: fixed; inset: 0; z-index: 10050; overflow: hidden; contain: strict; pointer-events: none; }
+/* None of the theme's own colours in here, not even for borders that are 0 wide:
+   as the theme changed under it, every layer of it was drawn again for them. */
+.sky { position: fixed; inset: 0; z-index: 10050; overflow: hidden; contain: strict; pointer-events: none; color: #0b1d26; color-scheme: light; }
+.sky, .sky *, .sky ::before, .sky ::after { border-color: transparent; }
 .sky > * { position: absolute; will-change: transform, opacity; }
 .sky svg { display: block; overflow: visible; }
 .sky__air { inset: 0; }
 /* Clearest at the horizon, where the haze is. */
 .sky__air--day { background: linear-gradient(180deg, #b4d0d8, #d9e6e7 34%, #f7f4f2 70%); }
-.sky__air--glow { background: linear-gradient(180deg, #1c0f2b, #4d1d57 30%, #a83c72 54%, #ecb4c8 70%); }
+.sky__air--evening { background: linear-gradient(180deg, #8399be, #b596ba 30%, #e695ae 54%, #fbccd4 70%); }
+.sky__air--dusk { background: linear-gradient(180deg, #1c1033, #50205d 30%, #ad3a72 54%, #f3a3b9 70%); }
+.sky__air--dawn { background: linear-gradient(180deg, #17102d, #3d2c62 30%, #8c619f 54%, #f2b7c8 70%); }
+.sky__air--sunrise { background: linear-gradient(180deg, #8ba7c9, #c0b2d1 32%, #f0bfce 54%, #fee8ea 70%); }
 .sky__air--night { background: linear-gradient(180deg, #0f0617, #1d1029 38%, #4d3368 70%); }
 .sky :is(.sky__art, .sky__hills > div) { position: absolute; will-change: transform, opacity; }
 .sky canvas { display: block; }
 .sky__stars { inset: 0 0 28%; transform-origin: 50% 150%; }
 .sky__clouds { top: 11%; left: calc(50% - var(--wide) / 2); }
-.sky__fall { left: 30%; top: 22%; width: 30vmin; height: 2px; border-radius: 2px; background: linear-gradient(90deg, #fff, transparent); opacity: 0; }
+.sky__flare { bottom: calc(var(--sea) - 38vmin); width: 0; height: 76vmin; }
+.sky__flare::before { content: ''; position: absolute; top: 0; bottom: 0; left: -85vmin; right: -85vmin; background: radial-gradient(closest-side, rgba(255, 84, 104, 0.85), rgba(240, 84, 128, 0.36) 42%, transparent); }
+.sky__flare.is-sunrise::before { background: radial-gradient(closest-side, rgba(255, 240, 242, 0.95), rgba(255, 168, 190, 0.45) 42%, transparent); }
+.sky__birds { left: 0; top: 0; width: 0; height: 0; fill: #2b1238; }
+.sky__birds.is-sunrise { fill: #4a4568; }
+.sky__birds i { position: absolute; width: 25px; margin: -5px 0 0 -12px; animation: sky-flap 0.3s ease-in-out infinite alternate; }
+@keyframes sky-flap { from { transform: none; } to { transform: scaleY(-0.35); } }
+/* Morning mist, along the horizon. */
+.sky__mist { left: -8%; right: -8%; bottom: calc(var(--sea) - 9vh); height: 20vh; opacity: 0; background: radial-gradient(38% 46% at 26% 56%, rgba(255, 250, 251, 0.92), transparent), radial-gradient(46% 38% at 68% 48%, rgba(255, 246, 249, 0.85), transparent), radial-gradient(60% 30% at 50% 66%, rgba(255, 255, 255, 0.8), transparent); }
+/* Over the empty part of the sky: Chiku comes down on the right of a wide window, on the left of a narrow one. */
+.sky__fall { left: 12%; top: 24%; width: 30vmin; height: 2px; border-radius: 2px; background: linear-gradient(90deg, #fff, transparent); opacity: 0; }
+@media (max-width: 639px) { .sky__fall { left: 72%; top: 34%; } }
 .sky__wheel { left: var(--middle); top: 74%; width: 0; height: 0; }
 .sky__orb { position: absolute; left: calc(var(--orb) / -2); top: calc(var(--orb) / -2); width: var(--orb); height: var(--orb); }
 .sky__orb.is-day { transform: translateY(calc(var(--r) * -1)) rotate(27deg); }
@@ -561,22 +578,34 @@ html[data-pace] .mnav { --mnav-solid: 100%; }
 .sky__orb :is(i, b, svg) { position: absolute; inset: 0; will-change: transform, opacity; }
 .sky__orb svg { fill: none; stroke: #c4301c; stroke-width: 1.6; stroke-linecap: round; }
 .sky__orb :is(circle, .is-night path) { stroke: none; }
-/* Chiku on its parachute (lib/chikuDrop.ts). A face is 48 units (--face), and the
-   parachute 120 by 92 over it. Its layer ends at the upper edge of the box it
+/* Chiku on its parachute (lib/chikuDrop.ts). Its head is 60 units (--face), and
+   the parachute 120 wide over it. Its layer ends at the upper edge of the box it
    falls into, which is why it goes in behind that. */
 .sky__drop { left: 0; top: 0; width: 100%; height: 100%; overflow: hidden; }
 .sky__chiku { position: absolute; width: 0; height: 0; will-change: transform; }
-.sky__swing { position: absolute; left: calc(var(--face) * -1.25); top: calc(var(--face) * -2.25); width: calc(var(--face) * 2.5); height: calc(var(--face) * 2.75); transform-origin: 50% 8%; will-change: transform; }
+.sky__swing { position: absolute; left: calc(var(--face) * -1); top: calc(var(--face) * -1.7333); width: calc(var(--face) * 2); height: calc(var(--face) * 2.75); transform-origin: 50% 8%; will-change: transform; }
 .sky__chute { position: absolute; left: 0; top: 0; width: 100%; height: auto; will-change: transform, opacity; }
-.sky__chute path { stroke: #cf2a20; stroke-width: 0.8; stroke-linejoin: round; }
-.sky__chute .is-red { fill: #cf2a20; }
+.sky__chute .is-red { fill: #d3291f; }
 .sky__chute .is-pale { fill: #fffdf8; }
-.sky__chute .is-line { fill: none; stroke: #fffdf8; stroke-width: 0.9; }
-.is-day .sky__chute .is-line { stroke: #0b1d26; }
-.sky__swing > div { position: absolute; left: calc(var(--face) * 0.75); top: calc(var(--face) * 1.75); width: var(--face); height: var(--face); will-change: transform; }
-.sky__swing > div > div, .sky__head, .sky__head b { position: absolute; inset: 0; will-change: transform; }
-.sky__head b:nth-child(n + 2) { opacity: 0; }
-.sky__says { position: absolute; padding: 0.4rem 1.05rem; border-radius: 0.95rem; font: italic 500 clamp(1.25rem, 3.1vmin, 1.85rem)/1.25 Newsreader, Georgia, serif; white-space: nowrap; translate: -50% 0; transform-origin: calc(50% + var(--tail)) -0.6rem; opacity: 0; background: #fffdf8; color: #0b1d26; will-change: transform, opacity; }
+.sky__chute .is-inside { fill: #7a1418; }
+.sky__chute .is-line { fill: none; stroke: #fffdf8; stroke-width: 0.8; }
+.is-day .sky__chute .is-line { stroke: #8c5a72; }
+.sky__chute .is-grip { stroke: #7a1418; stroke-width: 2.6; stroke-linecap: round; }
+.sky__swing > div { position: absolute; left: calc(var(--face) * 0.5); top: calc(var(--face) * 1.2333); width: var(--face); height: var(--face); will-change: transform; }
+.sky__swing > div > div, .sky__body, .sky__head, .sky__look, .sky__body b { position: absolute; inset: 0; will-change: transform; }
+.sky__body { transform-origin: 50% 75%; }
+.sky__body svg { width: 100%; height: 100%; }
+.sky__head { transform-origin: 50% 88%; }
+.sky__look b { opacity: 0; will-change: opacity; }
+/* Where each is fixed to it. */
+.sky__body .is-leg { transform-origin: 37% 120%; }
+.sky__body .is-leg + .is-leg { transform-origin: 63% 120%; }
+.sky__body .is-arm { transform-origin: 31% 94%; }
+.sky__body .is-arm + .is-arm { transform-origin: 69% 94%; }
+.sky__body .is-antenna { transform-origin: 50% 24%; }
+.sky__lamp { position: absolute; left: -60%; top: -104.6%; width: 220%; height: 220%; border-radius: 50%; opacity: 0; background: radial-gradient(closest-side, #fffdf4 6%, rgba(255, 250, 238, 0.72) 11%, rgba(240, 222, 255, 0.34) 32%, rgba(222, 196, 255, 0.12) 64%, transparent); will-change: opacity; }
+.sky__zz { position: absolute; left: 94%; top: -8%; opacity: 0; color: #fffdf8; font: italic 600 calc(var(--face) * 0.42)/1 Newsreader, Georgia, serif; will-change: transform, opacity; }
+.sky__says { position: absolute; padding: 0.4rem 1.05rem; border-radius: 0.95rem; font: italic 500 clamp(1.4rem, 4vmin, 2.6rem)/1.25 Newsreader, Georgia, serif; white-space: nowrap; translate: -50% 0; transform-origin: calc(50% + var(--tail)) -0.6rem; opacity: 0; background: #fffdf8; color: #0b1d26; will-change: transform, opacity; }
 .is-day .sky__says { background: #0b1d26; color: #fcfcf9; }
 .sky__says::after { content: ''; position: absolute; left: calc(50% - 0.35rem + var(--tail)); top: -0.25rem; width: 0.7rem; height: 0.7rem; background: inherit; rotate: 45deg; }
 /* What flies up where it goes in. */
@@ -588,17 +617,12 @@ html[data-pace] .mnav { --mnav-solid: 100%; }
 .sky__hills { left: calc(50% - var(--wide) / 2); bottom: calc(var(--sea) - 1px); height: var(--hills); }
 .sky__sea { left: 0; right: 0; bottom: 0; height: var(--sea); }
 .sky__sea b { position: absolute; inset: 0; background: linear-gradient(180deg, #b8d9dc, #8fb9bf 10%, #71a1aa 25%, #4a838f 50%, #0f5465); will-change: opacity; }
+.sky__sea b.is-evening { background: linear-gradient(180deg, #f2bac9, #c885a4 12%, #8d5788 34%, #4a295b 72%, #351c46); }
+.sky__sea b.is-sunrise { background: linear-gradient(180deg, #f8d6dd, #c6aac5 12%, #8297b5 36%, #2f5f79); }
 .sky__sea b.is-night { background: linear-gradient(180deg, #4a3364, #35244a 10%, #291b3b 25%, #1e132c 50%, #0d0615); }
 .sky__sea > .sky__art { left: calc(50% - var(--wide) / 2); }
-.sky__way { position: absolute; top: 0; will-change: transform, opacity; }
-
-/* While the theme flips under the sky, nothing tweens its colours. <html>
-   itself too: html.light transitions its colour, which every element inherits,
-   so tweening it restyled the whole page every frame of the second wave. */
-html.theme-switching,
-html.theme-switching :not(.tt, .tt *),
-html.theme-switching :not(.tt *)::before,
-html.theme-switching :not(.tt *)::after { transition: none !important; }
+.sky__way { position: absolute; left: 0; top: 0; will-change: transform, opacity; }
+.sky__way > .sky__art { left: calc(var(--way) / -2); }
 
 /* ------------------------------------------------------------------
    Brass dial, shared by the loading screen and the scroll gauge.
@@ -1175,6 +1199,8 @@ html.sky-over .tt__boat { opacity: 0; transition: none; }
   overflow-clip-margin: 64px;
 }
 /* Behind the loading screen a section waits until it is laid out (same file). */
+.is-restyling .cv-auto { content-visibility: hidden; }
+.is-waiting, .is-waiting * { visibility: hidden !important; }
 .is-building :is(main > section, main > [data-connector] > section, body footer):not(.cv-auto) {
   content-visibility: hidden;
   contain-intrinsic-size: auto 900px;
@@ -3314,6 +3340,7 @@ html.dark .vc__qr img { background: #f6ece2; }
 .ai-face__eyes { fill: #2a100c; }
 .ai-face .ai-face__glint { fill: #fff; }
 .ai-face__cheeks { fill: #ff9385; }
+.ai-face__tongue { fill: #ff9385; }
 .ai-face__mouth { fill: #7a1b10; stroke: #2a100c; stroke-width: 0.8; stroke-linejoin: round; }
 .ai-face__line { fill: none; stroke: #2a100c; stroke-width: 1.25; stroke-linecap: round; }
 .ai-face__zz { fill: none; stroke: var(--fam-accent-text); stroke-width: 0.8; stroke-linecap: round; stroke-linejoin: round; }

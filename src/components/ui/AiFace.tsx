@@ -106,37 +106,47 @@ const Shut: React.FC<{ x: number; up?: boolean }> = ({ x, up }) => (
   <path className={`ai-face__line ${up ? 'is-glad' : 'is-shut'}`} d={up ? `M${x - 1.6} 14.4Q${x} 11.6 ${x + 1.6} 14.4` : `M${x - 1.6} 13.6Q${x} 15.4 ${x + 1.6} 13.6`} />
 );
 
-/** All of the head but its sleep's Zz. */
-const Head: React.FC<{ mood?: AiMood; naps?: boolean }> = ({ mood, naps }) => {
+const Antenna = () => (
+  <g className="ai-face__antenna">
+    <path d="M12 5V2.4" />
+    <circle cx="12" cy="1.3" r="1.75" />
+    <circle className="ai-face__glint" cx="11.5" cy="0.8" r="0.5" />
+  </g>
+);
+/** The hood with its ears, and the skin of the face. */
+const Hood = () => (
+  <>
+    {[5.2, 18.8].map((x) => (
+      <g key={x} className="ai-face__ear">
+        <circle cx={x} cy="6.6" r="3.1" fill={HOOD} />
+        <circle cx={x === 5.2 ? 5.3 : 18.7} cy="6.7" r="1.5" fill="#ffc1ad" />
+      </g>
+    ))}
+    <path fill={HOOD} d={HEAD} />
+    <path fill="url(#ai-face-skin) #ffefe4" d={SKIN} />
+  </>
+);
+/** What changes with its mood. */
+const Look: React.FC<{ mood?: AiMood | 'yawn' | 'asleep'; naps?: boolean }> = ({ mood, naps }) => {
   const glad = mood === 'happy';
+  const shut = mood === 'yawn' || mood === 'asleep';
+  const round = { wow: [17.4, 0.95, 1.2], yawn: [17.7, 1.9, 2], asleep: [17.2, 0.65, 0.6] }[mood as string];
   return (
-    <g className="ai-face__body">
-      <g className="ai-face__antenna">
-        <path d="M12 5V2.4" />
-        <circle cx="12" cy="1.3" r="1.75" />
-        <circle className="ai-face__glint" cx="11.5" cy="0.8" r="0.5" />
-      </g>
-      {[5.2, 18.8].map((x) => (
-        <g key={x} className="ai-face__ear">
-          <circle cx={x} cy="6.6" r="3.1" fill={HOOD} />
-          <circle cx={x === 5.2 ? 5.3 : 18.7} cy="6.7" r="1.5" fill="#ffc1ad" />
-        </g>
-      ))}
-      <path fill={HOOD} d={HEAD} />
-      <path fill="url(#ai-face-skin) #ffefe4" d={SKIN} />
-      <g className="ai-face__look">
-        <g className="ai-face__cheeks"><ellipse cx="6.2" cy="17" rx="1.35" ry="0.85" /><ellipse cx="17.8" cy="17" rx="1.35" ry="0.85" /></g>
-        {!glad && <g className="ai-face__eyes"><Eye x={8.2} />{mood !== 'wink' && <Eye x={15.8} />}</g>}
-        {glad && <Shut x={8.2} up />}
-        {(glad || mood === 'wink') && <Shut x={15.8} up />}
-        {naps && <g className="ai-face__nap"><Shut x={8.2} /><Shut x={15.8} /></g>}
-        {mood === 'wow' ? <ellipse className="ai-face__mouth" cx="12" cy="17.4" rx="0.95" ry="1.2" /> : <path className="ai-face__mouth" d="M10.6 16.5C11.1 17.9 12.9 17.9 13.4 16.5Z" />}
-      </g>
+    <g className="ai-face__look">
+      <g className="ai-face__cheeks"><ellipse cx="6.2" cy="17" rx="1.35" ry="0.85" /><ellipse cx="17.8" cy="17" rx="1.35" ry="0.85" /></g>
+      {!glad && !shut && <g className="ai-face__eyes"><Eye x={8.2} />{mood !== 'wink' && <Eye x={15.8} />}</g>}
+      {(glad || shut) && <Shut x={8.2} up={glad} />}
+      {(glad || shut || mood === 'wink') && <Shut x={15.8} up={!shut} />}
+      {naps && <g className="ai-face__nap"><Shut x={8.2} /><Shut x={15.8} /></g>}
+      {round ? <ellipse className="ai-face__mouth" cx="12" cy={round[0]} rx={round[1]} ry={round[2]} /> : <path className="ai-face__mouth" d="M10.6 16.5C11.1 17.9 12.9 17.9 13.4 16.5Z" />}
+      {mood === 'yawn' && <ellipse className="ai-face__tongue" cx="12" cy="18.7" rx="1.05" ry="0.7" />}
     </g>
   );
 };
+/** All of the head but its sleep's Zz. */
+const Head: React.FC<{ mood?: AiMood; naps?: boolean }> = (look) => <g className="ai-face__body"><Antenna /><Hood /><Look {...look} /></g>;
 
-/** What all faces share: their colour runs, and its three faces for the theme change (lib/chikuDrop.ts). Once on the page (App.tsx). */
+/** What all faces share: their colour runs, and the parts of its head for the theme change (lib/chikuDrop.ts). Once on the page (App.tsx). */
 export const AiFaceInks: React.FC = () => (
   <svg className="ai-face-inks" width="0" height="0" aria-hidden="true">
     <defs>
@@ -151,9 +161,10 @@ export const AiFaceInks: React.FC = () => (
         <stop offset="0.7" stopColor="#ffefe4" />
         <stop offset="1" stopColor="#f6d2c0" />
       </radialGradient>
-      <g id="chiku-calm" className="ai-face"><Head /></g>
-      <g id="chiku-happy" className="ai-face"><Head mood="happy" /></g>
-      <g id="chiku-wow" className="ai-face"><Head mood="wow" /></g>
+      <g id="chiku-antenna"><Antenna /></g>
+      <g id="chiku-hood"><Hood /></g>
+      <g id="chiku-calm" className="ai-face"><Look /></g>
+      {(['yawn', 'asleep', 'wow', 'happy'] as const).map((mood) => <g key={mood} id={`chiku-${mood}`} className="ai-face"><Look mood={mood} /></g>)}
     </defs>
   </svg>
 );

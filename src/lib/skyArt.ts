@@ -112,17 +112,18 @@ const way = (w: number, h: number, scale: number, time: Time, seed: number) => {
   return p.done(`way-${time}-${seed}`);
 };
 
-/** Hills in the haze: the range behind, and the one before it. Their lower edge is lost in it. */
+/** Hills in the haze: the range behind, and the one before it. Their lower edge is lost in it. By day, by night, and in the light of a low sun. */
 const RANGES = {
-  far: { high: 0.97, rough: 2.1, seed: 3.1, a: 0.72, day: [[190, 210, 218], [92, 128, 142]], night: [[78, 56, 106], [186, 164, 220]] },
-  near: { high: 0.64, rough: 3.4, seed: 8.4, a: 0.92, day: [[136, 173, 182], [24, 72, 88]], night: [[42, 27, 60], [158, 132, 198]] },
+  far: { high: 0.97, rough: 2.1, seed: 3.1, a: 0.72, day: [[190, 210, 218], [92, 128, 142]], low: [[172, 118, 160], [255, 200, 214]], night: [[78, 56, 106], [186, 164, 220]] },
+  near: { high: 0.64, rough: 3.4, seed: 8.4, a: 0.92, day: [[136, 173, 182], [24, 72, 88]], low: [[88, 50, 102], [250, 156, 184]], night: [[42, 27, 60], [158, 132, 198]] },
 } as const;
-const hills = (w: number, h: number, scale: number, time: Time, range: keyof typeof RANGES) => {
+const hills = (w: number, h: number, scale: number, time: Time | 'low', range: keyof typeof RANGES) => {
   const p = plate(w, h, scale);
   const roll = dice(23);
-  const { high, rough, seed, a } = RANGES[range];
+  const { rough, seed, a } = RANGES[range];
   const [body, ink] = RANGES[range][time];
-  // Low in the middle, where the light comes through. A narrow window shows fewer hills, not steeper ones.
+  // Low in the middle, where the light comes through. A narrow window shows fewer hills, not steeper ones, and lower, as the sun goes down close to them.
+  const high = RANGES[range].high * Math.min(1, 0.52 + w / 2400);
   const span = rough * 2.2 * Math.min(1, w / 1000);
   const edge = Float32Array.from({ length: p.W + 8 }, (_, i) => {
     const u = i / p.W;
@@ -258,8 +259,8 @@ export const paintSky = (w: number, h: number, scale: number, send: (plate: Plat
   };
   for (const ball of [sun, moon]) art((size, _, fine) => ball(size, fine), at.orb, at.orb);
   for (const seed of [5, 6]) art((...size) => waves(...size, seed), at.wide, at.sea);
+  for (const time of ['day', 'low', 'night'] as const) for (const range of ['far', 'near'] as const) art((...size) => hills(...size, time, range), at.wide, at.hills);
   for (const time of ['day', 'night'] as const) {
-    for (const range of ['far', 'near'] as const) art((...size) => hills(...size, time, range), at.wide, at.hills);
     for (const seed of [2, 7]) art((...size) => way(...size, time, seed), at.way, at.sea);
   }
   art(clouds, at.wide, at.clouds);

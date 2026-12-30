@@ -102,11 +102,14 @@ describe('the page', () => {
     // Sun and moon are themselves; Chiku comes down beside them, and its box is empty meanwhile.
     const its = `document.querySelector('.ai-dock .ai-face').style.opacity`;
     await page.until(`document.querySelector('.sky__says')?.textContent === 'Good night!'`);
-    assert.equal(await page.run(`document.querySelectorAll('.tt .ai-face, .sky__wheel .ai-face').length`), 0);
-    assert.equal(await page.run(`document.querySelectorAll('.sky__chiku use').length`), 3);
     // Sun, moon, hills, sea and stars are pictures drawn ahead, and none of them is empty.
-    assert.equal(await page.run(`document.querySelectorAll('.sky canvas').length`), 14);
+    await page.until(`document.querySelectorAll('.sky canvas').length === 16`);
     assert.ok(await page.run(`[...document.querySelectorAll('.sky canvas')].every((c) => c.getContext('2d').getImageData(0, 0, c.width, c.height).data.some((v, i) => i % 4 === 3 && v))`));
+    assert.equal(await page.run(`document.querySelectorAll('.tt .ai-face, .sky__wheel .ai-face').length`), 0);
+    // It has all its parts, and is glad as it speaks.
+    assert.ok(await page.run(`[...document.querySelectorAll('.sky__chiku use')].every((use) => document.querySelector(use.getAttribute('href')))`));
+    await page.until(`getComputedStyle(document.querySelector('.sky__look .is-happy')).opacity === '1'`);
+    assert.equal(await page.run(`[...document.querySelectorAll('.sky__look b')].filter((face) => getComputedStyle(face).opacity === '1').length`), 1);
     await page.until(dark);
     await page.until(`${its} === '0'`);
     // It falls in: the part of the sky it is in ends at the upper edge of its box.
@@ -116,6 +119,8 @@ describe('the page', () => {
     assert.ok(left > box.left && left < box.right && top < box.bottom && top > box.bottom - 80, `it fell in at ${left}, ${top}, and its box is ${JSON.stringify(box)}`);
     await page.until(`!document.querySelector('.sky') && getComputedStyle(document.querySelector('header .tt__lean')).opacity === '1'`);
     assert.equal(await page.run(its), '');
+    // Nothing of the page stays hidden after it was drawn in its new colours.
+    await page.until(`!document.querySelector('.is-waiting, .is-restyling')`);
     await page.tab('Page.reload');
     await page.until(`!!document.querySelector('.ai-dock') && !document.querySelector('.splash, #boot') && ${dark}`);
     await page.close();

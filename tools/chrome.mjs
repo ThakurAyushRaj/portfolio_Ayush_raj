@@ -83,7 +83,8 @@ export async function openChrome(flags = []) {
   };
 
   const close = async () => {
-    await ask('Browser.close').catch(() => {});
+    // It may be gone before it has answered, so only that is waited for.
+    void ask('Browser.close').catch(() => {});
     await gone;
     // Windows lets go of the files a moment later.
     rmSync(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });

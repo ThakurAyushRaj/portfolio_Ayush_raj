@@ -39,6 +39,8 @@ const FLUID_INK_LIGHT = 0.42;
 export type FluidNote =
   | { is: 'screen'; width: number; height: number; ratio: number }
   | { is: 'theme'; light: boolean }
+  /** Something lies over the page: it rests. */
+  | { is: 'held'; held: boolean }
   /** A press: a burst of ink. */
   | { is: 'press'; x: number; y: number }
   /** A finger comes down: the trail starts there. */
@@ -713,6 +715,7 @@ export function createFluid(canvas: HTMLCanvasElement | OffscreenCanvas, first: 
   let animId: number = 0;
   let lastInteractionTime = Date.now();
   let isAnimating = false;
+  let held = false;
 
   function startAnimation() {
     lastInteractionTime = Date.now();
@@ -727,7 +730,7 @@ export function createFluid(canvas: HTMLCanvasElement | OffscreenCanvas, first: 
   let lastTs = 0;
   function updateFrame(ts) {
     const now = Date.now();
-    if (now - lastInteractionTime > 3000) {
+    if (held || now - lastInteractionTime > 3000) {
       isAnimating = false;
       animId = 0;
       return;
@@ -1047,6 +1050,7 @@ export function createFluid(canvas: HTMLCanvasElement | OffscreenCanvas, first: 
         screen = note;
         startAnimation();
       } else if (note.is === 'theme') light = note.light;
+      else if (note.is === 'held') held = note.held;
       else if (note.is === 'press' || note.is === 'rest') {
         startAnimation();
         updatePointerDownData(pointer, -1, ...point(note));

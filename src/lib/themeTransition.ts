@@ -3,13 +3,14 @@
 //   1. The sky of the present theme comes over the page. Its sun (or moon)
 //      flies out of the header's switch to its place in it, and the hills and
 //      the sea rise below.
-//   2. Out of sight the theme changes, while the wheel turns: the sun goes
-//      down behind the sea, the sky turns to dusk, and the moon comes up on the
-//      other side with the stars, its light on the water. Or the other way
-//      round, from night to day. The view shifts a little meanwhile, the near
-//      more than the far.
-//   3. Chiku comes down through it on a parachute and says "Good night!" or
-//      "Good morning!".
+//   2. Out of sight the theme changes, and evening comes: the sun goes down, the
+//      sky, the hills and the water turn to rose, birds fly home across it. It
+//      lingers on the horizon, dusk follows, then the moon comes up on the other
+//      side with the stars. From night to day it is morning in between: the moon
+//      sets, the first light comes up behind the hills, the sun rises out of the
+//      mist over the water, and then it is day.
+//   3. Chiku comes down through it on a parachute, grows tired or wakes up with
+//      the hour, and waves "Good night!" or "Good morning!".
 //   4. The new sky clears to the new page, the moon flies back into the switch,
 //      and Chiku falls into the assistant's box (lib/chikuDrop.ts).
 //
@@ -25,25 +26,58 @@
 // Styles: index.css, "Theme change".
 
 import { dropChiku } from '@/lib/chikuDrop';
-import { DAY, moonOf, NIGHT, RAYS, restIn, sunOf, TO_DAY, TO_NIGHT, VIEW } from '@/lib/sky';
+import { nextFrame, restyle } from '@/lib/offscreenSections';
+import { DAY, moonOf, NIGHT, RAYS, restIn, sunOf, VIEW } from '@/lib/sky';
 import { measures } from '@/lib/skyArt';
 import { prepareSky } from '@/lib/skyPlates';
+import { setPageHeld } from '@/lib/viewport';
 
 // All times in ms from the press.
 const COVERED = 340;
-const TURN_FROM = 280;
-const TURNED = 1130;
-// Chiku comes while the wheel turns and speaks as it comes to rest, and the new sky clears once that is read.
-const COMES = 300;
-const THERE = 1180;
-const SPEAKS = 900;
-const CLEAR_FROM = 1660;
+// What is drawn on the page behind it starts again a little before it is seen.
+const WAKES = 2360;
+// Chiku comes with the evening (or the morning), and the new sky clears once what it says is read.
+const COMES = 520;
+const THERE = 1760;
+const SPEAKS = 1860;
+const CLEAR_FROM = 2600;
 const CLEARING = 480;
+/**
+ * The way through the evening and through the morning: when each sky comes in,
+ * and how far the wheel has turned by when. The sun stands on the horizon at 84
+ * degrees either side of its top, and is slowest there.
+ */
+const HOURS = {
+  evening: {
+    skies: { evening: [430, 930], dusk: [1120, 1560], night: [1640, 2120] },
+    wheel: [[240, DAY], [1000, 62], [1500, 79], [2280, NIGHT]],
+  },
+  morning: {
+    skies: { dawn: [380, 860], sunrise: [980, 1440], day: [1620, 2120] },
+    wheel: [[240, NIGHT], [900, 266], [1480, 291], [2280, DAY + 360]],
+  },
+} as const;
 /** The pictures are ready long before, as a rule. If not, the sky waits for them this long at the most, and then goes on without. */
 const PATIENCE = 5000;
 
 const SOFT = 'cubic-bezier(0.22, 1, 0.36, 1)';
-const TURN = 'cubic-bezier(0.5, 0.05, 0.25, 1)';
+
+/** One smooth movement through points of [time, value], at rest at both ends and never beyond them. */
+const glide = (points: readonly (readonly [number, number])[]) => {
+  const steep = points.slice(1).map(([t, v], i) => (v - points[i][1]) / (t - points[i][0]));
+  const speed = points.map((_, i) => (i && i < steep.length ? (2 * steep[i - 1] * steep[i]) / (steep[i - 1] + steep[i]) : 0));
+  return (t: number) => {
+    const i = Math.max(0, points.findIndex(([end]) => t <= end) - 1);
+    const [[from, a], [to, b]] = [points[i], points[i + 1]];
+    const long = to - from;
+    const u = Math.min(1, Math.max(0, (t - from) / long));
+    return a + (b - a) * u * u * (3 - 2 * u) + long * u * (1 - u) * (speed[i] * (1 - u) - speed[i + 1] * u);
+  };
+};
+
+/** A few birds far away, each with its place in the flock and its size. */
+const FLOCK = [[0, 0, 1], [-27, 12, 0.86], [-49, 27, 0.9], [29, 15, 0.8], [56, 26, 0.92], [-76, 39, 0.72], [86, 42, 0.7]];
+const BIRD = '<svg viewBox="-12 -6 24 10"><path d="M0-1C-3-4-7-5-11.500-3.200-7.500-3.400-3.800-1.800-1.100 1L0 2.200 1.100 1C3.800-1.800 7.500-3.400 11.500-3.200 7-5 3-4 0-1Z"/></svg>';
 
 let lastPress = { x: -1, y: -1 };
 if (typeof window !== 'undefined') {
@@ -70,7 +104,7 @@ export const runThemeTransition = (apply: () => void, dark: boolean) => {
     return;
   }
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || !document.body.animate) {
-    apply();
+    void restyle(apply);
     return;
   }
   running = true;
@@ -105,11 +139,15 @@ const play = async (apply: () => void, dark: boolean) => {
     return place;
   };
 
+  const { skies, wheel: turning } = HOURS[dark ? 'evening' : 'morning'];
+  const between = dark ? 'evening' : 'sunrise';
   const airWas = layer(`air sky__air--${was}`);
-  const glow = layer('air sky__air--glow');
-  const airWill = layer(`air sky__air--${will}`);
+  // The skies one over the other, the new theme's on top.
+  const airs = Object.entries(skies).map(([name, [from, to]]) => ({ node: layer(`air sky__air--${name}`), from, to }));
+  const airWill = airs[2].node;
   const starry = layer('stars');
   picture('stars', starry);
+  const flare = layer(`flare is-${between}`);
   // Each of the two is a picture in the sky (i) and a small drawing in the switch (b).
   const orbOf = (time: 'day' | 'night', drawing: string) => `<div class="sky__orb is-${time}"><div><i></i><b><svg viewBox="-12 -12 24 24">${drawing}</svg></b></div></div>`;
   const wheel = layer('wheel', orbOf('day', `<path d="${RAYS}"/>${sunOf('sky-sun')}`) + orbOf('night', moonOf('sky-moon')));
@@ -119,24 +157,26 @@ const play = async (apply: () => void, dark: boolean) => {
   const fall = layer('fall');
   const cloudy = layer('clouds');
   picture('clouds', cloudy);
-  // The range behind and the one before it, each by day and by night.
+  const birds = layer(`birds is-${between}`, FLOCK.map(([x, y, s], i) => `<i style="left:${x}px;top:${y}px;scale:${s};animation-delay:${-i * 0.13}s">${BIRD}</i>`).join(''));
+  // The range behind and the one before it, each by day, in the low sun and by night.
   const ranges = ['far', 'near'].map((range) => {
     const node = layer('hills', '<div></div>');
-    const [inWas, inWill] = [was, will].map((time) => picture(`hills-${time}-${range}`, node.children[0]));
-    return { node, inWas, inWill };
+    const [inWas, inLow, inWill] = [was, 'low', will].map((time) => picture(`hills-${time}-${range}`, node.children[0]));
+    return { node, inWas, inLow, inWill };
   });
-  const sea = layer('sea', `<b class="is-${was}"></b><b class="is-${will}"></b>`);
+  const sea = layer('sea', `<b class="is-${was}"></b><b class="is-${between}"></b><b class="is-${will}"></b>`);
   const waves = [5, 6].map((seed) => picture(`waves-${seed}`, sea));
   const [wayWas, wayWill] = [was, will].map((time) => {
     const way = layer('way', '', sea);
     [2, 7].forEach((seed) => picture(`way-${time}-${seed}`, way));
     return way;
   });
+  const mist = layer('mist');
 
   // The wheel stands on the horizon, a little to the left, as Chiku comes down on the right; its size follows the smaller side.
   const radius = Math.min(W * 0.4, H * 0.5);
-  const middle = W * 0.45;
-  Object.entries({ r: radius, orb, middle, sea: size.sea, hills: size.hills, wide: size.wide }).forEach(([name, value]) => sky.style.setProperty(`--${name}`, `${value}px`));
+  const middle = W * (W < 640 ? 0.41 : 0.45);
+  Object.entries({ r: radius, orb, middle, sea: size.sea, hills: size.hills, wide: size.wide, way: size.way }).forEach(([name, value]) => sky.style.setProperty(`--${name}`, `${value}px`));
   // All that stands below the horizon comes up, and goes down again, by this much.
   const sunk = { transform: `translateY(${size.sea + size.hills}px)` };
   const up = { transform: 'none' };
@@ -165,13 +205,13 @@ const play = async (apply: () => void, dark: boolean) => {
   // On the way the drawing turns into the picture, and back.
   const small = { opacity: 0, transform: 'scale(0.6)' };
   const large = { opacity: 1, transform: 'none' };
-  wayWas.style.left = `${restOf(!dark).x - size.way / 2}px`;
-  wayWill.style.left = `${restOf(dark).x - size.way / 2}px`;
 
-  const later = [glow, airWill, starry, fall, cloudy, ranges[0].node, ranges[1].node, sea, coming] as HTMLElement[];
+  const later = [...airs.map(({ node }) => node), starry, flare, fall, cloudy, birds, ranges[0].node, ranges[1].node, sea, mist, coming] as HTMLElement[];
   later.forEach((node) => { node.style.visibility = 'hidden'; });
   document.body.append(sky);
   root.classList.add('sky-over');
+  // What is drawn all the time on the page behind it rests.
+  setPageHeld(true);
 
   // 1. The present sky comes over the page, at once.
   const covered = run(airWas, show, 0, COVERED, 'ease-out');
@@ -180,12 +220,28 @@ const play = async (apply: () => void, dark: boolean) => {
   const rays = sun.querySelector('path');
   if (rays && dark) run(rays, hide, 0, 200);
 
-  // The rest as soon as there are the pictures. They are kept for the next time.
+  // The rest from the next picture on, and as soon as there are the plates. They are kept for the next time.
+  await nextFrame();
   const late = new Promise<null>((done) => setTimeout(done, PATIENCE, null));
   const plates = (await Promise.race([prepareSky(), late]))?.plates;
-  plates?.forEach((canvas, name) => places.get(name)?.append(canvas));
-  later.forEach((node) => { node.style.visibility = ''; });
+  const hang = (name: string) => { const canvas = plates?.get(name); if (canvas) places.get(name)?.append(canvas); };
+  // Two a frame, as each goes to the graphics card when it is hung up or shown; what is seen at once comes first.
+  // A computer too slow for that gets all that is left after a moment.
+  const inSight = (name: string) => name.includes(was) || name.startsWith('waves') || (dark ? ['sun', 'clouds'] : ['moon', 'stars']).includes(name);
+  const names = [...places.keys()];
+  const bare = (node: HTMLElement) => { node.style.visibility = ''; };
+  const first = [ranges[0].node, ranges[1].node, sea, dark ? cloudy : starry] as HTMLElement[];
   const chiku = dropChiku(sky, will, { from: COMES, there: THERE, speaks: SPEAKS });
+  const hanging = (these: string[]) => these.map((name) => () => hang(name));
+  const baring = (these: HTMLElement[]) => these.map((node) => () => bare(node));
+  const rest = [...baring(first), ...hanging(names.filter(inSight)), ...baring(later.filter((node) => !first.includes(node))), ...baring(chiku.parts), ...hanging(names.filter((name) => !inSight(name)))];
+  void (async () => {
+    const start = performance.now();
+    while (rest.length) {
+      rest.splice(0, performance.now() - start < 300 ? 2 : rest.length).forEach((bring) => bring());
+      await nextFrame();
+    }
+  })();
   // Without its picture the sun or the moon stays the drawing.
   if (plates) {
     run(leaving.children[0], [small, { opacity: 1, offset: 0.4 }, large], 0, 260, 'ease-out');
@@ -194,19 +250,42 @@ const play = async (apply: () => void, dark: boolean) => {
   }
   [ranges[0].node, ranges[1].node, sea].forEach((node, i) => run(node, [sunk, up], 0, 660 - i * 70, SOFT));
 
-  // 2. The wheel turns, and with it the sky.
-  const start = dark ? DAY : NIGHT;
+  // 2. The wheel turns, and with it the sky and all that stands in its light.
+  const angleAt = glide(turning);
+  const [turns, turned] = [turning[0][0], turning[3][0]];
+  const steps = Array.from({ length: 73 }, (_, i) => angleAt(turns + ((turned - turns) * i) / 72));
+  run(wheel, steps.map((angle) => ({ transform: `rotate(${angle.toFixed(2)}deg)` })), turns, turned, 'linear');
   // Small screens show the whole wheel: the one below waits until the land is up.
-  run(coming, show, 500, 520);
-  run(wheel, [{ transform: `rotate(${start}deg)` }, { transform: `rotate(${start + (dark ? TO_NIGHT : TO_DAY)}deg)` }], TURN_FROM, TURNED, TURN);
-  run(coming.children[0], [{ transform: 'scale(0.9)' }, { transform: 'scale(1.05)', offset: 0.5 }, { transform: 'none' }], 700, CLEAR_FROM);
-  run(glow, show, 360, 620);
-  run(airWill, show, 600, 900);
-  run(sea.children[1], show, 520, 900);
-  ranges.forEach(({ inWas, inWill }) => {
-    run(inWas, hide, 640, 940);
-    run(inWill, show, 520, 860);
+  run(coming, show, 600, 620);
+  run(coming.children[0], [{ transform: 'scale(1.12)' }, { transform: 'scale(1.12)', offset: 0.3 }, { transform: 'none' }], 700, CLEAR_FROM);
+  // Its light on the water goes along below it: widest and brightest with the sun or the moon just over the horizon, gone with it.
+  const horizon = (H * 0.05) / radius;
+  [{ way: dark ? wayWas : wayWill, half: 0 }, { way: dark ? wayWill : wayWas, half: 180 }].forEach(({ way, half }) => {
+    run(way, steps.map((angle) => {
+      const at = ((angle - half) * Math.PI) / 180;
+      const over = Math.cos(at) - horizon;
+      return { opacity: Math.min(1, Math.max(0, (over + 0.3) / 0.4)).toFixed(3), transform: `translateX(${(middle + radius * Math.sin(at)).toFixed(1)}px) scaleX(${(1.25 - 0.3 * Math.min(1, Math.max(0, over))).toFixed(3)})` };
+    }), turns, turned, 'linear');
   });
+  airs.forEach(({ node, from, to }) => run(node, show, from, to));
+  const [low, middling, full] = airs;
+  // The water is never brighter than the sky over it.
+  const shining = dark ? low : middling;
+  run(sea.children[1], show, shining.from, shining.to);
+  run(sea.children[2], show, full.from - (dark ? 380 : 0), full.to);
+  ranges.forEach(({ inWas, inLow, inWill }) => {
+    const all = full.to + 100 - low.from;
+    run(inLow, [{ opacity: 0 }, { opacity: 1, offset: (low.to - low.from) / all }, { opacity: 1, offset: (full.from + 200 - low.from) / all }, { opacity: 0 }], low.from, full.to + 100, 'linear');
+    run(inWas, hide, low.from + 200, low.to + 100);
+    run(inWill, show, full.from, full.to);
+  });
+  // The glow behind the hills where the sun goes down or comes up.
+  flare.style.left = `${middle + radius * (dark ? 0.95 : -0.95)}px`;
+  run(flare, [{ opacity: 0, transform: 'scale(0.6)' }, { opacity: 1, transform: 'none', offset: 0.45 }, { opacity: 1, offset: 0.6 }, { opacity: 0, transform: 'scale(1.15)' }], low.from, full.to);
+  // Home in the evening, out in the morning.
+  run(birds, [{ opacity: 0, transform: `translate(${W * (dark ? 0.2 : 0.3)}px, ${H * (dark ? 0.24 : 0.5)}px) scale(0.9)` }, { opacity: 1, offset: 0.2 }, { opacity: 1, offset: 0.75 }, { opacity: 0, transform: `translate(${W * (dark ? 0.66 : 0.74)}px, ${H * (dark ? 0.4 : 0.2)}px) scale(${dark ? 0.55 : 1.1})` }], low.from + 150, full.to + (dark ? 0 : 350), 'linear');
+  if (dark) mist.remove();
+  else run(mist, [{ opacity: 0, transform: 'translate(-3%, 20%)' }, { opacity: 1, offset: 0.4 }, { opacity: 0.9, offset: 0.6 }, { opacity: 0, transform: 'translate(3%, -45%)' }], low.from + 200, CLEAR_FROM);
 
   // The view goes along with the wheel all the while, what is near further than what is far.
   const whole = CLEAR_FROM + CLEARING;
@@ -219,20 +298,18 @@ const play = async (apply: () => void, dark: boolean) => {
   // Two pictures of the waves, against each other and by turns: the water is never still.
   waves.forEach((wave, i) => {
     const share = i ? -0.012 : 0.034;
-    run(wave, (i ? [0.35, 1, 0.4, 1, 0.35, 0.9] : [1, 0.45, 1, 0.4, 1, 0.5]).map((opacity, k) => ({ opacity, transform: across(share * (1 - k / 2.5)) })), 0, whole, 'linear');
+    run(wave, [1, 0.42, 1, 0.4, 1, 0.45, 1, 0.5].map((o, k) => ({ opacity: i ? 1.4 - o : o, transform: across(share * (1 - k / 3.5)) })), 0, whole, 'linear');
   });
-  run(wayWas, [{ opacity: 0, transform: 'scaleX(0.4)' }, { opacity: 1, transform: 'none', offset: 0.55 }, { opacity: 0, transform: 'scaleX(0.7)' }], 160, 760);
-  run(wayWill, [{ opacity: 0, transform: 'scaleX(0.25)' }, { opacity: 1, transform: 'none' }], 860, 1320, SOFT);
-  [wayWas, wayWill].forEach((way) => [...way.children].forEach((light, i) => run(light, [0, 1, 0, 1, 0, 1, 0, 1].map((o) => ({ opacity: o === i ? 1 : 0.3 })), 0, whole, 'linear')));
+  [wayWas, wayWill].forEach((way) => [...way.children].forEach((light, i) => run(light, [0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1].map((o) => ({ opacity: o === i ? 1 : 0.3 })), 0, whole, 'linear')));
 
   if (dark) {
-    run(cloudy, [{ opacity: 0, transform: across(0.03) }, { opacity: 1, offset: 0.2 }, { opacity: 0.22, offset: 0.55 }, { opacity: 0.3, transform: across(-0.03) }], 0, whole);
-    run(starry, [{ opacity: 0, transform: 'rotate(-13deg)' }, { opacity: 1, offset: 0.45 }, { opacity: 1, transform: 'none' }], 560, CLEAR_FROM, SOFT);
-    run(fall, [{ opacity: 0, transform: 'rotate(-24deg) translateX(34vmin)' }, { opacity: 1, offset: 0.3 }, { opacity: 0, transform: 'rotate(-24deg) translateX(-34vmin)' }], 1020, 1500, 'ease-in');
+    run(cloudy, [{ opacity: 0, transform: across(0.035) }, { opacity: 1, offset: 0.16 }, { opacity: 1, offset: 0.5 }, { opacity: 0.22, offset: 0.7 }, { opacity: 0.3, transform: across(-0.035) }], 0, whole);
+    run(starry, [{ opacity: 0, transform: 'rotate(-13deg)' }, { opacity: 1, offset: 0.6 }, { opacity: 1, transform: 'none' }], 1450, CLEAR_FROM, SOFT);
+    run(fall, [{ opacity: 0, transform: 'rotate(-24deg) translateX(34vmin)' }, { opacity: 1, offset: 0.3 }, { opacity: 0, transform: 'rotate(-24deg) translateX(-34vmin)' }], 2060, 2500, 'ease-in');
   } else {
     fall.remove();
-    run(cloudy, [{ opacity: 0, transform: across(0.03) }, { opacity: 0.3, offset: 0.15 }, { opacity: 0.3, offset: 0.35 }, { opacity: 1, offset: 0.6 }, { opacity: 1, transform: across(-0.03) }], 0, whole);
-    run(starry, [{ opacity: 0, transform: 'none' }, { opacity: 1, offset: 0.4 }, { opacity: 0, transform: 'rotate(9deg)' }], 0, 760);
+    run(cloudy, [{ opacity: 0, transform: across(0.035) }, { opacity: 0.3, offset: 0.12 }, { opacity: 0.4, offset: 0.25 }, { opacity: 1, offset: 0.5 }, { opacity: 1, transform: across(-0.035) }], 0, whole);
+    run(starry, [{ opacity: 0, transform: 'none' }, { opacity: 1, offset: 0.35 }, { opacity: 0, transform: 'rotate(9deg)' }], 0, 940);
   }
   // The sun's rays turn as long as it is a drawing.
   run(sun.children[1].children[0], [{ transform: 'none' }, { transform: `rotate(${dark ? 90 : 180}deg)` }], 0, whole, 'linear');
@@ -245,24 +322,17 @@ const play = async (apply: () => void, dark: boolean) => {
     if (next && next.dark !== dark) runThemeTransition(next.apply, next.dark);
   };
 
-  // The theme changes once nothing of the page shows. Colour transitions are
-  // off for that moment, so what comes out from under the sky is final.
+  // The theme changes once nothing of the page shows.
+  const rested = run(sky, [], 0, CLEAR_FROM).finished.catch(() => undefined);
   const changed = covered.finished.catch(() => undefined).then(() => {
     chiku.leave();
-    root.classList.add('theme-switching');
-    apply();
-    // Two frames, not one: this runs in a frame's animation step, so a single
-    // requestAnimationFrame would still land before that frame's style pass.
-    return new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => {
-      root.classList.remove('theme-switching');
-      done();
-    })));
+    return restyle(apply, rested);
   });
+  void Promise.all([changed, run(sky, [], 0, WAKES).finished.catch(() => undefined)]).then(() => setPageHeld(false));
 
   // 4. The new sky clears, never before the page under it is ready.
-  const rested = run(sky, [], 0, CLEAR_FROM);
-  Promise.all([changed, rested.finished.catch(() => undefined)]).then(() => {
-    [airWas, glow, wayWas, leaving, sea.children[0], ...ranges.map(({ inWas }) => inWas)].forEach((node) => node.remove());
+  Promise.all([changed, rested]).then(() => {
+    [airWas, airs[0].node, airs[1].node, flare, birds, mist, wayWas, leaving, sea.children[0], sea.children[1], ...ranges.flatMap(({ inWas, inLow }) => [inWas, inLow])].forEach((node) => node.remove());
     run(airWill, hide, 40, CLEARING);
     [ranges[0].node, ranges[1].node, sea].forEach((node, i) => run(node, [up, sunk], i * 30, CLEARING - 40 + i * 20, 'cubic-bezier(0.5, 0, 0.75, 0.4)'));
     run(wayWill, hide, 0, 160);

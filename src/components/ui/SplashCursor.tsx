@@ -2,7 +2,7 @@ import React, { useEffect, useRef } from 'react';
 import { appSignals } from '@/lib/appSignals';
 import { LANDED_MS } from '@/lib/opening';
 import { onPace } from '@/lib/pace';
-import { isPageHeld, onViewportResize, viewport } from '@/lib/viewport';
+import { isPageHeld, onPageHeld, onViewportResize, viewport } from '@/lib/viewport';
 import type { FluidNote } from './fluid/scene';
 import type { ToFluid } from './fluid/worker';
 
@@ -83,6 +83,7 @@ const startFluid = (host: HTMLElement): (() => void) => {
   window.addEventListener('touchstart', onTouch, { passive: true });
   window.addEventListener('touchmove', onTouch, { passive: true });
   const offResize = onViewportResize(() => tell(screenNow()));
+  const offHeld = onPageHeld(() => tell({ is: 'held', held: isPageHeld() }));
 
   return () => {
     stopped = true;
@@ -92,6 +93,7 @@ const startFluid = (host: HTMLElement): (() => void) => {
     window.removeEventListener('touchstart', onTouch);
     window.removeEventListener('touchmove', onTouch);
     offResize();
+    offHeld();
     release();
   };
 };

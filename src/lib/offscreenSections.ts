@@ -15,7 +15,8 @@ import { addressedProject } from '@/lib/projectLink';
 // What restyles the whole page later, a new theme or another width, works the
 // same way. Sections away from the screen stand back (content-visibility: auto)
 // so that what is on it comes first, and are made ready again one after another,
-// the nearest first.
+// the nearest first. Under the sky of a theme change what is on the screen comes
+// part by part as well (restyle).
 
 // Sections wrapped by the scroll connector sit one level deeper.
 const SELECTOR = 'main > section, main > [data-connector] > section, body footer';
@@ -23,6 +24,12 @@ const SELECTOR = 'main > section, main > [data-connector] > section, body footer
 const CLASS = 'cv-auto';
 // On <html> while sections wait for their turn (index.css).
 const BUILDING = 'is-building';
+// On <html> while those near the screen are skipped too (index.css).
+const HIDDEN = 'is-restyling';
+/** A part of what is on the screen that is not drawn yet. */
+const WAITS = 'is-waiting';
+/** So many elements of it are drawn between two pictures. */
+const PART = 48;
 /** So many are ready when the page is first seen: the one on the screen and the next one or two. */
 const FIRST = 2;
 // Where the page was left, for a reload (sessionStorage).
@@ -88,12 +95,27 @@ export function releaseSections() {
   appSignals.emit('page-built');
 }
 
+/** Another turn ends the one before it. */
+let turn = 0;
+
 // Lets a frame be drawn. A tab in the background draws none.
 export const nextFrame = () =>
   new Promise<void>((resolve) => {
     if (document.hidden) window.setTimeout(resolve);
     else requestAnimationFrame(() => window.setTimeout(resolve));
   });
+
+/** Until a picture comes in time again: what the graphics card was given is done then. Or for so long at the most. */
+const calm = async (most = 150) => {
+  await nextFrame();
+  const start = performance.now();
+  for (let last = start, late = true; late && last - start < most;) {
+    await nextFrame();
+    const now = performance.now();
+    late = now - last > 24;
+    last = now;
+  }
+};
 
 const allSections = () => [...document.querySelectorAll<HTMLElement>(SELECTOR)];
 
@@ -121,13 +143,80 @@ export async function buildSections(stopped: () => boolean) {
   releaseSections();
 }
 
-/** Before something restyles the whole page: only what is near the screen is worked out with it. */
-export function standBack() {
-  if (supported()) allSections().forEach((section) => section.classList.add(CLASS));
+/** Before something restyles the whole page: only what is near the screen is worked out with it, or, `hidden`, only what is on it. */
+function standBack(hidden = false) {
+  if (!supported()) return;
+  document.documentElement.classList.toggle(HIDDEN, hidden);
+  allSections().forEach((section) => {
+    if (hidden && onScreen(section)) return;
+    if (!section.style.containIntrinsicSize) section.style.containIntrinsicSize = `auto ${Math.max(1, contentHeight(section)).toFixed(2)}px`;
+    section.classList.add(CLASS);
+  });
+}
+
+/** On the screen, or at most so many screens away from it. */
+const inSight = ({ top, bottom, width }: DOMRect, more = 0) => {
+  const edge = window.innerHeight * more;
+  return width > 0 && bottom > -edge && top < window.innerHeight + edge;
+};
+const onScreen = (el: Element) => inSight(el.getBoundingClientRect());
+
+/** A part of the page, how much there is to draw in it (PART is as much as fits between two pictures), and whether it is on the screen. */
+interface Part { el: HTMLElement; size: number; seen: boolean }
+/** What is on the screen and just beside it, which the browser draws ahead, in small parts. Never the switch, nor what has the focus. */
+const partsNear = (within: Element): Part[] =>
+  [...within.children].flatMap((el) => {
+    if (!(el instanceof HTMLElement) || el.classList.contains(CLASS)) return [];
+    const box = el.getBoundingClientRect();
+    if (!inSight(box, 1)) return [];
+    const inside = el.querySelectorAll('*').length;
+    if ((inside && inside >= PART) || el.closest('.tt') || el.contains(document.activeElement)) return partsNear(el);
+    const covers = (box.width * Math.min(box.height, window.innerHeight)) / (window.innerWidth * window.innerHeight);
+    return [{ el, size: 1 + inside + PART * covers * 1.5, seen: inSight(box) }];
+  });
+
+/** New colours are there at once. Tweened, each step of them was another half a second of styling and drawing, most of it out of sight. Not those of the switch, which is in sight. */
+const endTweens = (part?: Element) => {
+  if (typeof CSSTransition === 'undefined') return;
+  const all = part ? part.getAnimations({ subtree: true }) : document.getAnimations();
+  for (const tween of all) {
+    if (tween instanceof CSSTransition && !(tween.effect as KeyframeEffect | null)?.target?.closest('.tt')) tween.finish();
+  }
+};
+
+/**
+ * Restyles the page: `change` gives it another theme. `seen` is there when
+ * something lies over the page until then (the sky of lib/themeTransition.ts).
+ * What is on the screen is then drawn part by part, and one section after another
+ * takes its colours, each once the graphics card is done with the one before.
+ * Given all of it at once, it drew nothing else for up to a fifth of a second, and
+ * the sky stood still. Resolves when all on the screen is drawn.
+ */
+export async function restyle(change: () => void, seen?: Promise<unknown>) {
+  const mine = ++turn;
+  const stopped = () => turn !== mine;
+  standBack(Boolean(seen));
+  const page = document.getElementById('root');
+  const parts = seen && page ? partsNear(page).sort((a, b) => Number(b.seen) - Number(a.seen)) : [];
+  parts.forEach(({ el }) => el.classList.add(WAITS));
+  change();
+  endTweens();
+  void seen?.then(() => { if (!stopped()) document.documentElement.classList.remove(HIDDEN); });
+  await calm();
+  while (parts.length) {
+    for (let size = 0; parts.length && (!size || size + parts[0].size <= PART);) {
+      const [part] = parts.splice(0, 1);
+      part.el.classList.remove(WAITS);
+      endTweens(part.el);
+      size += part.size;
+    }
+    await calm();
+  }
+  if (!stopped()) void makeSectionsReady(stopped, Infinity, calm);
 }
 
 /** Makes what stands back ready again, the nearest section first, a frame apart; or only that many of them. */
-export async function makeSectionsReady(stopped: () => boolean, most = Infinity) {
+export async function makeSectionsReady(stopped: () => boolean, most = Infinity, pause = nextFrame) {
   const middle = window.innerHeight / 2;
   const away = (el: HTMLElement) => {
     const { top, bottom } = el.getBoundingClientRect();
@@ -136,7 +225,8 @@ export async function makeSectionsReady(stopped: () => boolean, most = Infinity)
   const waiting = allSections().filter((el) => el.classList.contains(CLASS)).map((el) => ({ el, far: away(el) }));
   for (const { el } of waiting.sort((a, b) => a.far - b.far).slice(0, most)) {
     el.classList.remove(CLASS);
-    await nextFrame();
+    endTweens(el);
+    await pause();
     if (stopped()) return;
   }
 }
@@ -146,7 +236,6 @@ export function watchWidth(): () => void {
   if (!supported()) return () => {};
   let width = window.innerWidth;
   let timer = 0;
-  let turn = 0;
   const onResize = () => {
     if (window.innerWidth === width) return;
     width = window.innerWidth;

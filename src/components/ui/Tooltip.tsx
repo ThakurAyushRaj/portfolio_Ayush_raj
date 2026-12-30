@@ -140,7 +140,10 @@ export const TooltipLayer: React.FC = () => {
 
   if (typeof document === 'undefined') return null;
   const dy = tip?.place === 'bottom' ? -4 : 4;
+  // In a box of its own that always stays: one that goes away beside something
+  // else in <body> has the browser work out the style of the whole page again.
   return createPortal(
+    <div>
     <AnimatePresence>
       {tip && (
         <motion.div
@@ -159,7 +162,8 @@ export const TooltipLayer: React.FC = () => {
           <span className="tip__arrow" />
         </motion.div>
       )}
-    </AnimatePresence>,
+    </AnimatePresence>
+    </div>,
     document.body,
   );
 };
